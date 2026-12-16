@@ -29,8 +29,8 @@ object Defaults {
     const val THEME = tribixbite.cleverkeys.theme.KeyboardLooks.CLEVERKEYS
     // 2026-05-15: lowered from 30% to 27% — feels less cramped on most phones
     // and gives the input field more breathing room above.
-    const val KEYBOARD_HEIGHT_PORTRAIT = 27
-    const val KEYBOARD_HEIGHT_LANDSCAPE = 40
+    const val KEYBOARD_HEIGHT_PORTRAIT = 22 // CleverKeysMax: compact (was 27)
+    const val KEYBOARD_HEIGHT_LANDSCAPE = 32 // CleverKeysMax: compact (was 40)
     const val LABEL_BRIGHTNESS = 100
     const val KEYBOARD_OPACITY = 100  // #51: Must be fully opaque by default
     const val KEY_OPACITY = 100
