@@ -249,6 +249,15 @@ class KeyboardData private constructor(
         /** Extra empty space on the top. */
         val shift: Float
     ) {
+        /**
+         * Offset QWERTY: the largest key offset in the row (0 for an ordinary row). The row's
+         * [height] includes it, so each key is [keyHeight] tall.
+         */
+        val stagger: Float = keys.maxOfOrNull { it.voff }?.coerceAtMost(height * MAX_STAGGER_FRACTION) ?: 0f
+
+        /** Height of each key in the row: the row's [height] less its [stagger]. */
+        val keyHeight: Float get() = height - stagger
+
         /** Total width of the row. */
         val keysWidth: Float = run {
             var kw = 0f
@@ -327,7 +336,16 @@ class KeyboardData private constructor(
          * Per-key styling from the XML (`<key>` attributes over its `<row>`'s), or null. Drawing
          * only: the key's cell, hit-testing and swipe key centres ignore it ([KeyStyles.frame]).
          */
-        val style: KeyStyle? = null
+        val style: KeyStyle? = null,
+        /**
+         * Offset QWERTY (CleverKeysMax): how far the key sits below the top of its row, in row
+         * units (XML `voff`, 0..1). A row whose keys have offsets is a STAGGERED row: each key is
+         * [Row.keyHeight] tall and placed [voff] below the row's top, so alternate keys can sit
+         * higher and lower and a straight swipe along the row no longer crosses every key's
+         * centre line. Taps stay column-based ([tribixbite.cleverkeys.a11y.KeyboardGeometry.keyAt]);
+         * drawing and the swipe engines' key rects use the offset.
+         */
+        val voff: Float = 0f,
     ) {
         /** Whether key at [index] as [flag]. */
         fun keyHasFlag(index: Int, flag: Int): Boolean =
@@ -335,7 +353,7 @@ class KeyboardData private constructor(
 
         /** New key with the width multiplied by 's'. */
         fun scaleWidth(s: Float): Key =
-            Key(keys, anticircle, keysflags, width * s, shift, indication, style)
+            Key(keys, anticircle, keysflags, width * s, shift, indication, style, voff)
 
         fun getKeys(dst: MutableMap<KeyValue, KeyPos>, row: Int, col: Int) {
             for (i in keys.indices) {
@@ -351,11 +369,11 @@ class KeyboardData private constructor(
             val ks = keys.toMutableList()
             ks[i] = kv
             val flags = keysflags and (ALL_FLAGS shl i).inv()
-            return Key(ks, anticircle, flags, width, shift, indication, style)
+            return Key(ks, anticircle, flags, width, shift, indication, style, voff)
         }
 
         fun withShift(s: Float): Key =
-            Key(keys, anticircle, keysflags, width, s, indication, style)
+            Key(keys, anticircle, keysflags, width, s, indication, style, voff)
 
         fun hasValue(kv: KeyValue): Boolean {
             for (i in keys.indices) {
@@ -443,12 +461,14 @@ class KeyboardData private constructor(
                 val width = attribute_float(parser, "width", 1f)
                 val shift = attribute_float(parser, "shift", 0f)
                 val indication = parser.getAttributeValue(null, "indication")
+                // Offset QWERTY: vertical offset within a staggered row, in row units.
+                val voff = attribute_float(parser, "voff", 0f).coerceIn(0f, 1f)
                 // Per-key styling over the row's (KeyStyle precedence: key > row).
                 val own = KeyStyles.parse("key", { parser.getAttributeValue(null, it) }, problems)
                 val style = own?.over(rowStyle) ?: rowStyle
                 while (parser.next() != XmlPullParser.END_TAG)
                     continue
-                return Key(ks.toList(), anticircle, keysflags, maxOf(width, 0f), maxOf(shift, 0f), indication, style)
+                return Key(ks.toList(), anticircle, keysflags, maxOf(width, 0f), maxOf(shift, 0f), indication, style, voff)
             }
         }
     }
@@ -468,7 +488,7 @@ class KeyboardData private constructor(
                 else
                     null
             }
-            return Key(ks, k.anticircle, k.keysflags, k.width, k.shift, k.indication, k.style)
+            return Key(ks, k.anticircle, k.keysflags, k.width, k.shift, k.indication, k.style, k.voff)
         }
     }
 
@@ -795,3 +815,6 @@ class KeyboardData private constructor(
             Exception("$message ${parser.positionDescription}")
     }
 }
+
+/** A staggered row's keys keep at least half the row's height. */
+private const val MAX_STAGGER_FRACTION = 0.5f

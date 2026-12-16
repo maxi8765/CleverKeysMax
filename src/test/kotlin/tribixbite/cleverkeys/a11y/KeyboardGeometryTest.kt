@@ -291,4 +291,65 @@ class KeyboardGeometryTest {
             }
         }
     }
+
+    // ── Offset QWERTY (staggered rows, CleverKeysMax) ─────────────────────────
+
+    private fun offsetKey(c: Char, voff: Float): KeyboardData.Key =
+        charKey(c).let { KeyboardData.Key(it.keys, it.anticircle, 0, 1f, 0f, null, null, voff) }
+
+    /** "qwer" staggered: q and e at the row's top, w and r 0.4 lower; the row is 1.4 tall. */
+    private val staggeredRow = row(
+        offsetKey('q', 0f), offsetKey('w', 0.4f), offsetKey('e', 0f), offsetKey('r', 0.4f),
+        height = 1.4f,
+    )
+
+    @Test
+    fun `a staggered row's keys are keyHeight tall and offset by voff`() {
+        assertThat(staggeredRow.stagger).isWithin(1e-6f).of(0.4f)
+        assertThat(staggeredRow.keyHeight).isWithin(1e-6f).of(1.0f)
+        val rects = KeyboardGeometry.computeKeyRects(listOf(staggeredRow), params())
+        // marginTop 20, rowHeight 160: raised keys 20..180, lowered keys 84..244.
+        val expectedTops = listOf(20f, 84f, 20f, 84f)
+        val expectedBottoms = listOf(180f, 244f, 180f, 244f)
+        for ((i, r) in rects.withIndex()) {
+            assertWithMessage("top of key $i").that(r.bounds.top).isWithin(1e-3f).of(expectedTops[i])
+            assertWithMessage("bottom of key $i").that(r.bounds.bottom).isWithin(1e-3f).of(expectedBottoms[i])
+        }
+    }
+
+    @Test
+    fun `alternate key centres in a staggered row differ in height`() {
+        val rects = KeyboardGeometry.computeKeyRects(listOf(staggeredRow), params())
+        val ys = rects.map(::centerY)
+        assertThat(ys[1] - ys[0]).isWithin(1e-3f).of(64f)
+        assertThat(ys[2]).isWithin(1e-3f).of(ys[0])
+    }
+
+    @Test
+    fun `taps in a staggered row stay column-based and every centre round-trips`() {
+        val p = params()
+        val rects = KeyboardGeometry.computeKeyRects(listOf(staggeredRow), p)
+        for (r in rects) {
+            assertThat(KeyboardGeometry.keyAt(listOf(staggeredRow), p, centerX(r), centerY(r))).isSameInstanceAs(r.key)
+        }
+        // Above the lowered 'w' (in its column, inside the row band) still types 'w'.
+        val w = rects[1]
+        assertThat(KeyboardGeometry.keyAt(listOf(staggeredRow), p, centerX(w), w.bounds.top - 10f)).isSameInstanceAs(w.key)
+    }
+
+    @Test
+    fun `keyBounds agrees with computeKeyRects in a staggered row`() {
+        val p = params()
+        for (r in KeyboardGeometry.computeKeyRects(listOf(staggeredRow), p)) {
+            assertThat(KeyboardGeometry.keyBounds(listOf(staggeredRow), p, r.key)).isEqualTo(r.bounds)
+        }
+    }
+
+    @Test
+    fun `an ordinary row is unchanged by the stagger support`() {
+        assertThat(topRow.stagger).isEqualTo(0f)
+        val rects = KeyboardGeometry.computeKeyRects(listOf(topRow), params())
+        assertThat(rects.map { it.bounds.top }.toSet()).containsExactly(20f)
+        assertThat(rects.map { it.bounds.bottom }.toSet()).containsExactly(180f)
+    }
 }

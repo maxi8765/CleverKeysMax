@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Offset QWERTY (CleverKeysMax): US QWERTY with every second letter set lower in its row.
+
+A straight swipe along a flat row passes through the centre line of every key in between
+(Q to P crosses W E R T Y U I O), so the swipe engines must guess which of those keys were
+meant. Here each letter row is 1.4 units tall and its keys are 1.0 tall: alternate keys sit at
+the top of the row (voff="0") or 0.4 lower (voff="0.4"). Reaching a lowered key between two
+raised ones takes a deliberate dip, which the engines read from the key centres. Taps still
+hit by column, so a tap anywhere above or below a key in its column still types it.
+Shift and Backspace sit half-way (voff="0.2"). -->
+<keyboard name="Offset QWERTY (US)" script="latin">
+  <row height="1.4">
+    <key voff="0" c="q" ne="1" nw="~" sw="`" se="loc esc"/>
+    <key voff="0.4" c="w" ne="2" nw="\@"/>
+    <key voff="0" c="e" ne="3" nw="\#" se="loc €"/>
+    <key voff="0.4" c="r" ne="4" nw="$"/>
+    <key voff="0" c="t" ne="5" nw="%"/>
+    <key voff="0.4" c="y" ne="6" nw="^"/>
+    <key voff="0" c="u" ne="7" nw="&amp;"/>
+    <key voff="0.4" c="i" nw="*" ne="8"/>
+    <key voff="0" c="o" ne="9" se="_" nw="-"/>
+    <key voff="0.4" c="p" ne="0" se="|"/>
+  </row>
+  <row height="1.4">
+    <key voff="0" shift="0.5" c="a"/>
+    <key voff="0.4" c="s" sw="loc ß"/>
+    <key voff="0" c="d"/>
+    <key voff="0.4" c="f"/>
+    <key voff="0" c="g"/>
+    <key voff="0.4" c="h"/>
+    <key voff="0" c="j" ne="+" se="="/>
+    <key voff="0.4" c="k" ne="}" nw="{" sw="[" se="]"/>
+    <key voff="0" c="l" nw="(" ne=")" se="\\" sw="/"/>
+  </row>
+  <row height="1.4">
+    <key voff="0.2" width="1.5" c="shift" nw="home" ne="end" se="loc tab" n="capslock"/>
+    <key voff="0" c="z"/>
+    <key voff="0.4" c="x" ne="loc †"/>
+    <key voff="0" c="c" sw="."/>
+    <key voff="0.4" c="v" sw=","/>
+    <key voff="0" c="b" se="&gt;" sw="&lt;"/>
+    <key voff="0.4" c="n" se=":" sw=";"/>
+    <key voff="0" c="m" se="!" ne="&quot;" nw="\?" sw="'"/>
+    <key voff="0.2" width="1.5" c="backspace" ne="delete" nw="delete_last_word"/>
+  </row>
+</keyboard>

@@ -1179,15 +1179,20 @@ class Keyboard2View @JvmOverloads constructor(
                     if (row == targetRow) break
                     rowTop += (row.height + row.shift) * tc.row_height
                 }
-                val rowBottom = rowTop + targetRow.height * tc.row_height
+                // Offset QWERTY: a staggered row's key has its own top and height.
+                val keyTop = if (targetRow.stagger > 0f) {
+                    rowTop + targetRow.shift * tc.row_height + minOf(key.voff, targetRow.stagger) * tc.row_height
+                } else {
+                    rowTop
+                }
+                val keyHeight = (if (targetRow.stagger > 0f) targetRow.keyHeight else targetRow.height) * tc.row_height
 
                 // FIXED: Use radial (circular) tolerance instead of rectangular
                 val keyWidth = key.width * _keyWidth
-                val keyHeight = targetRow.height * tc.row_height
 
                 // Calculate key center
                 val keyCenterX = (xLeft + xRight) / 2
-                val keyCenterY = (rowTop + rowBottom) / 2
+                val keyCenterY = keyTop + keyHeight / 2
 
                 // Calculate distance from touch point to key center
                 val dx = x - keyCenterX
@@ -1219,7 +1224,7 @@ class Keyboard2View @JvmOverloads constructor(
         for (row in keyboard.rows) {
             for (k in row.keys) {
                 if (k == key) {
-                    normalizedRowHeight = row.height
+                    normalizedRowHeight = if (row.stagger > 0f) row.keyHeight else row.height
                     break
                 }
             }
@@ -1693,8 +1698,9 @@ class Keyboard2View @JvmOverloads constructor(
             for (key in row.keys) {
                 val xLeft = x + key.shift * _keyWidth
                 val xRight = xLeft + key.width * _keyWidth
-                val yTop = y + row.shift * tc.row_height
-                val yBottom = yTop + row.height * tc.row_height
+                val rowTop = y + row.shift * tc.row_height
+                val yTop = if (row.stagger > 0f) rowTop + minOf(key.voff, row.stagger) * tc.row_height else rowTop
+                val yBottom = yTop + (if (row.stagger > 0f) row.keyHeight else row.height) * tc.row_height
 
                 // Calculate center coordinates
                 val centerX = (xLeft + xRight) / 2f
@@ -2284,6 +2290,10 @@ class Keyboard2View @JvmOverloads constructor(
                     continue
                 }
                 val cellX = cursorX
+                // Offset QWERTY: a staggered row's key sits voff below the row's top and is
+                // keyHeight tall (KeyboardGeometry.staggered); an ordinary row is unchanged.
+                val cellY = if (row.stagger > 0f) rowY + minOf(k.voff, row.stagger) * tc.row_height else rowY
+                val cellH = (if (row.stagger > 0f) row.keyHeight else row.height) * tc.row_height
                 val isKeyDown = _pointers.isKeyDown(k)
                 // Audit H-4: role-aware frame selection so the Theme-Creator's
                 // Key Locked / Key Modifier / Key Special colours render. For XML
@@ -2319,12 +2329,12 @@ class Keyboard2View @JvmOverloads constructor(
                 val keyW: Float
                 val keyH: Float
                 if (styled == null) {
-                    x = cellX; y = rowY
+                    x = cellX; y = cellY
                     keyW = _keyWidth * k.width - tc.horizontal_margin
-                    keyH = rowKeyH
+                    keyH = if (row.stagger > 0f) cellH - tc.vertical_margin else rowKeyH
                 } else {
                     val f = KeyStyles.frame(
-                        cellX, rowY, _keyWidth * k.width, row.height * tc.row_height,
+                        cellX, cellY, _keyWidth * k.width, cellH,
                         tc.horizontal_margin, tc.vertical_margin, styled.horizontalMargin, styled.verticalMargin,
                     )
                     x = f.left; y = f.top; keyW = f.width; keyH = f.height
