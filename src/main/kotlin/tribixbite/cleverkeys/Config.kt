@@ -30,6 +30,12 @@ object Defaults {
     // 2026-05-15: lowered from 30% to 27% — feels less cramped on most phones
     // and gives the input field more breathing room above.
     const val KEYBOARD_HEIGHT_PORTRAIT = 22 // CleverKeysMax: compact (was 27)
+    /**
+     * Offset QWERTY (CleverKeysMax): how far the lowered keys of a staggered layout sit below
+     * the raised ones, in percent of a key's height (`offset_qwerty_percent`). The layout file's
+     * own offsets are rescaled to this.
+     */
+    const val OFFSET_QWERTY_PERCENT = 40
     const val KEYBOARD_HEIGHT_LANDSCAPE = 32 // CleverKeysMax: compact (was 40)
     const val LABEL_BRIGHTNESS = 100
     const val KEYBOARD_OPACITY = 100  // #51: Must be fully opaque by default
@@ -798,6 +804,9 @@ object SettingsRanges {
      */
     val KEYBOARD_HEIGHT: IntRange = 20..60
 
+    /** Offset QWERTY stagger, % of key height (`offset_qwerty_percent`). */
+    val OFFSET_QWERTY_PERCENT: IntRange = 0..60
+
     /** Key-repeat interval in ms (`longpress_interval`). Matches the slider. */
     val LONGPRESS_INTERVAL: IntRange = 25..200
 
@@ -1384,6 +1393,8 @@ class Config private constructor(
     @JvmField var clipboard_history_enabled = Defaults.CLIPBOARD_HISTORY_ENABLED
     @JvmField var clipboard_history_limit = Defaults.CLIPBOARD_HISTORY_LIMIT_FALLBACK
     @JvmField var clipboard_pane_height_percent = Defaults.CLIPBOARD_PANE_HEIGHT_PERCENT
+    /** Offset QWERTY stagger in % of key height ([Defaults.OFFSET_QWERTY_PERCENT]). */
+    @JvmField var offset_qwerty_percent = Defaults.OFFSET_QWERTY_PERCENT
     @JvmField var clipboard_max_item_size_kb = Defaults.CLIPBOARD_MAX_ITEM_SIZE_KB_FALLBACK
     @JvmField var clipboard_limit_type: String? = Defaults.CLIPBOARD_LIMIT_TYPE
     @JvmField var clipboard_size_limit_mb = Defaults.CLIPBOARD_SIZE_LIMIT_MB_FALLBACK
@@ -1797,6 +1808,8 @@ class Config private constructor(
 
         clipboard_pane_height_percent = safeGetInt(_prefs, "clipboard_pane_height_percent", Defaults.CLIPBOARD_PANE_HEIGHT_PERCENT)
             .coerceIn(SettingsRanges.CLIPBOARD_PANE_HEIGHT_PERCENT)
+        offset_qwerty_percent = safeGetInt(_prefs, "offset_qwerty_percent", Defaults.OFFSET_QWERTY_PERCENT)
+            .coerceIn(SettingsRanges.OFFSET_QWERTY_PERCENT)
 
         clipboard_max_item_size_kb = clipboardLimits.maxItemSizeKb
         clipboard_limit_type = clipboardLimits.limitType

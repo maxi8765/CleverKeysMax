@@ -2278,6 +2278,21 @@ class Pointers(
         // flight, so they read the configuration captured when that press began.
         val snap = ptr.snap
 
+        // CleverKeysMax: a key with a `hold` value (the bottom row's full stop -> comma) types
+        // that value when held still, before TrackPoint, popover, lock or repeat: the pointer's
+        // value changes and the release types it. A press that moved first (a swipe to an
+        // arrow, then a hold) keeps the old hold.
+        val holdValue = ptr.key.hold
+        if (holdValue != null && !ptr.hasFlagsAny(FLAG_P_LATCHED) && ptr.value == ptr.key.keys[0] &&
+            movementDist < shortGestureMinDistancePx(ptr.key, ptr.snap)
+        ) {
+            // The release types it: a deferred key (this one has arrow swipes) sends its down and
+            // up then, with the pointer's value; only the hold's haptic is given now.
+            ptr.value = holdValue
+            _handler.onPointerFlagsChanged(HapticEvent.LONG_PRESS)
+            return
+        }
+
         val isBackspace = isBackspaceKey(ptr.value)
         if (ptr.hasFlagsAny(FLAG_P_DEFERRED_DOWN)) {
             val hasNavSubkeys = hasNavigationSubkeys(ptr)

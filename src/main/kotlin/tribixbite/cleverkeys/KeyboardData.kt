@@ -204,6 +204,30 @@ class KeyboardData private constructor(
         return KeyboardData(this, rows_)
     }
 
+    /**
+     * Offset QWERTY: this layout with every staggered row's offset set to [amount] row units
+     * (the user's slider, `offset_qwerty_percent` / 100). Each key's offset keeps its share of
+     * the row's stagger (a key at half the stagger stays at half), and the row grows or shrinks
+     * so its keys stay the same height. A layout without staggered rows is returned as is.
+     */
+    fun withStagger(amount: Float): KeyboardData {
+        if (rows.none { it.stagger > 0f }) return this
+        val a = amount.coerceAtLeast(0f)
+        val rows_ = rows.map { row ->
+            if (row.stagger <= 0f) {
+                row
+            } else {
+                val scale = a / row.stagger
+                Row(
+                    row.keys.map { it.copy(voff = minOf(it.voff, row.stagger) * scale) },
+                    row.keyHeight + a,
+                    row.shift,
+                )
+            }
+        }
+        return KeyboardData(this, rows_)
+    }
+
     fun findKeyWithValue(kv: KeyValue): Key? {
         val pos = getKeys()[kv] ?: return null
         if (pos.row >= rows.size) return null
@@ -346,6 +370,12 @@ class KeyboardData private constructor(
          * drawing and the swipe engines' key rects use the offset.
          */
         val voff: Float = 0f,
+        /**
+         * CleverKeysMax: what holding the key types instead of its centre value (XML `hold`), or
+         * null for the usual hold (subkey popover, lock, repeat). The bottom row's full stop
+         * holds for a comma. Checked in `Pointers.handleLongPress` before the popover opens.
+         */
+        val hold: KeyValue? = null,
     ) {
         /** Whether key at [index] as [flag]. */
         fun keyHasFlag(index: Int, flag: Int): Boolean =
@@ -353,7 +383,7 @@ class KeyboardData private constructor(
 
         /** New key with the width multiplied by 's'. */
         fun scaleWidth(s: Float): Key =
-            Key(keys, anticircle, keysflags, width * s, shift, indication, style, voff)
+            Key(keys, anticircle, keysflags, width * s, shift, indication, style, voff, hold)
 
         fun getKeys(dst: MutableMap<KeyValue, KeyPos>, row: Int, col: Int) {
             for (i in keys.indices) {
@@ -369,11 +399,11 @@ class KeyboardData private constructor(
             val ks = keys.toMutableList()
             ks[i] = kv
             val flags = keysflags and (ALL_FLAGS shl i).inv()
-            return Key(ks, anticircle, flags, width, shift, indication, style, voff)
+            return Key(ks, anticircle, flags, width, shift, indication, style, voff, hold)
         }
 
         fun withShift(s: Float): Key =
-            Key(keys, anticircle, keysflags, width, s, indication, style, voff)
+            Key(keys, anticircle, keysflags, width, s, indication, style, voff, hold)
 
         fun hasValue(kv: KeyValue): Boolean {
             for (i in keys.indices) {
@@ -463,12 +493,14 @@ class KeyboardData private constructor(
                 val indication = parser.getAttributeValue(null, "indication")
                 // Offset QWERTY: vertical offset within a staggered row, in row units.
                 val voff = attribute_float(parser, "voff", 0f).coerceIn(0f, 1f)
+                // CleverKeysMax: the value a hold types (e.g. a comma on the full stop key).
+                val hold = parse_nonloc_key_attr(parser, "hold")
                 // Per-key styling over the row's (KeyStyle precedence: key > row).
                 val own = KeyStyles.parse("key", { parser.getAttributeValue(null, it) }, problems)
                 val style = own?.over(rowStyle) ?: rowStyle
                 while (parser.next() != XmlPullParser.END_TAG)
                     continue
-                return Key(ks.toList(), anticircle, keysflags, maxOf(width, 0f), maxOf(shift, 0f), indication, style, voff)
+                return Key(ks.toList(), anticircle, keysflags, maxOf(width, 0f), maxOf(shift, 0f), indication, style, voff, hold)
             }
         }
     }
@@ -488,7 +520,7 @@ class KeyboardData private constructor(
                 else
                     null
             }
-            return Key(ks, k.anticircle, k.keysflags, k.width, k.shift, k.indication, k.style, k.voff)
+            return Key(ks, k.anticircle, k.keysflags, k.width, k.shift, k.indication, k.style, k.voff, k.hold)
         }
     }
 

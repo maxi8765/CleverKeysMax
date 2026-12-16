@@ -53,6 +53,9 @@ internal fun SettingsActivity.handlePreferenceChanged(sharedPreferences: SharedP
                 swipeEngineMode = prefs.getSafeString(key, Defaults.SWIPE_ENGINE_MODE)
                     .lowercase(java.util.Locale.ROOT)
             }
+            "offset_qwerty_percent" -> {
+                offsetQwertyPercent = prefs.getSafeInt(key, Defaults.OFFSET_QWERTY_PERCENT)
+            }
             "keyboard_height" -> {
                 keyboardHeight = prefs.getSafeInt(key, Defaults.KEYBOARD_HEIGHT_PORTRAIT)
                 refreshUnfoldedHeights()   // an unset inner height follows this one
@@ -295,6 +298,7 @@ internal fun SettingsActivity.loadCurrentSettings() {
         // Appearance settings
         keyboardHeight = prefs.getSafeInt("keyboard_height", Defaults.KEYBOARD_HEIGHT_PORTRAIT)
         keyboardHeightLandscape = prefs.getSafeInt("keyboard_height_landscape", Defaults.KEYBOARD_HEIGHT_LANDSCAPE)
+        offsetQwertyPercent = prefs.getSafeInt("offset_qwerty_percent", Defaults.OFFSET_QWERTY_PERCENT)
         refreshUnfoldedHeights()
         scaleNumpadHeight = prefs.getSafeBoolean("scale_numpad_height", Defaults.SCALE_NUMPAD_HEIGHT)
 

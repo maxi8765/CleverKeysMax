@@ -71,6 +71,11 @@ object LayoutModifier {
         )
         layoutCache.get(cacheKey)?.let { return it }
 
+        // CleverKeysMax: Offset QWERTY's stagger follows the user's slider (configVersion in the
+        // cache key changes with it).
+        @Suppress("NAME_SHADOWING")
+        val kw = kw.withStagger(globalConfig.offset_qwerty_percent / 100f)
+
         // Extra keys are removed from the set as they are encountered during the
         // first iteration then automatically added.
         val extra_keys = TreeMap<KeyValue, KeyboardData.PreferredPos>()

@@ -51,6 +51,20 @@ internal fun SettingsActivity.AppearanceSection() {
                     displayValue = "$keyboardHeightLandscape%"
                 )
 
+                // CleverKeysMax: Offset QWERTY stagger (only the Offset QWERTY layout uses it).
+                SettingsSlider(
+                    title = "Offset QWERTY offset",
+                    description = "How far every second key sits lower on the Offset QWERTY layout, in % of a key's height. 0 makes the rows flat.",
+                    value = offsetQwertyPercent.toFloat(),
+                    valueRange = SettingsRanges.OFFSET_QWERTY_PERCENT.first.toFloat()..SettingsRanges.OFFSET_QWERTY_PERCENT.last.toFloat(),
+                    increment = 5f,
+                    onValueChange = {
+                        offsetQwertyPercent = it.roundToInt()
+                        saveSetting("offset_qwerty_percent", offsetQwertyPercent)
+                    },
+                    displayValue = "$offsetQwertyPercent%"
+                )
+
                 // Foldables (2026-10-20 user report): the inner (unfolded) screen has its own
                 // heights. Until set they follow the two sliders above (KeyboardHeightPrefs).
                 // Visible but inert on phones without a fold, so the option is discoverable.
