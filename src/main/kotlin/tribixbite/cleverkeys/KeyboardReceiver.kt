@@ -461,11 +461,10 @@ class KeyboardReceiver(
                 // #41 v4: Initialize emoji search manager with the pane and notify pane opened
                 emojiPane?.let { pane ->
                     emojiSearchManager?.initialize(pane)
-                    // Auto-detect context word for initial search query
-                    val textBeforeCursor = keyboard2.currentInputConnection
-                        ?.getTextBeforeCursor(100, 0)
-                    val contextWord = emojiSearchManager?.extractWordBeforeCursor(textBeforeCursor)
-                    emojiSearchManager?.onPaneOpened(contextWord)
+                    // CleverKeysMax: always open on the most-used emojis. Upstream pre-filled the
+                    // search with the word before the cursor, which hid the most-used page
+                    // whenever the user had typed anything; the search box still works by hand.
+                    emojiSearchManager?.onPaneOpened(null)
 
                     // Wire up search manager to category buttons
                     pane.findViewById<EmojiGroupButtonsBar>(R.id.emoji_group_buttons)
