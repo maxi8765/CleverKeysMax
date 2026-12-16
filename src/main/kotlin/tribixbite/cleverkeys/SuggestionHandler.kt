@@ -19,6 +19,7 @@ import tribixbite.cleverkeys.autocorrect.AutocorrectTuning
 import tribixbite.cleverkeys.autocorrect.BarHighlightPlanner
 import tribixbite.cleverkeys.autocorrect.SpaceCommit
 import tribixbite.cleverkeys.autocorrect.SpaceCommitResolver
+import tribixbite.cleverkeys.sentencefix.SentenceFixMemory
 import tribixbite.cleverkeys.sentencefix.SentenceRepair
 import tribixbite.cleverkeys.sentencefix.SentenceRepairResult
 import tribixbite.cleverkeys.sentencefix.SentenceText
@@ -168,6 +169,12 @@ class SuggestionHandler(
 
         /** Editor text read back for sentence repair (the current sentence lies within it). */
         private const val SENTENCE_FIX_WINDOW_CHARS = 600
+
+        /** Text read before the cursor to find the previous word for [SentenceFixMemory]. */
+        private const val SENTENCE_FIX_PREV_WINDOW_CHARS = 200
+
+        private const val SENTENCE_FIX_MEMORY_PREFS = "sentence_fix_memory"
+        private const val SENTENCE_FIX_MEMORY_KEY = "entries"
 
         /**
          * Characters read before a word being added to the personal dictionary, beyond the word
@@ -1388,7 +1395,9 @@ class SuggestionHandler(
         // `its` / `it's` from the previous word (round 3, eval doc §8): after the rescorer, so it
         // judges the slate's final top two; before the augment, so an appended possessive is
         // never a slot. Skipped for password fields, like the rescorer above.
-        val chosen = if (passwordField) rescored else chooseContractionForm(rescored, ic, activeLanguage)
+        val chosen = if (passwordField) rescored else applySentenceFixMemory(
+            chooseContractionForm(rescored, ic, activeLanguage), ic
+        )
         val rescoredPredictions = chosen.words
         val rescoredScores = chosen.scores
         val promotedIndex = chosen.promotedIndex
@@ -3483,7 +3492,59 @@ class SuggestionHandler(
     private var recentSwipes: ArrayDeque<SentenceText.SwipedWord>? = null
 
     /** The repair the bar's [Suggestion.FixSentence] chip applies, and the words it was read from. */
-    private class PendingSentenceFix(val repair: SentenceRepairResult, val words: List<SentenceText.EditorWord>)
+    private class PendingSentenceFix(
+        val repair: SentenceRepairResult,
+        val words: List<SentenceText.EditorWord>,
+        val tokens: List<tribixbite.cleverkeys.sentencefix.SentenceToken>,
+    )
+
+    /** Accepted sentence fixes ([SentenceFixMemory]), loaded on first use. */
+    private var sentenceFixMemory: SentenceFixMemory? = null
+
+    private fun sentenceFixMemory(): SentenceFixMemory =
+        sentenceFixMemory ?: SentenceFixMemory(
+            try {
+                SentenceFixMemory.parse(
+                    context.getSharedPreferences(SENTENCE_FIX_MEMORY_PREFS, Context.MODE_PRIVATE)
+                        .getStringSet(SENTENCE_FIX_MEMORY_KEY, null).orEmpty()
+                )
+            } catch (e: Exception) {
+                emptyMap()
+            }
+        ).also { sentenceFixMemory = it }
+
+    private fun saveSentenceFixMemory(memory: SentenceFixMemory) {
+        try {
+            context.getSharedPreferences(SENTENCE_FIX_MEMORY_PREFS, Context.MODE_PRIVATE).edit()
+                .putStringSet(SENTENCE_FIX_MEMORY_KEY, SentenceFixMemory.format(memory.entries))
+                .apply()
+        } catch (e: Exception) {
+            Log.w(TAG, "Sentence fix memory not saved (${e.javaClass.simpleName})")
+        }
+    }
+
+    /**
+     * A swipe whose top reading the user has corrected before (by accepting a sentence fix)
+     * after the same previous word: the corrected reading goes first, so it is the word typed.
+     * [slate] unchanged when nothing applies.
+     */
+    private fun applySentenceFixMemory(slate: RescoredSlate, ic: InputConnection?): RescoredSlate {
+        if (!config.sentence_fix_enabled || slate.words.size < 2 || slate.scores.size != slate.words.size) return slate
+        val memory = sentenceFixMemory()
+        if (memory.entries.isEmpty()) return slate
+        val before = editorTextBeforeCursor(ic, SENTENCE_FIX_PREV_WINDOW_CHARS) ?: return slate
+        val prev = SentenceText.currentSentenceWords(before).lastOrNull()?.text ?: ""
+        val wanted = memory.preferred(prev, slate.words) ?: return slate
+        val j = slate.words.indexOf(wanted).takeIf { it > 0 } ?: return slate
+        fun <T> front(list: List<T>): List<T> = listOf(list[j]) + list.filterIndexed { i, _ -> i != j }
+        vlog { "SENTENCE FIX MEMORY: put a remembered correction first" }
+        return RescoredSlate(
+            front(slate.words),
+            front(slate.scores),
+            slate.languages?.takeIf { it.size == slate.words.size }?.let { front(it) },
+            null,
+        )
+    }
 
     private var pendingSentenceFix: PendingSentenceFix? = null
 
@@ -3523,14 +3584,14 @@ class SuggestionHandler(
         val swipes = recentSwipes ?: ArrayDeque<SentenceText.SwipedWord>().also { recentSwipes = it }
         swipes.addLast(SentenceText.SwipedWord(word, slate.toList(), scores.toList()))
         while (swipes.size > SENTENCE_FIX_MAX_SWIPES) swipes.removeFirst()
-        val lm = sentenceFixLmOrNull() ?: return null
+        val lm = sentenceFixMemory().boost(sentenceFixLmOrNull() ?: return null)
         val text = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS) ?: return null
         val sentence = SentenceText.assemble(text, swipes.toList())
         if (sentence.tokens.size < 2) return null
         val repair = SentenceRepair.repair(sentence.tokens, lm, settledCount = sentence.tokens.size - 1)
             ?: return null
         if (SentenceText.planEdit(text, sentence.words, repair) == null) return null
-        pendingSentenceFix = PendingSentenceFix(repair, sentence.words)
+        pendingSentenceFix = PendingSentenceFix(repair, sentence.words, sentence.tokens)
         vlog { "SENTENCE FIX: offering a repair of ${repair.changedIndices.size} word(s), gain ${repair.gainNats}" }
         return Suggestion.FixSentence(repair.label)
     }
@@ -3558,6 +3619,11 @@ class SuggestionHandler(
         recentSwipes?.clear()
         contextTracker.clearLastAutoInsertedWord()
         contextTracker.setLastCommitSource(PredictionSource.UNKNOWN)
+        // Learn from it: the same swipes after the same words come out right next time.
+        if (fieldAllowsLearning && !isPasswordMode) {
+            val memory = sentenceFixMemory()
+            if (memory.recordRepair(pending.tokens, pending.repair)) saveSentenceFixMemory(memory)
+        }
         vlog { "SENTENCE FIX: applied" }
         suggestionBar?.showUndoableMessage(
             "\u2713 ${pending.repair.label}",

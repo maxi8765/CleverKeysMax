@@ -1528,6 +1528,7 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.swipe.SwipeContextRescorerTest',
     // Sentence-level swipe repair (CleverKeysMax): search, guards, read-back, edit plan.
     'tribixbite.cleverkeys.sentencefix.SentenceRepairTest',
+    'tribixbite.cleverkeys.sentencefix.SentenceFixMemoryTest',
     // Step 2: the evidence lookup and its NON-LOADING store peeks — the main-thread swipe
     // path must never trigger a persisted-blob load (the first-swipe jank hazard).
     'tribixbite.cleverkeys.contextaware.ContextEvidenceLookupTest',
