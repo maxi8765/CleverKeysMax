@@ -253,49 +253,13 @@ internal fun SettingsActivity.SettingsScreen() {
             // Appearance Section (Collapsible) - height/visual settings
             AppearanceSection()
 
-            // Swipe Trail Section (Collapsible)
-            SwipeTrailSection()
-
+            // CleverKeysMax: a short Settings screen. Swipe trail, gesture tuning, accessibility,
+            // clipboard, GIF, voice, backup, languages, privacy, advanced, version, help and
+            // support sections are not shown (their defaults stay in force).
             // Input Behavior Section (Collapsible)
             InputBehaviorSection()
 
             // Auto-Correction Section (consolidated from Input + Swipe Corrections)
             AutoCorrectionSection()
-
-            // Gesture Tuning Section (Collapsible)
-            GestureTuningSection()
-
-            // Accessibility Section (Collapsible)
-            AccessibilitySection()
-
-            // Clipboard Section (Collapsible)
-            ClipboardSection()
-
-            // GIF Panel Section (Collapsible) — opt-in, off by default
-            GifPanelSection()
-
-            // Voice Input Section (Collapsible) — opt-in, off by default (docs/specs/voice-input.md)
-            VoiceInputSection()
-
-            // Backup & Restore Section (Collapsible)
-            BackupRestoreSection()
-
-            // Multi-Language Section (Collapsible)
-            MultiLanguageSection()
-
-            // Privacy Section (Collapsible)
-            PrivacySection()
-
-            // Advanced Section (Collapsible)
-            AdvancedSection()
-
-            // Version and Actions Section (Collapsible)
-            VersionActionsSection()
-
-            // Help Section (Collapsible) - FAQ and Wiki
-            HelpSection()
-
-            // Support CleverKeys: tip / recurring donation links (always shown, below Help)
-            SupportSection()
         }
     }

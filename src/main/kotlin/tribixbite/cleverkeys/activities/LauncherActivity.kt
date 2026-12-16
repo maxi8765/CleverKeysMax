@@ -79,13 +79,12 @@ class LauncherActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // CleverKeysMax: once CleverKeys is the keyboard in use, the app icon opens straight
-        // into Settings. The setup screen only shows while it still has to be enabled/chosen.
-        if (IMEStatusHelper.isDefaultIME(this, packageName, CleverKeysService::class.java.name)) {
-            launchAppSettings()
-            finish()
-            return
-        }
+        // CleverKeysMax: no setup screen. Not yet enabled: the app icon opens Android's keyboard
+        // list so it can be switched on. Otherwise it opens Settings (pick the keyboard with
+        // the system's keyboard switcher, which needs no screen of ours).
+        if (isCleverKeysEnabledCompat()) launchAppSettings() else launchKeyboardSettings()
+        finish()
+        return
 
         // Edge-to-edge setup for Compose with Material3 theme
         window?.let { w ->
