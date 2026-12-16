@@ -1522,6 +1522,8 @@ tasks.register('runPureTests', JavaExec) {
     // log-linear math, the identity property at empty stores, and the rank-1 guard that
     // protects auto-commit. Default-OFF feature, not yet wired — these ARE the evidence.
     'tribixbite.cleverkeys.swipe.SwipeContextRescorerTest',
+    // Sentence-level swipe repair (CleverKeysMax): search, guards, read-back, edit plan.
+    'tribixbite.cleverkeys.sentencefix.SentenceRepairTest',
     // Step 2: the evidence lookup and its NON-LOADING store peeks — the main-thread swipe
     // path must never trigger a persisted-blob load (the first-swipe jank hazard).
     'tribixbite.cleverkeys.contextaware.ContextEvidenceLookupTest',
