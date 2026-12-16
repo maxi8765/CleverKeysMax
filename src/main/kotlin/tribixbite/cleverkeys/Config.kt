@@ -364,7 +364,7 @@ object Defaults {
     // Clipboard
     // Issue #71: Made defaults more robust to prevent TransactionTooLargeException
     // Android Binder has ~1MB limit; conservative defaults prevent crashes
-    const val CLIPBOARD_HISTORY_ENABLED = true
+    const val CLIPBOARD_HISTORY_ENABLED = false // CleverKeysMax: no clipboard manager by default
     // History limit: 0 = unlimited (no pruning), >0 = max entry count.
     // applySizeLimit() skips when limit <= 0. SettingsActivity slider: 0..500 where 0 = "Unlimited".
     // Backup/restore preserves the raw int (0 for unlimited). DO NOT add "limit > 0" guards that

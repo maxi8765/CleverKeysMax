@@ -392,8 +392,8 @@ class IssueRegressionTest {
     // =========================================================================
 
     @Test
-    fun `issue 67 — clipboard history enabled by default`() {
-        assertThat(Defaults.CLIPBOARD_HISTORY_ENABLED).isTrue()
+    fun `issue 67 — clipboard history off by default in CleverKeysMax`() {
+        assertThat(Defaults.CLIPBOARD_HISTORY_ENABLED).isFalse()
     }
 
     // =========================================================================

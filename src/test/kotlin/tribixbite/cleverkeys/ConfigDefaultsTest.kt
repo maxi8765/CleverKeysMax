@@ -583,9 +583,9 @@ class ConfigDefaultsTest {
     // =========================================================================
 
     @Test
-    fun `clipboard history enabled by default`() {
-        // wiki: "Clipboard History | On"
-        assertThat(Defaults.CLIPBOARD_HISTORY_ENABLED).isTrue()
+    fun `clipboard history off by default`() {
+        // CleverKeysMax: no clipboard manager by default (upstream wiki: "Clipboard History | On").
+        assertThat(Defaults.CLIPBOARD_HISTORY_ENABLED).isFalse()
     }
 
     @Test
