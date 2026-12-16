@@ -69,8 +69,11 @@ class ExtraKeysSwitchRemovalTest {
             "extra_key_switch_forward checkbox (bug #169)."
         ).that(xml.contains("key7=\"loc switch_forward\"")).isTrue()
         assertWithMessage(
-            "bottom_row.xml must declare key8=\"loc switch_backward\" (bug #169)."
-        ).that(xml.contains("key8=\"loc switch_backward\"")).isTrue()
+            "bottom_row.xml must declare key3=\"loc switch_backward\" (bug #169; on the SW corner " +
+            "since CleverKeysMax put hide_keyboard on swipe-down)."
+        ).that(xml.contains("key3=\"loc switch_backward\"")).isTrue()
+        assertWithMessage("bottom_row.xml: swipe down on space hides the keyboard (CleverKeysMax)")
+            .that(xml.contains("key8=\"hide_keyboard\"")).isTrue()
     }
 
     /**

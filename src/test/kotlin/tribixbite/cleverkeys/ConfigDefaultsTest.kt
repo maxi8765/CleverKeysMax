@@ -25,13 +25,13 @@ class ConfigDefaultsTest {
     }
 
     @Test
-    fun `keyboard height portrait default is 27 percent`() {
+    fun `keyboard height portrait default is 22 percent`() {
         // 2026-05-15: lowered from 30 to 27 — less cramped on most phones.
         assertThat(Defaults.KEYBOARD_HEIGHT_PORTRAIT).isEqualTo(22)
     }
 
     @Test
-    fun `keyboard height landscape default is 40 percent`() {
+    fun `keyboard height landscape default is 32 percent`() {
         assertThat(Defaults.KEYBOARD_HEIGHT_LANDSCAPE).isEqualTo(32)
     }
 
