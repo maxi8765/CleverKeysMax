@@ -1051,6 +1051,17 @@ class Pointers(
         if (latched != null && (ptr.flags and FLAG_P_LATCHABLE) != 0) { // Already latched
             if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d("Pointers", "Path: Already latched, latched.flags=0x${latched.flags.toString(16)}")
             removePtr(ptr) // Remove duplicate
+            // CleverKeysMax: Shift cycles lower -> upper -> symbols. A second tap on a Shift the
+            // user latched (not the auto-capitals one) opens the numbers-and-symbols pad instead
+            // of locking caps; that pad's ABC key returns to lower case.
+            if (ptr_value != null && ptr_value.getKind() == KeyValue.Kind.Modifier &&
+                ptr_value.getModifier() == KeyValue.Modifier.SHIFT &&
+                (latched.flags and (FLAG_P_FAKE or FLAG_P_LOCKED)) == 0
+            ) {
+                removePtr(latched)
+                _handler.onPointerUp(KeyValue.getKeyByName("switch_numeric"), ptr.modifiers)
+                return
+            }
             // Toggle lockable key, except if it's a fake pointer; a slow second tap releases it.
             if ((latched.flags and (FLAG_P_FAKE or FLAG_P_DOUBLE_TAP_LOCK)) == FLAG_P_DOUBLE_TAP_LOCK &&
                 completesDoubleTap(ptr, latched)
@@ -2283,7 +2294,7 @@ class Pointers(
         // value changes and the release types it. A press that moved first (a swipe to an
         // arrow, then a hold) keeps the old hold.
         val holdValue = ptr.key.hold
-        if (holdValue != null && !ptr.hasFlagsAny(FLAG_P_LATCHED) && ptr.value == ptr.key.keys[0] &&
+        if (holdValue != null && !ptr.hasFlagsAny(FLAG_P_LATCHED) && ptr.value != null &&
             movementDist < shortGestureMinDistancePx(ptr.key, ptr.snap)
         ) {
             // The release types it: a deferred key (this one has arrow swipes) sends its down and

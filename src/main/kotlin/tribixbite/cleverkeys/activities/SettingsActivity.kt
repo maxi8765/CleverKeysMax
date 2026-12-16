@@ -1011,9 +1011,21 @@ class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPreferen
 
         try {
             setContent {
-                // #35: Follow system dark/light mode instead of forcing dark
-                KeyboardTheme {
+                // RightSwipe: always black with white text.
+                KeyboardTheme(darkTheme = true, dynamicColor = false) {
+                    androidx.compose.material3.MaterialTheme(
+                        colorScheme = androidx.compose.material3.MaterialTheme.colorScheme.copy(
+                            background = androidx.compose.ui.graphics.Color.Black,
+                            surface = androidx.compose.ui.graphics.Color.Black,
+                            surfaceVariant = androidx.compose.ui.graphics.Color(0xFF151515),
+                            onBackground = androidx.compose.ui.graphics.Color.White,
+                            onSurface = androidx.compose.ui.graphics.Color.White,
+                            onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFFDDDDDD),
+                        ),
+                        typography = androidx.compose.material3.MaterialTheme.typography,
+                    ) {
                     SettingsScreen()
+                    }
 
                     // Backup & Restore preview/result dialogs + loading overlay.
                     // Lifted out of BackupRestoreActivity (Option 2 unification) so

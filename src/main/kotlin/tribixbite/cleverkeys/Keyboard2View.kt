@@ -1108,6 +1108,18 @@ class Keyboard2View @JvmOverloads constructor(
         cancelContinuousSwipe()
         if (recognizer.isSwipeTyping()) {
             val result = recognizer.endSwipe()
+            // RightSwipe: a straight swipe down across the rows hides the keyboard.
+            val path = result.path
+            val rowH = _tc?.row_height ?: 0f
+            if (path != null && path.size >= 2 && tribixbite.cleverkeys.gesture.DownSwipeHide.isHideGesture(
+                    FloatArray(path.size) { path[it].x }, FloatArray(path.size) { path[it].y }, _keyWidth, rowH
+                )
+            ) {
+                _config.handler?.key_up(KeyValue.getKeyByName("hide_keyboard"), Pointers.Modifiers.EMPTY)
+                recognizer.reset()
+                invalidate()
+                return
+            }
             if (_keyboard2 != null && result.keys != null && result.keys.isNotEmpty() &&
                 result.path != null && result.timestamps != null) {
                 // v1.2.8: Use shift state captured at swipe START, not END

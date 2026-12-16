@@ -302,6 +302,26 @@ class SuggestionBar : LinearLayout {
         val count = currentSuggestions.size
         val parsed = currentSuggestions.map { Suggestion.parse(it) }
 
+        // RightSwipe: no word-guess row. The keyboard types the most likely word; the bar only
+        // shows prompts and chips (the sentence fix, add-to-dictionary, swipe preference). The
+        // entries stay in the list, so every index-based path (space commit, taps) is unchanged.
+        if (HIDE_WORD_GUESSES) {
+            slotMode = false
+            while (suggestionViews.size < count) {
+                suggestionViews.add(createSuggestionView(context, suggestionViews.size))
+            }
+            val desired = ArrayList<View>(count)
+            for (i in 0 until count) {
+                val suggestion = parsed[i]
+                if (suggestion is Suggestion.Word || suggestion is Suggestion.ExactAdd) continue
+                val isCenteredPrompt = suggestion is Suggestion.AddToDictionary && count == 1
+                bindSuggestionView(suggestionViews[i], i, suggestion, isCenteredPrompt, commit = false)
+                desired.add(suggestionViews[i])
+            }
+            reconcileChildren(desired)
+            return
+        }
+
         // A keyboard look shows a fixed row of equal slots, best candidate in the centre
         // (LookBarArrangement). Drawing only: pool view i still renders and taps entry i, so the
         // commit path, the highlight (= space commit) and every accessor keep ranking order;
@@ -1835,3 +1855,6 @@ class SuggestionBar : LinearLayout {
         setPadding(padding, padding, padding, padding)
     }
 }
+
+/** RightSwipe: the bar shows prompts and chips only, never word guesses. */
+private const val HIDE_WORD_GUESSES = true

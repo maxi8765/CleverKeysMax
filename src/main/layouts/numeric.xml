@@ -1,39 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
-<keyboard bottom_row="false" numpad_height="true" symbols="symbols_samsung_1">
+<!-- RightSwipe: the one numbers-and-symbols pad. Digits on the right, the common symbols on the
+left, every key a single character. Backspace top right, Enter bottom right (as far apart as the
+pad allows). The bottom-left key (where 123+ is) carries on the cycle to the emojis; ABC beside it
+returns to lower-case letters (the end of the Shift cycle). -->
+<keyboard bottom_row="false" numpad_height="true">
   <row>
-    <key width="0.75" key0="loc esc" key2="~" key4="!"/>
-    <key width="0.75" key0="(" key2="[" key4="{"/>
-    <key key0="7" key1="&lt;" key2="&gt;"/>
-    <key key0="8" key2="∞"/>
-    <key key0="9" key2="π"/>
-    <key width="0.75" key0="*" key1="√" key2="×" key3="\#"/>
-    <key width="0.75" key0="/" key1="%" key3="÷"/>
+    <key key0="!"/>
+    <key key0="\?"/>
+    <key key0="\@"/>
+    <key key0="\#"/>
+    <key key0="7"/>
+    <key key0="8"/>
+    <key key0="9"/>
+    <key width="1.5" key0="backspace"/>
   </row>
   <row>
-    <key width="0.75" key0="loc tab" key2="|" key4="\\"/>
-    <key width="0.75" key0=")" key2="]" key4="}"/>
-    <key key0="4" key1="box" key3="arrows"/>
-    <key key0="5" key7="up" key6="right" key5="left" key8="down"/>
+    <key key0="$"/>
+    <key key0="%"/>
+    <key key0="&amp;"/>
+    <key key0="_"/>
+    <key key0="4"/>
+    <key key0="5"/>
     <key key0="6"/>
-    <key width="0.75" key0="+" key1="Σ" key2="$"/>
-    <key width="0.75" key0="-" key1="^"/>
+    <key width="1.5" key0="/"/>
   </row>
   <row>
-    <!-- #77: `loc` so the Greek/Math Extra Keys checkbox governs the pane toggle
-         (modify_numpad strips checkbox-governed loc keys that are not enabled). -->
-    <key width="0.75" key0="loc switch_greekmath"/>
-    <key width="0.75" key0="shift" key2="fn" key4="loc alt" key7="capslock"/>
-    <key key0="1" key1="superscript" key2="ordinal" key3="subscript"/>
+    <key key0="("/>
+    <key key0=")"/>
+    <key key0=":"/>
+    <key key0=";"/>
+    <key key0="1"/>
     <key key0="2"/>
     <key key0="3"/>
-    <key width="1.5" key0="backspace" key2="delete"/>
+    <key width="1.5" key0="*"/>
+  </row>
+  <row>
+    <key key0="'"/>
+    <key key0="&quot;"/>
+    <key key0="-"/>
+    <key key0="+"/>
+    <key key0="="/>
+    <key key0="0"/>
+    <key key0="."/>
+    <key width="1.5" key0=","/>
   </row>
   <row height="0.95">
-    <!-- CleverKeysMax: the cycle key goes on to the symbols page (which goes back to letters). -->
-    <key width="1.5" key0="switch_symbols" key2="switch_text"/>
-    <key width="1.5" key0="0"/>
-    <key width="0.75" key0="." key1=":" key2="," key3=";"/>
-    <key width="0.75" key0="space" key1="&quot;" key2="'" key3="loc compose" key4="_"/>
-    <key width="1.5" key0="enter" key1="±" key2="action" key3="="/>
+    <key width="1.5" key0="switch_emoji"/>
+    <key width="1.5" key0="switch_text"/>
+    <key width="4" key0="space"/>
+    <key width="1.5" key0="enter"/>
   </row>
 </keyboard>

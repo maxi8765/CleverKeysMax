@@ -395,6 +395,12 @@ class KeyboardReceiver(
             KeyValue.Event.SWITCH_TEXT -> showTextLayout(layoutManager.clearSpecialLayout())
 
             KeyValue.Event.SWITCH_NUMERIC -> {
+                // CleverKeysMax: 123+ cycles letters -> numbers/symbols -> emojis -> letters.
+                // With the emoji pane open (the last step) it closes it, back to the letters.
+                if (currentPaneType == PaneType.EMOJI && isContentPaneShowing) {
+                    handle_event_key(KeyValue.Event.SWITCH_BACK_EMOJI)
+                    return
+                }
                 // Static resource name → direct R reference (no reflection needed).
                 val numpad = layoutManager.loadNumpad(R.raw.numeric)
                 if (numpad != null) {
@@ -425,6 +431,10 @@ class KeyboardReceiver(
 
                 // A-3/E-2: evicting another pane must also clear its routing flags
                 closeCurrentPaneRoutingState()
+
+                // CleverKeysMax: emojis open over the letters (the numbers pad's cycle key opens
+                // them, and the cycle then returns to the letters).
+                showTextLayout(layoutManager.clearSpecialLayout())
 
                 // Always inflate fresh to avoid stale view issues after app switch
                 emojiPane = keyboard2.inflate_view(R.layout.emoji_pane) as ViewGroup
