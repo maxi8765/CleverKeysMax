@@ -486,31 +486,7 @@ internal fun SettingsActivity.InputBehaviorSection() {
                     }
                 )
 
-                SettingsDropdown(
-                    title = stringResource(R.string.input_number_row_title),
-                    description = stringResource(R.string.input_number_row_desc),
-                    // Display labels only, index-aligned with the `when` below; the stored pref value is the id string.
-                    options = listOf(
-                        stringResource(R.string.input_number_row_hidden),
-                        stringResource(R.string.input_number_row_numbers_only),
-                        stringResource(R.string.input_number_row_numbers_symbols)
-                    ),
-                    selectedIndex = when (numberRowMode) {
-                        "no_number_row" -> 0
-                        "no_symbols" -> 1
-                        "symbols" -> 2
-                        else -> 0
-                    },
-                    onSelectionChange = { index ->
-                        numberRowMode = when (index) {
-                            0 -> "no_number_row"
-                            1 -> "no_symbols"
-                            2 -> "symbols"
-                            else -> "no_number_row"
-                        }
-                        saveSetting("number_row", numberRowMode)
-                    }
-                )
+                // CleverKeysMax: no number row choice; the number row is always shown.
 
                 SettingsDropdown(
                     title = stringResource(R.string.input_show_numpad_title),

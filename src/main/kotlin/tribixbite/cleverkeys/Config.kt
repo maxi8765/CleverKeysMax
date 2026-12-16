@@ -1693,7 +1693,8 @@ class Config private constructor(
         scale_numpad_height = safeGetBoolean(_prefs, "scale_numpad_height", Defaults.SCALE_NUMPAD_HEIGHT)
 
         val number_row = safeGetString(_prefs, "number_row", Defaults.NUMBER_ROW)
-        add_number_row = number_row != "no_number_row"
+        // CleverKeysMax: the number row is always shown (the stored choice only picks symbols).
+        add_number_row = true
         number_row_symbols = number_row == "symbols"
 
         val dpi_ratio = maxOf(dm.xdpi, dm.ydpi) / minOf(dm.xdpi, dm.ydpi)
