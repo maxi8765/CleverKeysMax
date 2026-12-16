@@ -1,3 +1,5 @@
+> CleverKeysMax: Ian Maxwell's English-only fork of CleverKeys with sentence-level swipe repair, a compact layout and a number row by default.
+
 <div align="center">
 </br>
 <img src="./res/mipmap-xxxhdpi/ic_launcher.png" width="200" />
