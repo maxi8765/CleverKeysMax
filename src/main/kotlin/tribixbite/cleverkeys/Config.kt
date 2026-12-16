@@ -2813,9 +2813,11 @@ class Config private constructor(
                     l.add(LayoutsPreference.CustomLayout.parse(custom_layout))
                 LayoutsPreference.saveToPreferences(e, l)
             }
-            if (saved_version < 2) {
-                // v2: the number_row boolean becomes a choice.
-                val add_number_row = prefs.getBoolean("number_row", false)
+            if (saved_version < 2 && prefs.all["number_row"] is Boolean) {
+                // v2: the number_row boolean becomes a choice. Only an install that actually
+                // stored the old boolean is migrated (CleverKeysMax): a fresh install has no
+                // number_row at all, and writing "no_number_row" for it overrode the default.
+                val add_number_row = prefs.all["number_row"] == true
                 e.putString("number_row", if (add_number_row) "no_symbols" else "no_number_row")
             }
             if (saved_version < 3 && !prefs.contains("number_entry_layout")) {
