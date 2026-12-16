@@ -36,6 +36,9 @@ object Defaults {
      * own offsets are rescaled to this.
      */
     const val OFFSET_QWERTY_PERCENT = 40
+
+    /** CleverKeysMax: the sentence-repair chip (`sentence_fix_enabled`). */
+    const val SENTENCE_FIX_ENABLED = true
     const val KEYBOARD_HEIGHT_LANDSCAPE = 32 // CleverKeysMax: compact (was 40)
     const val LABEL_BRIGHTNESS = 100
     const val KEYBOARD_OPACITY = 100  // #51: Must be fully opaque by default
@@ -1291,7 +1294,7 @@ class Config private constructor(
     @JvmField var vibrate_custom = Defaults.VIBRATE_CUSTOM
     @JvmField var vibrate_duration = Defaults.VIBRATE_DURATION.toLong()
     // Master haptic toggle - disables ALL vibration when false
-    @JvmField var haptic_enabled = Defaults.HAPTIC_ENABLED
+    @JvmField var haptic_enabled = false // CleverKeysMax: no vibration
     // Per-event haptic feedback toggles (only checked if haptic_enabled is true)
     @JvmField var haptic_key_press = Defaults.HAPTIC_KEY_PRESS
     @JvmField var haptic_prediction_tap = Defaults.HAPTIC_PREDICTION_TAP
@@ -1395,6 +1398,8 @@ class Config private constructor(
     @JvmField var clipboard_pane_height_percent = Defaults.CLIPBOARD_PANE_HEIGHT_PERCENT
     /** Offset QWERTY stagger in % of key height ([Defaults.OFFSET_QWERTY_PERCENT]). */
     @JvmField var offset_qwerty_percent = Defaults.OFFSET_QWERTY_PERCENT
+    /** Sentence-repair chip on/off ([Defaults.SENTENCE_FIX_ENABLED]). */
+    @JvmField var sentence_fix_enabled = Defaults.SENTENCE_FIX_ENABLED
     @JvmField var clipboard_max_item_size_kb = Defaults.CLIPBOARD_MAX_ITEM_SIZE_KB_FALLBACK
     @JvmField var clipboard_limit_type: String? = Defaults.CLIPBOARD_LIMIT_TYPE
     @JvmField var clipboard_size_limit_mb = Defaults.CLIPBOARD_SIZE_LIMIT_MB_FALLBACK
@@ -1715,7 +1720,8 @@ class Config private constructor(
         vibrate_custom = safeGetBoolean(_prefs, "vibrate_custom", Defaults.VIBRATE_CUSTOM)
         vibrate_duration = safeGetInt(_prefs, "vibrate_duration", Defaults.VIBRATE_DURATION).toLong()
         // Master haptic toggle - "vibration_enabled" key from Settings UI
-        haptic_enabled = safeGetBoolean(_prefs, "vibration_enabled", Defaults.HAPTIC_ENABLED)
+        // CleverKeysMax: no vibration, ever (the stored toggle is ignored).
+        haptic_enabled = false
         // Per-event haptic feedback toggles (only matter if haptic_enabled is true)
         haptic_key_press = safeGetBoolean(_prefs, "haptic_key_press", Defaults.HAPTIC_KEY_PRESS)
         haptic_prediction_tap = safeGetBoolean(_prefs, "haptic_prediction_tap", Defaults.HAPTIC_PREDICTION_TAP)
@@ -1789,7 +1795,8 @@ class Config private constructor(
         // The global theme preference. The EFFECTIVE theme (themeName/theme) is resolved at the
         // end of refresh, once the layouts, the selection and wide_screen are known.
         user_theme_name = safeGetString(_prefs, "theme", Defaults.THEME)
-        autocapitalisation = safeGetBoolean(_prefs, "autocapitalisation", Defaults.AUTOCAPITALISATION)
+        // CleverKeysMax: auto capitals always on (no setting).
+        autocapitalisation = true
         switch_input_immediate = safeGetBoolean(_prefs, "switch_input_immediate", Defaults.SWITCH_INPUT_IMMEDIATE)
         enter_always_newline = safeGetBoolean(_prefs, "enter_always_newline", Defaults.ENTER_ALWAYS_NEWLINE)
         extra_keys_param = ExtraKeysPreference.get_extra_keys(_prefs) ?: emptyMap()
@@ -1811,6 +1818,7 @@ class Config private constructor(
             .coerceIn(SettingsRanges.CLIPBOARD_PANE_HEIGHT_PERCENT)
         offset_qwerty_percent = safeGetInt(_prefs, "offset_qwerty_percent", Defaults.OFFSET_QWERTY_PERCENT)
             .coerceIn(SettingsRanges.OFFSET_QWERTY_PERCENT)
+        sentence_fix_enabled = safeGetBoolean(_prefs, "sentence_fix_enabled", Defaults.SENTENCE_FIX_ENABLED)
 
         clipboard_max_item_size_kb = clipboardLimits.maxItemSizeKb
         clipboard_limit_type = clipboardLimits.limitType
@@ -1842,7 +1850,8 @@ class Config private constructor(
             .coerceIn(SettingsRanges.GIF_THUMBNAIL_COLUMNS)
 
         continuous_swipe_enabled = safeGetBoolean(_prefs, "continuous_swipe_enabled", Defaults.CONTINUOUS_SWIPE_ENABLED)
-        swipe_typing_enabled = safeGetBoolean(_prefs, "swipe_typing_enabled", Defaults.SWIPE_TYPING_ENABLED)
+        // CleverKeysMax: swipe typing always on (no setting).
+        swipe_typing_enabled = true
         swipe_on_password_fields = safeGetBoolean(_prefs, "swipe_on_password_fields", Defaults.SWIPE_ON_PASSWORD_FIELDS)
         swipe_show_debug_scores = safeGetBoolean(_prefs, "swipe_show_debug_scores", Defaults.SWIPE_SHOW_DEBUG_SCORES)
         suggestion_provenance_markers = safeGetBoolean(_prefs, "suggestion_provenance_markers", Defaults.SUGGESTION_PROVENANCE_MARKERS)

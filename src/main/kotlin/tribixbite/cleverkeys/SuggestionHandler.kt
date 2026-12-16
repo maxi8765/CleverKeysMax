@@ -1624,7 +1624,7 @@ class SuggestionHandler(
                 // (highlight = space commit) keep pointing at the swipe's own words.
                 // Only in ordinary text fields: terminal and remote fields cannot be read back
                 // reliably, and the repair edits text it has read back.
-                if (!passwordField &&
+                if (!passwordField && config.sentence_fix_enabled &&
                     TerminalUtils.editorKind(editorInfo, config.custom_terminal_packages) ==
                     TerminalUtils.EditorKind.TEXT
                 ) {

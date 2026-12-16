@@ -6,7 +6,7 @@
   <!-- CleverKeysMax: was Ctrl. Cycles letters -> numbers (123+) -> symbols (!#1) -> letters (ABC). -->
   <key width="1.7" key0="switch_numeric"/>
   <!-- CleverKeysMax: the Fn key is the emoji key; settings stay on its SE corner. -->
-  <key width="1.1" key0="switch_emoji" key4="config"/>
+  <key width="1.1" key0="switch_emoji" hold="config" key4="config"/>
   <!-- #169: switch_forward/switch_backward are `loc` so the extra-keys checkboxes govern
        them (defaultChecked=true keeps them visible for multi-layout users by default;
        LayoutModifier still hides them when only one layout is enabled). -->

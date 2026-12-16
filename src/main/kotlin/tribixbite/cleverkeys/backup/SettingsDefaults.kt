@@ -54,6 +54,7 @@ internal val SETTINGS_DEFAULTS: Map<String, PrefValue> = mapOf(
     "keyboard_height" to PrefValue.IntV(Defaults.KEYBOARD_HEIGHT_PORTRAIT),
     "keyboard_height_landscape" to PrefValue.IntV(Defaults.KEYBOARD_HEIGHT_LANDSCAPE),
     "offset_qwerty_percent" to PrefValue.IntV(Defaults.OFFSET_QWERTY_PERCENT),
+    "sentence_fix_enabled" to PrefValue.Bool(Defaults.SENTENCE_FIX_ENABLED),
     "label_brightness" to PrefValue.IntV(Defaults.LABEL_BRIGHTNESS),
     "keyboard_opacity" to PrefValue.IntV(Defaults.KEYBOARD_OPACITY),
     "key_opacity" to PrefValue.IntV(Defaults.KEY_OPACITY),

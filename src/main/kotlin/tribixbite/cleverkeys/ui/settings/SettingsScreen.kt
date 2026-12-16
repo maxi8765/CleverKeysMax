@@ -69,6 +69,7 @@ import tribixbite.cleverkeys.ui.settings.sections.PrivacySection
 import tribixbite.cleverkeys.ui.settings.sections.SwipeTrailSection
 import tribixbite.cleverkeys.ui.settings.sections.TestKeyboardSection
 import tribixbite.cleverkeys.ui.settings.sections.VersionActionsSection
+import tribixbite.cleverkeys.ui.settings.sections.SimpleSettingsSection
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -137,6 +138,8 @@ internal fun SettingsActivity.SettingsScreen() {
                 lineHeight = 20.sp
             )
 
+            // CleverKeysMax: no search on the short Settings screen.
+            if (SHOW_SETTINGS_SEARCH) {
             // Settings Search Bar
             val filteredSettings = getFilteredSettings(settingsSearchQuery)
             val showResults = settingsSearchQuery.isNotBlank() && filteredSettings.isNotEmpty()
@@ -241,25 +244,13 @@ internal fun SettingsActivity.SettingsScreen() {
                 }
             }
 
-            // Test Keyboard Section (#1134: test input without leaving settings)
-            TestKeyboardSection()
+            }
 
-            // Activities Section (Special Feature Managers) - at top for quick access
-            ActivitiesSection()
-
-            // Swipe Typing Section (Collapsible, default expanded)
-            SwipeTypingSection()
-
-            // Appearance Section (Collapsible) - height/visual settings
-            AppearanceSection()
-
-            // CleverKeysMax: a short Settings screen. Swipe trail, gesture tuning, accessibility,
-            // clipboard, GIF, voice, backup, languages, privacy, advanced, version, help and
-            // support sections are not shown (their defaults stay in force).
-            // Input Behavior Section (Collapsible)
-            InputBehaviorSection()
-
-            // Auto-Correction Section (consolidated from Input + Swipe Corrections)
-            AutoCorrectionSection()
+            // CleverKeysMax: the short Settings screen (layout, offset, height, sentence fix,
+            // autocorrect, suggestions, my words). Everything else keeps its default.
+            SimpleSettingsSection()
         }
     }
+
+/** CleverKeysMax: the search bar is not shown on the short Settings screen. */
+private const val SHOW_SETTINGS_SEARCH = false
