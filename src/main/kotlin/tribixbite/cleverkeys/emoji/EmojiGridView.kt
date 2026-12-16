@@ -69,7 +69,8 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
         onItemClickListener = this
         onItemLongClickListener = this  // Long-press shows emoji name in tooltip
         loadLastUsed()
-        setEmojiGroup(if (lastUsed.isEmpty()) 0 else GROUP_LAST_USE)
+        // CleverKeysMax: the most-used page always has content (global favourites fill it).
+        setEmojiGroup(GROUP_LAST_USE)
         setupScrollListener()  // v1.2.6: Dismiss tooltip on scroll
         // The keyword index loads when the pane opens, before its search bar can take a query, not at
         // keyboard start (2026-11-26 memory analysis, candidate 5). Off the main thread; once per process.
@@ -239,9 +240,22 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
         })
     }
 
+    /**
+     * The most-used page: the user's own emojis by use count, then (CleverKeysMax) the globally
+     * most-used emojis the user has not used yet, in global order. A new install therefore opens
+     * on the global favourites, and the user's own picks rise above them as they are used.
+     */
     private fun getLastEmojis(): List<Emoji> {
         val list = lastUsed.keys.toMutableList()
         list.sortByDescending { lastUsed[it] ?: 0 }
+        val seen = list.toHashSet()
+        for (value in GLOBAL_MOST_USED) {
+            val emoji = Emoji.getEmojiByString(value)
+                ?: Emoji.getEmojiByString(value.replace("\uFE0F", ""))
+                ?: Emoji.getEmojiByString(value + "\uFE0F")
+                ?: continue
+            if (seen.add(emoji)) list.add(emoji)
+        }
         return list
     }
 
@@ -394,6 +408,18 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
 
     companion object {
         const val GROUP_LAST_USE = -1
+
+        /**
+         * The 40 most frequently used emojis worldwide, in rank order: the Unicode Consortium's
+         * Emoji Frequency ranking (home.unicode.org/emoji/emoji-frequency, Unicode v12.0 data,
+         * 2019). Seeds the most-used page below the user's own usage.
+         */
+        internal val GLOBAL_MOST_USED = listOf(
+            "😂", "❤️", "😍", "🤣", "😊", "🙏", "💕", "😭", "😘", "👍",
+            "😅", "👏", "😁", "♥️", "🔥", "💔", "💖", "💙", "😢", "🤔",
+            "😆", "🙄", "💪", "😉", "☺️", "👌", "🤗", "💜", "😔", "😎",
+            "😇", "🌹", "🤦", "🎉", "‼️", "💞", "✌️", "✨", "🤷", "😱",
+        )
         const val GROUP_SEARCH = -2  // #41: Search mode
         private const val LAST_USE_PREF = "emoji_last_use"
     }
