@@ -88,7 +88,7 @@ object Defaults {
     // Layout
     const val SHOW_NUMPAD = "never"
     const val NUMPAD_LAYOUT = "default"
-    const val NUMBER_ROW = "no_number_row"
+    const val NUMBER_ROW = "no_symbols" // CleverKeysMax: number row on (numbers only) by default
     const val NUMBER_ENTRY_LAYOUT = "pin"
     // Scale numeric keyboards (PIN/numpad) to fill full keyboard height
     const val SCALE_NUMPAD_HEIGHT = true

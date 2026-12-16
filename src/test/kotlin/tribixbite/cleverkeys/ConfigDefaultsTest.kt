@@ -107,7 +107,7 @@ class ConfigDefaultsTest {
 
     @Test
     fun `number row default is no_number_row`() {
-        assertThat(Defaults.NUMBER_ROW).isEqualTo("no_number_row")
+        assertThat(Defaults.NUMBER_ROW).isEqualTo("no_symbols")
     }
 
     @Test
