@@ -84,7 +84,20 @@ sealed interface Suggestion {
         override val wire: String get() = SWIPE_PREFER_DECLINE_PREFIX + word
     }
 
+    /**
+     * The sentence-repair chip (CleverKeysMax, `sentencefix/`): the current sentence reads far
+     * better with some swiped words re-picked from their own swipes' readings. [label] shows the
+     * repaired words; tapping applies the repair the handler holds (the wire carries only the
+     * label, so a stale chip can never apply a different repair).
+     */
+    data class FixSentence(val label: String) : Suggestion {
+        override val wire: String get() = SENTENCE_FIX_PREFIX + label
+    }
+
     companion object {
+        /** In-band prefix for [FixSentence] entries. */
+        const val SENTENCE_FIX_PREFIX = "sentence_fix:"
+
         /** In-band prefix for [AddToDictionary] entries. */
         const val DICT_ADD_PREFIX = "dict_add:"
 
@@ -113,6 +126,8 @@ sealed interface Suggestion {
                 PreferSwipeWord(wire.removePrefix(SWIPE_PREFER_PREFIX))
             wire.startsWith(SWIPE_PREFER_DECLINE_PREFIX) ->
                 DeclineSwipePreference(wire.removePrefix(SWIPE_PREFER_DECLINE_PREFIX))
+            wire.startsWith(SENTENCE_FIX_PREFIX) ->
+                FixSentence(wire.removePrefix(SENTENCE_FIX_PREFIX))
             else -> Word(wire)
         }
     }
@@ -134,6 +149,8 @@ sealed interface SelectionRoute {
     data class PreferSwipeWord(val word: String) : SelectionRoute
     /** Tap declines the swipe-correction offer for [word] for good. */
     data class DeclineSwipePreference(val word: String) : SelectionRoute
+    /** Tap applies the pending sentence repair shown as [label]. */
+    data class FixSentence(val label: String) : SelectionRoute
     /** Tap commits the ordinary word via the normal autocorrect/commit path. */
     data class CommitWord(val wire: String) : SelectionRoute
 }
@@ -153,5 +170,6 @@ fun routeSuggestionSelection(wire: String): SelectionRoute =
         is Suggestion.ExactAdd -> SelectionRoute.ExactAdd(parsed.word)
         is Suggestion.PreferSwipeWord -> SelectionRoute.PreferSwipeWord(parsed.word)
         is Suggestion.DeclineSwipePreference -> SelectionRoute.DeclineSwipePreference(parsed.word)
+        is Suggestion.FixSentence -> SelectionRoute.FixSentence(parsed.label)
         is Suggestion.Word -> SelectionRoute.CommitWord(parsed.text)
     }

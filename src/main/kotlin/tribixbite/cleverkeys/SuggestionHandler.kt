@@ -19,6 +19,10 @@ import tribixbite.cleverkeys.autocorrect.AutocorrectTuning
 import tribixbite.cleverkeys.autocorrect.BarHighlightPlanner
 import tribixbite.cleverkeys.autocorrect.SpaceCommit
 import tribixbite.cleverkeys.autocorrect.SpaceCommitResolver
+import tribixbite.cleverkeys.sentencefix.SentenceRepair
+import tribixbite.cleverkeys.sentencefix.SentenceRepairResult
+import tribixbite.cleverkeys.sentencefix.SentenceText
+import tribixbite.cleverkeys.sentencefix.WordContextLm
 import tribixbite.cleverkeys.swipe.ContractionContextChooser
 import tribixbite.cleverkeys.swipe.SwipeContextRescorer
 import tribixbite.cleverkeys.swipe.SwipeContractionPolicy
@@ -158,6 +162,12 @@ class SuggestionHandler(
          * enough that a caret placed elsewhere in real text never shows the same surroundings.
          */
         private const val PROMPT_ANCHOR_CHARS = 48
+
+        /** Swipes remembered for sentence repair (a long sentence's worth). */
+        private const val SENTENCE_FIX_MAX_SWIPES = 32
+
+        /** Editor text read back for sentence repair (the current sentence lies within it). */
+        private const val SENTENCE_FIX_WINDOW_CHARS = 600
 
         /**
          * Characters read before a word being added to the personal dictionary, beyond the word
@@ -1100,6 +1110,7 @@ class SuggestionHandler(
             is SelectionRoute.ExactAdd -> route.word
             is SelectionRoute.PreferSwipeWord -> route.word
             is SelectionRoute.DeclineSwipePreference -> route.word
+            is SelectionRoute.FixSentence -> route.label
             is SelectionRoute.CommitWord -> route.wire.removePrefix("raw:")
         }
 
@@ -1167,7 +1178,7 @@ class SuggestionHandler(
             pendingTypedWord = null
             pendingJoinerStem = null
             // Swipe corrections: nothing observed before the password field may resolve in it.
-            swipeCorrectionTracker?.clear()
+            swipeCorrectionTracker?.clear(); clearSentenceFix()
         }
         vlog { "Password mode ${if (enabled) "enabled" else "disabled"}" }
         pushLearnedReadField()
@@ -1607,6 +1618,26 @@ class SuggestionHandler(
                     rescoredPredictions, storedTraceId, ic, editorInfo
                 )
 
+                // Sentence repair (CleverKeysMax): remember this swipe's slate and, when the
+                // sentence so far reads far better with earlier swiped words re-picked, append
+                // the repair chip to the bar. Appended, never prepended: the bar's indexes
+                // (highlight = space commit) keep pointing at the swipe's own words.
+                // Only in ordinary text fields: terminal and remote fields cannot be read back
+                // reliably, and the repair edits text it has read back.
+                if (!passwordField &&
+                    TerminalUtils.editorKind(editorInfo, config.custom_terminal_packages) ==
+                    TerminalUtils.EditorKind.TEXT
+                ) {
+                    noteSwipeForSentenceFix(
+                        committedWord,
+                        rescoredPredictions.map(::capitalizeIWord), rescoredScores, ic
+                    )?.let { chip ->
+                        barWords.add(chip.wire)
+                        barScores.add(0)
+                        barMetas.add(SuggestionMeta(swipeOrigin))
+                    }
+                }
+
                 // Re-display the augmented+transformed correction list (D1: possessives persist in
                 // the final swipe bar).
                 bar.setSuggestionsWithScores(barWords, barScores, barMetas)
@@ -1893,6 +1924,11 @@ class SuggestionHandler(
             // Swipe-correction offer: "Don't ask" → never offer this word again.
             is SelectionRoute.DeclineSwipePreference -> {
                 handleDeclineSwipePreference(route.word)
+                return null
+            }
+            // Sentence-repair chip (CleverKeysMax): apply the pending repair.
+            is SelectionRoute.FixSentence -> {
+                handleFixSentence(ic)
                 return null
             }
             // Ordinary word: fall through to autocorrect/commit handling below.
@@ -3075,7 +3111,7 @@ class SuggestionHandler(
         contextTracker.clearAutocorrectTracking()
         contextTracker.clearTrailingSpaceWatch(); contextTracker.invalidateAutoSpacePending()
         if (edit.space.isNotEmpty()) contextTracker.markAutoSpacePending(edit.editor.start)
-        swipeCorrectionTracker?.clear(); suggestionBar?.clearSuggestions()
+        swipeCorrectionTracker?.clear(); clearSentenceFix(); suggestionBar?.clearSuggestions()
         wordEditReceipt = old.copy(edit = edit, learning = fresh)
         lastLearningCommit = fresh
         // The learned word is now [newWord]; the old placement no longer describes it. Watch the
@@ -3102,7 +3138,7 @@ class SuggestionHandler(
         contextTracker.clearCurrentWordSuffix()
         pendingTypedWord = null
         pendingJoinerStem = null
-        swipeCorrectionTracker?.clear()
+        swipeCorrectionTracker?.clear(); clearSentenceFix()
     }
 
     /**
@@ -3433,8 +3469,109 @@ class SuggestionHandler(
      */
     private fun swipeCorrectionsOrClear(editorInfo: EditorInfo?): SwipeCorrectionTracker? {
         if (swipeCorrectionsAllowed(editorInfo)) return swipeCorrections()
-        swipeCorrectionTracker?.clear()
+        swipeCorrectionTracker?.clear(); clearSentenceFix()
         return null
+    }
+
+    // ---- Sentence-level swipe repair (CleverKeysMax, `sentencefix/`) ----
+
+    /** Recent swipe auto-inserts, oldest first, for [SentenceText.assemble]. */
+    private val recentSwipes = ArrayDeque<SentenceText.SwipedWord>()
+
+    /** The repair the bar's [Suggestion.FixSentence] chip applies, and the words it was read from. */
+    private class PendingSentenceFix(val repair: SentenceRepairResult, val words: List<SentenceText.EditorWord>)
+
+    private var pendingSentenceFix: PendingSentenceFix? = null
+
+    /** The repair LM for the language it was built for (built once per language). */
+    private var sentenceFixLm: Pair<String, WordContextLm>? = null
+
+    /** Forget the remembered swipes and any pending repair (field change, password field, session end). */
+    private fun clearSentenceFix() {
+        recentSwipes.clear()
+        pendingSentenceFix = null
+    }
+
+    /** The shipped static LM of the active language as a [WordContextLm], or null when none is loaded. */
+    private fun sentenceFixLmOrNull(): WordContextLm? {
+        val language = activeLanguageCode()
+        sentenceFixLm?.let { (lang, lm) -> if (lang == language) return lm }
+        val static = BigramModel.getInstance(context).staticLmFor(language) ?: return null
+        return SentenceRepair.forStaticLm(static).also { sentenceFixLm = language to it }
+    }
+
+    /**
+     * A swipe auto-inserted [word] from [slate] / [scores] (the engine's readings in bar order).
+     * Remembers it, reads the sentence back from the editor and, when [SentenceRepair] finds a
+     * far likelier reading of its settled words, holds that repair and returns the chip to show.
+     */
+    private fun noteSwipeForSentenceFix(
+        word: String,
+        slate: List<String>,
+        scores: List<Int>,
+        ic: InputConnection?,
+    ): Suggestion.FixSentence? {
+        pendingSentenceFix = null
+        recentSwipes.addLast(SentenceText.SwipedWord(word, slate.toList(), scores.toList()))
+        while (recentSwipes.size > SENTENCE_FIX_MAX_SWIPES) recentSwipes.removeFirst()
+        val lm = sentenceFixLmOrNull() ?: return null
+        val text = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS) ?: return null
+        val sentence = SentenceText.assemble(text, recentSwipes.toList())
+        if (sentence.tokens.size < 2) return null
+        val repair = SentenceRepair.repair(sentence.tokens, lm, settledCount = sentence.tokens.size - 1)
+            ?: return null
+        if (SentenceText.planEdit(text, sentence.words, repair) == null) return null
+        pendingSentenceFix = PendingSentenceFix(repair, sentence.words)
+        vlog { "SENTENCE FIX: offering a repair of ${repair.changedIndices.size} word(s), gain ${repair.gainNats}" }
+        return Suggestion.FixSentence(repair.label)
+    }
+
+    /**
+     * The repair chip was tapped: apply the pending repair if the editor still shows the sentence
+     * it was read from, then offer the usual two-tap undo. Anything else drops it silently.
+     */
+    private fun handleFixSentence(ic: InputConnection?) {
+        val pending = pendingSentenceFix ?: return
+        pendingSentenceFix = null
+        val text = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS)
+        val edit = text?.let { SentenceText.planEdit(it, pending.words, pending.repair) }
+        if (ic == null || text == null || edit == null) {
+            suggestionBar?.clearSuggestions()
+            return
+        }
+        val removed = text.substring(text.length - edit.deleteBeforeCursor)
+        if (!replaceTextBeforeCursor(ic, edit.deleteBeforeCursor, edit.insert)) {
+            suggestionBar?.clearSuggestions()
+            return
+        }
+        // The rewritten words are no longer the swipes' committed words, and the bar's
+        // replace-the-last-swipe ownership must not delete by the old word's length.
+        recentSwipes.clear()
+        contextTracker.clearLastAutoInsertedWord()
+        contextTracker.setLastCommitSource(PredictionSource.UNKNOWN)
+        vlog { "SENTENCE FIX: applied" }
+        suggestionBar?.showUndoableMessage(
+            "\u2713 ${pending.repair.label}",
+            context.getString(R.string.suggestion_tap_again_to_undo),
+        ) {
+            val now = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS)
+            if (now != null && now.endsWith(edit.insert)) {
+                replaceTextBeforeCursor(ic, edit.insert.length, removed)
+            }
+        }
+    }
+
+    /** Replace the [delete] chars before the cursor with [insert], as one batch edit. */
+    private fun replaceTextBeforeCursor(ic: InputConnection, delete: Int, insert: String): Boolean = try {
+        ic.beginBatchEdit()
+        try {
+            ic.deleteSurroundingText(delete, 0) && ic.commitText(insert, 1)
+        } finally {
+            ic.endBatchEdit()
+        }
+    } catch (e: Exception) {
+        Log.w(TAG, "Sentence fix rejected (${e.javaClass.simpleName})")
+        false
     }
 
     /** Text before the cursor, or null when the editor cannot be read. */
@@ -4629,7 +4766,7 @@ class SuggestionHandler(
         // Leaving the field ends every pending swipe correction (a kept re-swipe is recorded; its
         // offer, if earned, waits for the next field's idle bar).
         noteSwipeCorrectionBoundary(null)?.let { deferSwipeOffer(it) }
-        swipeCorrectionTracker?.clear()
+        swipeCorrectionTracker?.clear(); clearSentenceFix()
         swipePreferenceOffer = null
         suggestionBar?.dismissUndoableMessage()
     }

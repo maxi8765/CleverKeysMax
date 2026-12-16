@@ -178,4 +178,13 @@ class SuggestionModelTest {
         // An ordinary word that merely starts with the letters is still a word.
         assertThat(Suggestion.parse("swipe")).isEqualTo(Suggestion.Word("swipe"))
     }
+
+    @Test
+    fun `the sentence-repair chip wire parses, round-trips and routes`() {
+        val chip = Suggestion.FixSentence("I'm planning … date")
+        assertThat(chip.wire).isEqualTo("sentence_fix:I'm planning … date")
+        assertThat(Suggestion.parse(chip.wire)).isEqualTo(chip)
+        assertThat(routeSuggestionSelection(chip.wire)).isEqualTo(SelectionRoute.FixSentence("I'm planning … date"))
+        assertThat(Suggestion.parse("sentence")).isEqualTo(Suggestion.Word("sentence"))
+    }
 }

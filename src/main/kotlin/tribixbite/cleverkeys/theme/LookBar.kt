@@ -223,7 +223,8 @@ object LookBarArrangement {
     fun separatorBetween(left: BarSlot, right: BarSlot): Boolean = left.entry != null && right.entry != null
 
     private fun Suggestion.isPrompt(): Boolean = when (this) {
-        is Suggestion.AddToDictionary, is Suggestion.PreferSwipeWord, is Suggestion.DeclineSwipePreference -> true
+        is Suggestion.AddToDictionary, is Suggestion.PreferSwipeWord, is Suggestion.DeclineSwipePreference,
+        is Suggestion.FixSentence -> true
         is Suggestion.Word, is Suggestion.ExactAdd -> false
     }
 }
