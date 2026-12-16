@@ -3529,7 +3529,7 @@ class SuggestionHandler(
      * [slate] unchanged when nothing applies.
      */
     private fun applySentenceFixMemory(slate: RescoredSlate, ic: InputConnection?): RescoredSlate {
-        if (!config.sentence_fix_enabled || slate.words.size < 2 || slate.scores.size != slate.words.size) return slate
+        if (!config.autocorrect_enabled || slate.words.size < 2 || slate.scores.size != slate.words.size) return slate
         val memory = sentenceFixMemory()
         if (memory.entries.isEmpty()) return slate
         val before = editorTextBeforeCursor(ic, SENTENCE_FIX_PREV_WINDOW_CHARS) ?: return slate

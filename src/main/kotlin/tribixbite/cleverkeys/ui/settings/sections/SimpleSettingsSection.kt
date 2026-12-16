@@ -94,26 +94,28 @@ internal fun SettingsActivity.SimpleSettingsSection() {
             displayValue = "$keyboardHeightLandscape%"
         )
 
-        var sentenceFix by remember {
-            mutableStateOf(Config.safeGetBoolean(prefs, "sentence_fix_enabled", Defaults.SENTENCE_FIX_ENABLED))
-        }
-        SettingsSwitch(
-            title = "Sentence fix",
-            description = "Offer a fix chip when earlier swiped words in the sentence read better as other words from the same swipes.",
-            checked = sentenceFix,
-            onCheckedChange = {
-                sentenceFix = it
-                saveSetting("sentence_fix_enabled", it)
-            }
-        )
+        Text("Autocorrect", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
 
         SettingsSwitch(
-            title = "Autocorrect",
-            description = "Correct typed words as you go.",
+            title = "From swipe memory",
+            description = "Correct words as you type, and type the word you chose last time when the same swipe comes after the same word.",
             checked = autoCorrectEnabled,
             onCheckedChange = {
                 autoCorrectEnabled = it
                 saveSetting("autocorrect_enabled", it)
+            }
+        )
+
+        var sentenceFix by remember {
+            mutableStateOf(Config.safeGetBoolean(prefs, "sentence_fix_enabled", Defaults.SENTENCE_FIX_ENABLED))
+        }
+        SettingsSwitch(
+            title = "From grammar, language model and style",
+            description = "Offer a fix chip when earlier words in the sentence read better another way. Uses the built-in word-pair model now; the larger on-phone model and your writing style will be added to it.",
+            checked = sentenceFix,
+            onCheckedChange = {
+                sentenceFix = it
+                saveSetting("sentence_fix_enabled", it)
             }
         )
 
