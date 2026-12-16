@@ -79,6 +79,14 @@ class LauncherActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // CleverKeysMax: once CleverKeys is the keyboard in use, the app icon opens straight
+        // into Settings. The setup screen only shows while it still has to be enabled/chosen.
+        if (IMEStatusHelper.isDefaultIME(this, packageName, CleverKeysService::class.java.name)) {
+            launchAppSettings()
+            finish()
+            return
+        }
+
         // Edge-to-edge setup for Compose with Material3 theme
         window?.let { w ->
             // Tell the system we'll handle insets ourselves
