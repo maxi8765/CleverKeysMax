@@ -3475,8 +3475,12 @@ class SuggestionHandler(
 
     // ---- Sentence-level swipe repair (CleverKeysMax, `sentencefix/`) ----
 
-    /** Recent swipe auto-inserts, oldest first, for [SentenceText.assemble]. */
-    private val recentSwipes = ArrayDeque<SentenceText.SwipedWord>()
+    /**
+     * Recent swipe auto-inserts, oldest first, for [SentenceText.assemble]. Nullable and created
+     * on first use, like [swipeCorrectionTracker]: tests build this class without running its
+     * initialisers.
+     */
+    private var recentSwipes: ArrayDeque<SentenceText.SwipedWord>? = null
 
     /** The repair the bar's [Suggestion.FixSentence] chip applies, and the words it was read from. */
     private class PendingSentenceFix(val repair: SentenceRepairResult, val words: List<SentenceText.EditorWord>)
@@ -3488,7 +3492,7 @@ class SuggestionHandler(
 
     /** Forget the remembered swipes and any pending repair (field change, password field, session end). */
     private fun clearSentenceFix() {
-        recentSwipes.clear()
+        recentSwipes?.clear()
         pendingSentenceFix = null
     }
 
@@ -3496,7 +3500,11 @@ class SuggestionHandler(
     private fun sentenceFixLmOrNull(): WordContextLm? {
         val language = activeLanguageCode()
         sentenceFixLm?.let { (lang, lm) -> if (lang == language) return lm }
-        val static = BigramModel.getInstance(context).staticLmFor(language) ?: return null
+        val static = try {
+            BigramModel.getInstance(context).staticLmFor(language)
+        } catch (e: Exception) {
+            null
+        } ?: return null
         return SentenceRepair.forStaticLm(static).also { sentenceFixLm = language to it }
     }
 
@@ -3512,11 +3520,12 @@ class SuggestionHandler(
         ic: InputConnection?,
     ): Suggestion.FixSentence? {
         pendingSentenceFix = null
-        recentSwipes.addLast(SentenceText.SwipedWord(word, slate.toList(), scores.toList()))
-        while (recentSwipes.size > SENTENCE_FIX_MAX_SWIPES) recentSwipes.removeFirst()
+        val swipes = recentSwipes ?: ArrayDeque<SentenceText.SwipedWord>().also { recentSwipes = it }
+        swipes.addLast(SentenceText.SwipedWord(word, slate.toList(), scores.toList()))
+        while (swipes.size > SENTENCE_FIX_MAX_SWIPES) swipes.removeFirst()
         val lm = sentenceFixLmOrNull() ?: return null
         val text = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS) ?: return null
-        val sentence = SentenceText.assemble(text, recentSwipes.toList())
+        val sentence = SentenceText.assemble(text, swipes.toList())
         if (sentence.tokens.size < 2) return null
         val repair = SentenceRepair.repair(sentence.tokens, lm, settledCount = sentence.tokens.size - 1)
             ?: return null
@@ -3546,7 +3555,7 @@ class SuggestionHandler(
         }
         // The rewritten words are no longer the swipes' committed words, and the bar's
         // replace-the-last-swipe ownership must not delete by the old word's length.
-        recentSwipes.clear()
+        recentSwipes?.clear()
         contextTracker.clearLastAutoInsertedWord()
         contextTracker.setLastCommitSource(PredictionSource.UNKNOWN)
         vlog { "SENTENCE FIX: applied" }
