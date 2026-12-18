@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import tribixbite.cleverkeys.Config
+import tribixbite.cleverkeys.SuggestionHandler
 import tribixbite.cleverkeys.Defaults
 import tribixbite.cleverkeys.prefs.LayoutsPreference
 import tribixbite.cleverkeys.SettingsActivity
@@ -157,6 +158,17 @@ internal fun SettingsActivity.SimpleSettingsSection() {
                 sentenceFix = it
                 saveSetting("sentence_fix_enabled", it)
             }
+        )
+
+        val llmStatus = remember {
+            getSharedPreferences(SuggestionHandler.LLM_STATUS_PREFS, android.content.Context.MODE_PRIVATE)
+                .getString(SuggestionHandler.LLM_STATUS_KEY, null)
+                ?: "not started yet (it loads on the third swipe of a sentence)"
+        }
+        Text(
+            "Language model: $llmStatus",
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 4.dp),
         )
 
         Button(onClick = { openDictionaryManager() }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {

@@ -177,6 +177,9 @@ class SuggestionHandler(
         private const val SENTENCE_FIX_PREV_WINDOW_CHARS = 200
 
         private const val SENTENCE_FIX_MEMORY_PREFS = "sentence_fix_memory"
+        /** The language model's status line, written by the keyboard, read by Settings. */
+        const val LLM_STATUS_PREFS = "sentence_fix_status"
+        const val LLM_STATUS_KEY = "status"
 
         private const val LLM_UNKNOWN = 0
         private const val LLM_LOADING = 1
@@ -3521,6 +3524,15 @@ class SuggestionHandler(
             }
         ).also { sentenceFixMemory = it }
 
+    /** RightSwipe: the language model's state, shown on the Settings screen. */
+    private fun setLlmStatus(status: String) {
+        try {
+            context.getSharedPreferences(LLM_STATUS_PREFS, Context.MODE_PRIVATE).edit()
+                .putString(LLM_STATUS_KEY, status).apply()
+        } catch (_: Exception) {
+        }
+    }
+
     private fun saveSentenceFixMemory(memory: SentenceFixMemory) {
         try {
             context.getSharedPreferences(SENTENCE_FIX_MEMORY_PREFS, Context.MODE_PRIVATE).edit()
@@ -3597,27 +3609,42 @@ class SuggestionHandler(
         while (swipes.size > SENTENCE_FIX_MAX_SWIPES) swipes.removeFirst()
         val generation = ++sentenceFixGeneration
         val memory = sentenceFixMemory()
-        val lm = memory.boost(sentenceFixLmOrNull() ?: return null)
+        val staticLm = sentenceFixLmOrNull()
+        // Without the word-pair model the big model still runs; its candidate ranking just
+        // falls back to the swipe scores alone.
+        val lm = memory.boost(staticLm ?: WordContextLm { _, _ -> 0.0 })
         val text = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS) ?: return null
         val sentence = SentenceText.assemble(text, swipes.toList())
         if (sentence.tokens.size < 2) return null
         val settled = sentence.tokens.size - 1
-        val bigramRepair = SentenceRepair.repair(sentence.tokens, lm, settledCount = settled)
-            ?.takeIf { SentenceText.planEdit(text, sentence.words, it) != null }
+        val bigramRepair = if (staticLm == null) null else
+            SentenceRepair.repair(sentence.tokens, lm, settledCount = settled)
+                ?.takeIf { SentenceText.planEdit(text, sentence.words, it) != null }
 
-        // The on-phone language model (SmolLM2) checks the sentence in the background and posts
-        // its own chip when it finds a better reading. Once it is loaded, it alone decides.
+        // The on-phone language model (SmolLM2) checks the sentence in the background. Only the
+        // newest request runs (an older one still queued is skipped), and its answer is applied
+        // even if more words were swiped meanwhile, as long as the words it read are unchanged.
+        // It may also fix the word just swiped. Once it is loaded, it alone decides.
         if (llmState != LLM_UNAVAILABLE && sentence.tokens.size >= 3) {
             val tokens = sentence.tokens
             val words = sentence.words
             llmExecutor().execute {
+                if (generation != sentenceFixGeneration) return@execute
                 val scorer = ensureLlm() ?: return@execute
+                val started = android.os.SystemClock.uptimeMillis()
                 val r = try {
-                    LlmSentenceRepair.repair(tokens, settled, scorer, lm, memory, bigramRepair)
+                    LlmSentenceRepair.repair(tokens, tokens.size, scorer, lm, memory, bigramRepair)
                 } catch (e: Throwable) {
+                    setLlmStatus("ready, but a check failed (${e.javaClass.simpleName})")
                     null
-                } ?: return@execute
-                mainHandler.post { showLlmSentenceFix(generation, r, words, tokens, ic) }
+                }
+                val took = android.os.SystemClock.uptimeMillis() - started
+                if (r == null) {
+                    setLlmStatus("ready, last check ${took} ms, sentence looked fine")
+                    return@execute
+                }
+                setLlmStatus("ready, last check ${took} ms, suggested: ${r.label}")
+                mainHandler.post { showLlmSentenceFix(text, r, words, tokens, ic) }
             }
             if (llmState == LLM_READY) return null
         }
@@ -3714,6 +3741,7 @@ class SuggestionHandler(
         llmScorer?.let { return it }
         if (llmState == LLM_UNAVAILABLE) return null
         llmState = LLM_LOADING
+        setLlmStatus("loading")
         return try {
             val assets = context.assets
             val dir = java.io.File(context.noBackupFilesDir, "llm").apply { mkdirs() }
@@ -3731,9 +3759,11 @@ class SuggestionHandler(
             OrtSentenceScorer(model.absolutePath, BpeTokenizer(vocab, merges)).also {
                 llmScorer = it
                 llmState = LLM_READY
+                setLlmStatus("ready")
             }
         } catch (e: Throwable) {
             Log.w(TAG, "Sentence language model unavailable (${e.javaClass.simpleName})")
+            setLlmStatus("failed to load (${e.javaClass.simpleName}: ${e.message?.take(80)})")
             llmState = LLM_UNAVAILABLE
             null
         }
@@ -3741,16 +3771,23 @@ class SuggestionHandler(
 
     /** Main thread: show the language model's repair if nothing has changed since it was asked. */
     private fun showLlmSentenceFix(
-        generation: Int,
+        readText: String,
         repair: SentenceRepairResult,
         words: List<SentenceText.EditorWord>,
         tokens: List<tribixbite.cleverkeys.sentencefix.SentenceToken>,
         ic: InputConnection?,
     ) {
-        if (generation != sentenceFixGeneration || !config.sentence_fix_enabled) return
-        val text = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS) ?: return
-        if (SentenceText.planEdit(text, words, repair) == null) return
+        if (!config.sentence_fix_enabled) return
+        val now = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS) ?: return
+        // More may have been swiped since: fine while the text it read is still the start of
+        // what is there now (word positions unchanged); the rewrite keeps the newer words.
+        if (!now.startsWith(readText)) {
+            setLlmStatus("ready, a fix came too late (the text changed)")
+            return
+        }
+        if (SentenceText.planEdit(now, words, repair) == null) return
         applySentenceFixAuto(repair, words, ic, tokens)
+        setLlmStatus("ready, last fix applied: ${repair.label}")
     }
 
     /**
