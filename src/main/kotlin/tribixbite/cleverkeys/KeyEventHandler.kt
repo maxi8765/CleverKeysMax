@@ -950,9 +950,9 @@ class KeyEventHandler(
      * delete the entire swiped word + trailing auto-space in one backspace press.
      * Returns true if the undo was handled, false to fall through to normal backspace.
      */
-    private fun handleBackspaceUndoSwipe(): Boolean {
+    private fun handleBackspaceUndoSwipe(force: Boolean = false): Boolean {
         val config = Config.globalConfig() ?: return false
-        if (!config.backspace_undo_swipe) return false
+        if (!force && !config.backspace_undo_swipe) return false
         // #110 fix: Don't check wasLastInputSwipe() — it's cleared by onSuggestionSelected().
         // Instead, defer to autocorrect handler when autocorrect state is present.
         if (recv.getLastAutocorrectOriginalWord() != null) return false
@@ -1272,6 +1272,9 @@ class KeyEventHandler(
             }
             return
         }
+        // RightSwipe: a word delete (hold or swipe left on Backspace) straight after a swipe
+        // removes that swiped word as a rejection, so the word typed in its place is learned.
+        if (ev == KeyValue.Editing.DELETE_WORD && handleBackspaceUndoSwipe(force = true)) return
         // Every command below acts on the target editor (paste, undo, cursor jumps, word
         // deletion …); in a terminal the typed word it may have changed is no longer known.
         recv.handle_non_text_input()
