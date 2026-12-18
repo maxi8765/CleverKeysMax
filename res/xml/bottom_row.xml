@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <row height="0.95">
-  <!-- RightSwipe: Gboard-style bottom row. Hold the comma for Settings. -->
+  <!-- RightSwipe: Gboard-style bottom row. Hold the comma for Settings. Keys carry no corner symbols. -->
   <key width="1.5" key0="switch_numeric"/>
   <key key0="," hold="config"/>
   <key key0="switch_emoji"/>
-  <key width="4" key0="space" key7="loc switch_forward" key3="loc switch_backward" key8="hide_keyboard" key5="cursor_left" key6="cursor_right"/>
+  <key width="4" key0="space"/>
   <key key0="."/>
   <key width="1.5" key0="enter"/>
 </row>
