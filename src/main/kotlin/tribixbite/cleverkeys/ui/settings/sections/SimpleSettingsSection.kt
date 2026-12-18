@@ -37,27 +37,11 @@ import kotlin.math.roundToInt
 internal fun SettingsActivity.SimpleSettingsSection() {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
 
-        Text("Layout", style = MaterialTheme.typography.titleMedium)
-        var layoutChoice by remember { mutableStateOf(readLayoutChoice()) }
-        for (choice in LayoutChoice.entries) {
-            Row(
-                modifier = Modifier.fillMaxWidth().clickable {
-                    layoutChoice = choice
-                    saveLayoutChoice(choice)
-                },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected = layoutChoice == choice, onClick = {
-                    layoutChoice = choice
-                    saveLayoutChoice(choice)
-                })
-                Text(choice.label)
-            }
-        }
+        Text("Key offsets", style = MaterialTheme.typography.titleMedium)
 
         SettingsSlider(
-            title = "Offset amount",
-            description = "How far every second key sits lower on Offset QWERTY, in % of a key's height. 0 is flat.",
+            title = "Vertical offset",
+            description = "Every second key sits lower, in % of a key's height. Keys get shorter as it grows, so the keyboard stays the same height. 0 is flat.",
             value = offsetQwertyPercent.toFloat(),
             valueRange = SettingsRanges.OFFSET_QWERTY_PERCENT.first.toFloat()..SettingsRanges.OFFSET_QWERTY_PERCENT.last.toFloat(),
             increment = 5f,
@@ -66,6 +50,19 @@ internal fun SettingsActivity.SimpleSettingsSection() {
                 saveSetting("offset_qwerty_percent", offsetQwertyPercent)
             },
             displayValue = "$offsetQwertyPercent%"
+        )
+
+        SettingsSlider(
+            title = "Horizontal offset",
+            description = "Every second letter row moves right, in % of a key's width. Keys get narrower as it grows, so the keyboard stays on screen. 0 is straight.",
+            value = horizontalOffsetPercent.toFloat(),
+            valueRange = SettingsRanges.HORIZONTAL_OFFSET_PERCENT.first.toFloat()..SettingsRanges.HORIZONTAL_OFFSET_PERCENT.last.toFloat(),
+            increment = 5f,
+            onValueChange = {
+                horizontalOffsetPercent = it.roundToInt()
+                saveSetting("horizontal_offset_percent", horizontalOffsetPercent)
+            },
+            displayValue = "$horizontalOffsetPercent%"
         )
 
         SettingsSlider(
@@ -125,29 +122,4 @@ internal fun SettingsActivity.SimpleSettingsSection() {
     }
 }
 
-/** The layouts the simple screen offers. */
-internal enum class LayoutChoice(val label: String, val names: List<String>) {
-    QWERTY("QWERTY", listOf("latn_qwerty_us")),
-    OFFSET("Offset QWERTY", listOf("latn_qwerty_offset")),
-    BOTH("Both (swipe up on space to switch)", listOf("latn_qwerty_us", "latn_qwerty_offset")),
-}
 
-/** The stored layout list as one of [LayoutChoice]; anything else reads as plain QWERTY. */
-private fun SettingsActivity.readLayoutChoice(): LayoutChoice {
-    val stored = prefs.all[LayoutsPreference.KEY]?.toString().orEmpty()
-    val qwerty = stored.contains("\"latn_qwerty_us\"")
-    val offset = stored.contains("\"latn_qwerty_offset\"")
-    return when {
-        qwerty && offset -> LayoutChoice.BOTH
-        offset -> LayoutChoice.OFFSET
-        else -> LayoutChoice.QWERTY
-    }
-}
-
-/** Replace the layout list with [choice]'s layouts and refresh the keyboard's config. */
-private fun SettingsActivity.saveLayoutChoice(choice: LayoutChoice) {
-    val editor = prefs.edit()
-    LayoutsPreference.saveToPreferences(editor, choice.names.map { LayoutsPreference.NamedLayout(it) })
-    editor.apply()
-    updateConfigFromSettings()
-}

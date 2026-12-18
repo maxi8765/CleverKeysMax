@@ -74,7 +74,11 @@ object LayoutModifier {
         // CleverKeysMax: Offset QWERTY's stagger follows the user's slider (configVersion in the
         // cache key changes with it).
         @Suppress("NAME_SHADOWING")
-        val kw = kw.withStagger(globalConfig.offset_qwerty_percent / 100f)
+        val kw = if (kw.rows.any { it.stagger > 0f }) {
+            // RightSwipe: the letter layout takes both offsets; other pages (symbols) neither.
+            kw.withStagger(globalConfig.offset_qwerty_percent / 100f)
+                .withHorizontalOffset(globalConfig.horizontal_offset_percent / 100f)
+        } else kw
 
         // Extra keys are removed from the set as they are encountered during the
         // first iteration then automatically added.

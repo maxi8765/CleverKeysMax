@@ -317,6 +317,7 @@ class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPreferen
     internal var keyboardHeight by mutableIntStateOf(Defaults.KEYBOARD_HEIGHT_PORTRAIT)
     internal var keyboardHeightLandscape by mutableIntStateOf(Defaults.KEYBOARD_HEIGHT_LANDSCAPE)
     internal var offsetQwertyPercent by mutableIntStateOf(Defaults.OFFSET_QWERTY_PERCENT)
+    internal var horizontalOffsetPercent by mutableIntStateOf(Defaults.HORIZONTAL_OFFSET_PERCENT)
     // Inner (unfolded) screen heights as the keyboard will use them: an unset key follows the
     // outer-screen value (KeyboardHeightPrefs), so these show the effective height.
     internal var keyboardHeightUnfolded by mutableIntStateOf(Defaults.KEYBOARD_HEIGHT_PORTRAIT)

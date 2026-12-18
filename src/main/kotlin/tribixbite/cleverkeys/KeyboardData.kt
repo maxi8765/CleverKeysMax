@@ -205,10 +205,12 @@ class KeyboardData private constructor(
     }
 
     /**
-     * Offset QWERTY: this layout with every staggered row's offset set to [amount] row units
-     * (the user's slider, `offset_qwerty_percent` / 100). Each key's offset keeps its share of
-     * the row's stagger (a key at half the stagger stays at half), and the row grows or shrinks
-     * so its keys stay the same height. A layout without staggered rows is returned as is.
+     * Vertical offset: every staggered row's lowered keys sit [amount] key heights lower (the
+     * user's slider, `offset_qwerty_percent` / 100), and the keys get SHORTER so the row keeps
+     * its height: keys are `height / (1 + amount)` tall and the lowest sits `height * amount /
+     * (1 + amount)` down. The keyboard is the same height at every setting. Each key keeps its
+     * share of the stagger (a key at half the stagger stays at half). 0 gives a flat row. A
+     * layout without staggered rows is returned as is.
      */
     fun withStagger(amount: Float): KeyboardData {
         if (rows.none { it.stagger > 0f }) return this
@@ -217,13 +219,35 @@ class KeyboardData private constructor(
             if (row.stagger <= 0f) {
                 row
             } else {
-                val scale = a / row.stagger
+                val target = row.height * a / (1f + a)
+                val scale = target / row.stagger
                 Row(
                     row.keys.map { it.copy(voff = minOf(it.voff, row.stagger) * scale) },
-                    row.keyHeight + a,
+                    row.height,
                     row.shift,
                 )
             }
+        }
+        return KeyboardData(this, rows_)
+    }
+
+    /**
+     * Horizontal offset: every second row (the 2nd, 4th, ...) moves right by [amount] key widths
+     * (`horizontal_offset_percent` / 100), and every key in every row gets NARROWER by the same
+     * factor `width / (width + amount)`, so the shifted rows still end at the screen edge. The
+     * keyboard is the same width at every setting. 0 returns the layout unchanged.
+     */
+    fun withHorizontalOffset(amount: Float): KeyboardData {
+        if (amount <= 0f || rows.isEmpty()) return this
+        val full = keysWidth
+        if (full <= 0f) return this
+        val s = full / (full + amount)
+        val rows_ = rows.mapIndexed { i, row ->
+            val keys = row.keys.mapIndexed { j, k ->
+                val extra = if (j == 0 && i % 2 == 1) amount * s else 0f
+                k.copy(width = k.width * s, shift = k.shift * s + extra)
+            }
+            Row(keys, row.height, row.shift)
         }
         return KeyboardData(this, rows_)
     }

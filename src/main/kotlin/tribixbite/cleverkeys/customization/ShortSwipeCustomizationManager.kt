@@ -185,6 +185,8 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
      * @return The custom mapping, or null if none exists
      */
     fun getMapping(keyCode: String, direction: SwipeDirection): ShortSwipeMapping? {
+        // RightSwipe: no custom flick gestures on keys (Gboard has none).
+        if (RIGHTSWIPE_NO_CUSTOM_SWIPES) return null
         val key = "${ShortSwipeKeyCodes.canonical(keyCode)}:${direction.name}"
         return mappingCache[key]
     }
@@ -201,6 +203,7 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
      * @return Map of direction to mapping (immutable; empty when none)
      */
     fun getMappingsForKey(keyCode: String): Map<SwipeDirection, ShortSwipeMapping> {
+        if (RIGHTSWIPE_NO_CUSTOM_SWIPES) return emptyMap()
         return byKeyIndex[ShortSwipeKeyCodes.canonical(keyCode)] ?: emptyMap()
     }
 
@@ -481,3 +484,6 @@ class ShortSwipeCustomizationManager private constructor(private val context: Co
         }
     }
 }
+
+/** RightSwipe: user-defined short swipes are switched off. */
+private const val RIGHTSWIPE_NO_CUSTOM_SWIPES = true

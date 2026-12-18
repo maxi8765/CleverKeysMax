@@ -2,7 +2,7 @@
 <!-- Offset QWERTY (US) (RightSwipe): Gboard-style keys. Each letter shows one symbol, typed by holding the
 letter. Every second key sits lower (voff); the stagger follows the Offset slider. -->
 <keyboard name="Offset QWERTY (US)" script="latin">
-  <row height="1.4">
+  <row>
     <key voff="0" c="q" hold="%" indication="%"/>
     <key voff="0.4" c="w" hold="\\" indication="\"/>
     <key voff="0" c="e" hold="|" indication="|"/>
@@ -14,7 +14,7 @@ letter. Every second key sits lower (voff); the stagger follows the Offset slide
     <key voff="0" c="o" hold="{" indication="{"/>
     <key voff="0.4" c="p" hold="}" indication="}"/>
   </row>
-  <row height="1.4">
+  <row>
     <key width="1.1111" voff="0" c="a" hold="\@" indication="@"/>
     <key voff="0.4" width="1.1111" c="s" hold="\#" indication="#"/>
     <key width="1.1111" voff="0" c="d" hold="$" indication="$"/>
@@ -25,7 +25,7 @@ letter. Every second key sits lower (voff); the stagger follows the Offset slide
     <key width="1.1111" voff="0.4" c="k" hold="(" indication="("/>
     <key width="1.1111" voff="0" c="l" hold=")" indication=")"/>
   </row>
-  <row height="1.4">
+  <row>
     <key voff="0.2" width="1.5" c="shift"/>
     <key voff="0" c="z" hold="*" indication="*"/>
     <key voff="0.4" c="x" hold="&quot;" indication="&quot;"/>

@@ -36,6 +36,8 @@ object Defaults {
      * own offsets are rescaled to this.
      */
     const val OFFSET_QWERTY_PERCENT = 40
+    /** RightSwipe: how far every second letter row shifts sideways, % of a key's width. */
+    const val HORIZONTAL_OFFSET_PERCENT = 0
 
     /** CleverKeysMax: the sentence-repair chip (`sentence_fix_enabled`). */
     const val SENTENCE_FIX_ENABLED = true
@@ -809,6 +811,8 @@ object SettingsRanges {
 
     /** Offset QWERTY stagger, % of key height (`offset_qwerty_percent`). */
     val OFFSET_QWERTY_PERCENT: IntRange = 0..60
+    /** Horizontal row offset, % of key width (`horizontal_offset_percent`). */
+    val HORIZONTAL_OFFSET_PERCENT: IntRange = 0..60
 
     /** Key-repeat interval in ms (`longpress_interval`). Matches the slider. */
     val LONGPRESS_INTERVAL: IntRange = 25..200
@@ -1398,6 +1402,8 @@ class Config private constructor(
     @JvmField var clipboard_pane_height_percent = Defaults.CLIPBOARD_PANE_HEIGHT_PERCENT
     /** Offset QWERTY stagger in % of key height ([Defaults.OFFSET_QWERTY_PERCENT]). */
     @JvmField var offset_qwerty_percent = Defaults.OFFSET_QWERTY_PERCENT
+    /** Horizontal row offset in % of key width ([Defaults.HORIZONTAL_OFFSET_PERCENT]). */
+    @JvmField var horizontal_offset_percent = Defaults.HORIZONTAL_OFFSET_PERCENT
     /** Sentence-repair chip on/off ([Defaults.SENTENCE_FIX_ENABLED]). */
     @JvmField var sentence_fix_enabled = Defaults.SENTENCE_FIX_ENABLED
     @JvmField var clipboard_max_item_size_kb = Defaults.CLIPBOARD_MAX_ITEM_SIZE_KB_FALLBACK
@@ -1818,6 +1824,8 @@ class Config private constructor(
             .coerceIn(SettingsRanges.CLIPBOARD_PANE_HEIGHT_PERCENT)
         offset_qwerty_percent = safeGetInt(_prefs, "offset_qwerty_percent", Defaults.OFFSET_QWERTY_PERCENT)
             .coerceIn(SettingsRanges.OFFSET_QWERTY_PERCENT)
+        horizontal_offset_percent = safeGetInt(_prefs, "horizontal_offset_percent", Defaults.HORIZONTAL_OFFSET_PERCENT)
+            .coerceIn(SettingsRanges.HORIZONTAL_OFFSET_PERCENT)
         sentence_fix_enabled = safeGetBoolean(_prefs, "sentence_fix_enabled", Defaults.SENTENCE_FIX_ENABLED)
 
         clipboard_max_item_size_kb = clipboardLimits.maxItemSizeKb
@@ -1933,6 +1941,12 @@ class Config private constructor(
         if (short_swipes_only) swipe_typing_enabled = false
 
         subkey_popover_enabled = safeGetBoolean(_prefs, "subkey_popover_enabled", Defaults.SUBKEY_POPOVER_ENABLED)
+        // RightSwipe: Gboard key rules. Holding a key types its one printed symbol (or repeats
+        // Backspace); no subkey popover, no short-swipes-only mode, repeat on Backspace only.
+        subkey_popover_enabled = false
+        short_swipes_only = false
+        keyrepeat_backspace_only = true
+        swipe_typing_enabled = true
         subkey_popover_neutral_width = safeGetIntIn(_prefs, "subkey_popover_neutral_width", Defaults.SUBKEY_POPOVER_NEUTRAL_WIDTH,
             SettingsRanges.SUBKEY_POPOVER_NEUTRAL_PERCENT)
         subkey_popover_neutral_height = safeGetIntIn(_prefs, "subkey_popover_neutral_height", Defaults.SUBKEY_POPOVER_NEUTRAL_HEIGHT,
