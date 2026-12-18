@@ -3632,9 +3632,6 @@ class SuggestionHandler(
     private var llmExecutorService: java.util.concurrent.ExecutorService? = null
     private var sentenceFixGeneration = 0
     private var mainHandlerOrNull: android.os.Handler? = null
-    private val mainHandler: android.os.Handler
-        get() = mainHandlerOrNull ?: android.os.Handler(android.os.Looper.getMainLooper()).also { mainHandlerOrNull = it }
-
     private fun llmExecutor(): java.util.concurrent.ExecutorService =
         llmExecutorService ?: java.util.concurrent.Executors.newSingleThreadExecutor { r ->
             Thread(r, "sentence-llm").apply { priority = Thread.MIN_PRIORITY; isDaemon = true }
