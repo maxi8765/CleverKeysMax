@@ -2428,6 +2428,9 @@ class Keyboard2View @JvmOverloads constructor(
                 var drawnMask = 0
                 for (i in 1..8) {
                     val sub = k.keys[i] ?: continue
+                    // RightSwipe: the space bar's cursor slide works like Gboard's, with no arrows drawn.
+                    // Backspace's swipe-left word delete is unlabelled too.
+                    if (sub.getKind() == KeyValue.Kind.Slider || k.keys[0]?.getString() == KeyValue.getKeyByName("backspace").getString()) continue
                     if ((coveredSubLabels and (1 shl i)) == 0 &&
                         (allLegends || tribixbite.cleverkeys.theme.LookLegendPolicy.drawsCornerLabel(legends, sub.getString())))
                         drawnMask = drawnMask or (1 shl i)

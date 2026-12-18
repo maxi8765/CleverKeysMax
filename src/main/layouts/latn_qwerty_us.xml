@@ -34,6 +34,6 @@ letter. -->
     <key c="b" hold=";" indication=";"/>
     <key c="n" hold="!" indication="!"/>
     <key c="m" hold="\?" indication="?"/>
-    <key width="1.5" c="backspace"/>
+    <key width="1.5" c="backspace" key5="delete_word"/>
   </row>
 </keyboard>

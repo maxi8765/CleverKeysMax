@@ -34,6 +34,6 @@ letter. Every second key sits lower (voff); the stagger follows the Offset slide
     <key voff="0" c="b" hold=";" indication=";"/>
     <key voff="0.4" c="n" hold="!" indication="!"/>
     <key voff="0" c="m" hold="\?" indication="?"/>
-    <key voff="0.2" width="1.5" c="backspace"/>
+    <key voff="0.2" width="1.5" c="backspace" key5="delete_word"/>
   </row>
 </keyboard>
