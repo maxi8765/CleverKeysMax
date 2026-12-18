@@ -34,7 +34,7 @@
     <key key0=";"/>
     <key key0="!"/>
     <key key0="\?"/>
-    <key width="1.5" key0="backspace" key5="delete_word"/>
+    <key width="1.5" key0="backspace" key5="delete_word" hold="delete_word"/>
   </row>
   <row height="0.95">
     <key width="1.5" key0="switch_text"/>
