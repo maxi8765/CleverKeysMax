@@ -1108,18 +1108,6 @@ class Keyboard2View @JvmOverloads constructor(
         cancelContinuousSwipe()
         if (recognizer.isSwipeTyping()) {
             val result = recognizer.endSwipe()
-            // RightSwipe: a straight swipe down across the rows hides the keyboard.
-            val path = result.path
-            val rowH = _tc?.row_height ?: 0f
-            if (path != null && path.size >= 2 && tribixbite.cleverkeys.gesture.DownSwipeHide.isHideGesture(
-                    FloatArray(path.size) { path[it].x }, FloatArray(path.size) { path[it].y }, _keyWidth, rowH
-                )
-            ) {
-                _config.handler?.key_up(KeyValue.getKeyByName("hide_keyboard"), Pointers.Modifiers.EMPTY)
-                recognizer.reset()
-                invalidate()
-                return
-            }
             if (_keyboard2 != null && result.keys != null && result.keys.isNotEmpty() &&
                 result.path != null && result.timestamps != null) {
                 // v1.2.8: Use shift state captured at swipe START, not END
@@ -1769,7 +1757,11 @@ class Keyboard2View @JvmOverloads constructor(
             MotionEvent.ACTION_UP -> if (hidePathOk && event.pointerCount == 1) {
                 hidePathX.add(event.x); hidePathY.add(event.y)
                 val rowH = _tc?.row_height ?: 0f
-                if (tribixbite.cleverkeys.gesture.DownSwipeHide.isHideGesture(
+                // Only a swipe that starts on the top (number) row: a swipe down from the letters is
+                // a word. The keyboard cannot see touches above its own top edge.
+                val topZone = (_keyboard?.rows?.firstOrNull()?.height ?: 0.75f) * rowH +
+                    (_tc?.margin_top ?: 0f) + rowH * 0.15f
+                if (hidePathY.first() <= topZone && tribixbite.cleverkeys.gesture.DownSwipeHide.isHideGesture(
                         hidePathX.toFloatArray(), hidePathY.toFloatArray(), _keyWidth, rowH)
                 ) {
                     hidePathOk = false
