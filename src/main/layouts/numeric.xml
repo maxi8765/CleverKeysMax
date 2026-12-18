@@ -1,53 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- RightSwipe: the one numbers-and-symbols pad. Digits on the right, the common symbols on the
-left, every key a single character. Backspace top right, Enter bottom right (as far apart as the
-pad allows). The bottom-left key (where 123+ is) carries on the cycle to the emojis; ABC beside it
-returns to lower-case letters (the end of the Shift cycle). -->
-<keyboard bottom_row="false" numpad_height="true">
+<!-- RightSwipe symbols, page 1 (?123). =\< goes to page 2; ABC returns to the letters. -->
+<keyboard bottom_row="false" symbols="rs_symbols_2">
   <row>
-    <key key0="!"/>
-    <key key0="\?"/>
-    <key key0="\@"/>
-    <key key0="\#"/>
-    <key key0="7"/>
-    <key key0="8"/>
-    <key key0="9"/>
-    <key width="1.5" key0="backspace"/>
-  </row>
-  <row>
-    <key key0="$"/>
-    <key key0="%"/>
-    <key key0="&amp;"/>
-    <key key0="_"/>
-    <key key0="4"/>
-    <key key0="5"/>
-    <key key0="6"/>
-    <key width="1.5" key0="/"/>
-  </row>
-  <row>
-    <key key0="("/>
-    <key key0=")"/>
-    <key key0=":"/>
-    <key key0=";"/>
     <key key0="1"/>
     <key key0="2"/>
     <key key0="3"/>
-    <key width="1.5" key0="*"/>
+    <key key0="4"/>
+    <key key0="5"/>
+    <key key0="6"/>
+    <key key0="7"/>
+    <key key0="8"/>
+    <key key0="9"/>
+    <key key0="0"/>
   </row>
   <row>
-    <key key0="'"/>
-    <key key0="&quot;"/>
+    <key key0="\@"/>
+    <key key0="\#"/>
+    <key key0="$"/>
+    <key key0="_"/>
+    <key key0="&amp;"/>
     <key key0="-"/>
     <key key0="+"/>
-    <key key0="="/>
-    <key key0="0"/>
-    <key key0="."/>
-    <key width="1.5" key0=","/>
+    <key key0="("/>
+    <key key0=")"/>
+    <key key0="/"/>
+  </row>
+  <row>
+    <key width="1.5" key0="switch_symbols" indication="=\&lt;"/>
+    <key key0="*"/>
+    <key key0="&quot;"/>
+    <key key0="'"/>
+    <key key0=":"/>
+    <key key0=";"/>
+    <key key0="!"/>
+    <key key0="\?"/>
+    <key width="1.5" key0="backspace"/>
   </row>
   <row height="0.95">
-    <key width="1.5" key0="switch_emoji"/>
     <key width="1.5" key0="switch_text"/>
+    <key key0=","/>
+    <key key0="switch_emoji"/>
     <key width="4" key0="space"/>
+    <key key0="."/>
     <key width="1.5" key0="enter"/>
   </row>
 </keyboard>

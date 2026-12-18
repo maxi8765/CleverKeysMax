@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Offset QWERTY (US) (RightSwipe). Letters only: hold a letter for the one symbol shown on it.
-Backspace sits at the right end of the number row, as far from Enter as the board allows;
-Undo takes its old place at the end of the bottom letter row. Every second key sits lower (voff); the stagger follows the Offset slider in Settings. -->
+<!-- Offset QWERTY (US) (RightSwipe): Gboard-style keys. Each letter shows one symbol, typed by holding the
+letter. Every second key sits lower (voff); the stagger follows the Offset slider. -->
 <keyboard name="Offset QWERTY (US)" script="latin">
-
   <row height="1.4">
     <key voff="0" c="q" hold="%" indication="%"/>
-    <key voff="0.4" c="w" hold="^" indication="^"/>
-    <key voff="0" c="e" hold="~" indication="~"/>
-    <key voff="0.4" c="r" hold="|" indication="|"/>
+    <key voff="0.4" c="w" hold="\\" indication="\"/>
+    <key voff="0" c="e" hold="|" indication="|"/>
+    <key voff="0.4" c="r" hold="=" indication="="/>
     <key voff="0" c="t" hold="[" indication="["/>
     <key voff="0.4" c="y" hold="]" indication="]"/>
     <key voff="0" c="u" hold="&lt;" indication="&lt;"/>
@@ -36,6 +34,6 @@ Undo takes its old place at the end of the bottom letter row. Every second key s
     <key voff="0" c="b" hold=";" indication=";"/>
     <key voff="0.4" c="n" hold="!" indication="!"/>
     <key voff="0" c="m" hold="\?" indication="?"/>
-    <key voff="0.2" width="1.5" c="undo"/>
+    <key voff="0.2" width="1.5" c="backspace"/>
   </row>
 </keyboard>

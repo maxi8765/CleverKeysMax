@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RightSwipe symbols, page 2 (=\<). ?123 goes back to page 1; ABC returns to the letters. -->
+<keyboard bottom_row="false">
+  <row>
+    <key key0="~"/>
+    <key key0="`"/>
+    <key key0="|"/>
+    <key key0="•"/>
+    <key key0="√"/>
+    <key key0="π"/>
+    <key key0="÷"/>
+    <key key0="×"/>
+    <key key0="§"/>
+    <key key0="Δ"/>
+  </row>
+  <row>
+    <key key0="£"/>
+    <key key0="¢"/>
+    <key key0="€"/>
+    <key key0="¥"/>
+    <key key0="^"/>
+    <key key0="°"/>
+    <key key0="="/>
+    <key key0="{"/>
+    <key key0="}"/>
+    <key key0="\\"/>
+  </row>
+  <row>
+    <key width="1.5" key0="switch_numeric"/>
+    <key key0="%"/>
+    <key key0="©"/>
+    <key key0="®"/>
+    <key key0="™"/>
+    <key key0="✓"/>
+    <key key0="["/>
+    <key key0="]"/>
+    <key width="1.5" key0="backspace"/>
+  </row>
+  <row height="0.95">
+    <key width="1.5" key0="switch_text"/>
+    <key key0="&lt;"/>
+    <key key0="switch_emoji"/>
+    <key width="4" key0="space"/>
+    <key key0="&gt;"/>
+    <key width="1.5" key0="enter"/>
+  </row>
+</keyboard>

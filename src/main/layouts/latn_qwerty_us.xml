@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- QWERTY (US) (RightSwipe). Letters only: hold a letter for the one symbol shown on it.
-Backspace sits at the right end of the number row, as far from Enter as the board allows;
-Undo takes its old place at the end of the bottom letter row. -->
+<!-- QWERTY (US) (RightSwipe): Gboard-style keys. Each letter shows one symbol, typed by holding the
+letter. -->
 <keyboard name="QWERTY (US)" script="latin">
-
   <row>
     <key c="q" hold="%" indication="%"/>
-    <key c="w" hold="^" indication="^"/>
-    <key c="e" hold="~" indication="~"/>
-    <key c="r" hold="|" indication="|"/>
+    <key c="w" hold="\\" indication="\"/>
+    <key c="e" hold="|" indication="|"/>
+    <key c="r" hold="=" indication="="/>
     <key c="t" hold="[" indication="["/>
     <key c="y" hold="]" indication="]"/>
     <key c="u" hold="&lt;" indication="&lt;"/>
@@ -36,6 +34,6 @@ Undo takes its old place at the end of the bottom letter row. -->
     <key c="b" hold=";" indication=";"/>
     <key c="n" hold="!" indication="!"/>
     <key c="m" hold="\?" indication="?"/>
-    <key width="1.5" c="undo"/>
+    <key width="1.5" c="backspace"/>
   </row>
 </keyboard>

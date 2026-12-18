@@ -82,7 +82,13 @@ object LayoutModifier {
         val remove_keys = mutableSetOf<KeyValue>()
 
         // Make sure the config key is accessible to avoid being locked in a custom layout.
-        extra_keys[KeyValue.getKeyByName("config")] = KeyboardData.PreferredPos.ANYWHERE
+        // RightSwipe: the bottom row's comma opens Settings when held, so the config key is
+        // only added to a layout that has no such hold.
+        if (kw.rows.none { r -> r.keys.any { it.hold?.let { h -> h.getKind() == KeyValue.Kind.Event && h.getEvent() == KeyValue.Event.CONFIG } == true } } &&
+            !kw.bottom_row
+        ) {
+            extra_keys[KeyValue.getKeyByName("config")] = KeyboardData.PreferredPos.ANYWHERE
+        }
         extra_keys.putAll(globalConfig.extra_keys_param)
         extra_keys.putAll(globalConfig.extra_keys_custom)
         // #169: with one layout the switch keys are no-ops; keep them out of the extra-keys
