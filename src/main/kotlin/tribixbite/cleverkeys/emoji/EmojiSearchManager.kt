@@ -24,6 +24,7 @@ import android.widget.TextView
 class EmojiSearchManager {
 
     private var searchInput: EditText? = null
+    private var searchBar: View? = null
     private var clearButton: ImageButton? = null
     private var closeButton: ImageButton? = null
     private var noResultsView: TextView? = null
@@ -45,6 +46,7 @@ class EmojiSearchManager {
      */
     fun initialize(emojiPane: ViewGroup) {
         searchInput = emojiPane.findViewById(R.id.emoji_search_input)
+        searchBar = emojiPane.findViewById(R.id.emoji_search_bar)
         clearButton = emojiPane.findViewById(R.id.emoji_search_clear)
         closeButton = emojiPane.findViewById(R.id.emoji_close_button)
         noResultsView = emojiPane.findViewById(R.id.emoji_no_results)
@@ -169,15 +171,16 @@ class EmojiSearchManager {
         }
 
         // #41 v6: Activate search routing (like ClipboardManager.searchMode)
-        searchActive = true
-        if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d(TAG, "Search active = true, searchInput=$searchInput")
+        // RightSwipe: the pane covers the letters, so there is no search; the bottom row's space,
+        // comma, period and Enter go to the app.
+        searchActive = false
+        searchBar?.visibility = View.GONE
 
         // Reset state
         showGrid()
         noResultsView?.visibility = View.GONE
 
         // #41 v7: ALWAYS focus search input when pane opens so typing goes there
-        searchInput?.requestFocus()
 
         if (!initialQuery.isNullOrBlank()) {
             // Pre-fill search with detected word
@@ -241,8 +244,7 @@ class EmojiSearchManager {
     fun onEmojiInserted() {
         // Re-enable routing for continued searching
         if (isInitialized) {
-            searchActive = true
-            if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d(TAG, "Emoji inserted, searchActive re-enabled")
+            if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d(TAG, "Emoji inserted")
         }
     }
 

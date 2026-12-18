@@ -119,18 +119,36 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
         (adapter as? EmojiViewAdapter)?.notifyDataSetChanged()
     }
 
+    /** Where each category starts in the one long list ([GROUP_LAST_USE]). */
+    private var groupStarts = IntArray(0)
+
+    /**
+     * RightSwipe: one long list. Most-used emojis first, then every category in order, so the
+     * user scrolls from favourites into the rest. A category button scrolls to its category.
+     */
     fun setEmojiGroup(group: Int) {
-        shownGroup = group
-        shownQuery = null
-        emojiArray = if (group == GROUP_LAST_USE) {
-            getLastEmojis()
-        } else if (group == GROUP_SEARCH) {
-            emptyList() // Will be populated by search
-        } else {
-            Emoji.getEmojisByGroup(group)
+        if (group >= 0 && shownGroup == GROUP_LAST_USE && shownQuery == null && group < groupStarts.size) {
+            setSelection(groupStarts[group])
+            return
         }
-        emojiArray = emojiArray.filter(::isRenderable)
+        shownGroup = GROUP_LAST_USE
+        shownQuery = null
+        if (group == GROUP_SEARCH) {
+            shownGroup = GROUP_SEARCH
+            emojiArray = emptyList()
+            adapter = EmojiViewAdapter(context, emojiArray) { cellTextColor }
+            return
+        }
+        val all = ArrayList<Emoji>(getLastEmojis().filter(::isRenderable))
+        val starts = IntArray(Emoji.getNumGroups())
+        for (g in 0 until Emoji.getNumGroups()) {
+            starts[g] = all.size
+            all.addAll(Emoji.getEmojisByGroup(g).filter(::isRenderable))
+        }
+        groupStarts = starts
+        emojiArray = all
         adapter = EmojiViewAdapter(context, emojiArray) { cellTextColor }
+        if (group >= 0 && group < starts.size) setSelection(starts[group])
     }
 
     /**
