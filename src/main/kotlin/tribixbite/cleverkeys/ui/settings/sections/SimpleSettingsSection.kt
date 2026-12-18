@@ -35,6 +35,12 @@ import kotlin.math.roundToInt
  */
 @Composable
 internal fun SettingsActivity.SimpleSettingsSection() {
+    // Solid black with white text: every label and radio button is readable whatever the
+    // phone's theme says (plain Text otherwise drew black on black).
+    androidx.compose.material3.Surface(
+        color = androidx.compose.ui.graphics.Color.Black,
+        contentColor = androidx.compose.ui.graphics.Color.White,
+    ) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
 
         Text("Colours", style = MaterialTheme.typography.titleMedium)
@@ -49,7 +55,13 @@ internal fun SettingsActivity.SimpleSettingsSection() {
                 },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RadioButton(selected = colours == value, onClick = {
+                RadioButton(
+                    selected = colours == value,
+                    colors = androidx.compose.material3.RadioButtonDefaults.colors(
+                        selectedColor = androidx.compose.ui.graphics.Color.White,
+                        unselectedColor = androidx.compose.ui.graphics.Color.White,
+                    ),
+                    onClick = {
                     colours = value
                     saveSetting("theme", value)
                 })
@@ -139,6 +151,7 @@ internal fun SettingsActivity.SimpleSettingsSection() {
         Button(onClick = { openDictionaryManager() }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
             Text("My words")
         }
+    }
     }
 }
 

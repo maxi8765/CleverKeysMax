@@ -125,17 +125,10 @@ internal fun SettingsActivity.SettingsScreen() {
         ) {
             // Header
             Text(
-                text = stringResource(R.string.settings_title),
-                fontSize = 28.sp,
+                text = "RightSwipe settings",
+                fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-
-            Text(
-                text = stringResource(R.string.settings_description),
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                lineHeight = 20.sp
+                color = androidx.compose.ui.graphics.Color.White
             )
 
             // CleverKeysMax: no search on the short Settings screen.
