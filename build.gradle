@@ -281,6 +281,9 @@ android {
   aaptOptions {
     // REPRODUCIBILITY: Disable PNG crunching for deterministic output
     cruncherEnabled = false
+    // RightSwipe: the sentence language model is copied out of the APK with openFd's length
+    // check, so it is stored uncompressed (it does not compress anyway).
+    noCompress "onnx"
     // REPRODUCIBILITY: Force consistent platformBuildVersionCode/Name across environments
     // This ensures GitHub Actions and F-Droid produce identical AndroidManifest.xml
     additionalParameters "--no-auto-version",
@@ -1529,6 +1532,7 @@ tasks.register('runPureTests', JavaExec) {
     // Sentence-level swipe repair (CleverKeysMax): search, guards, read-back, edit plan.
     'tribixbite.cleverkeys.sentencefix.SentenceRepairTest',
     'tribixbite.cleverkeys.sentencefix.SentenceFixMemoryTest',
+    'tribixbite.cleverkeys.sentencefix.LlmSentenceRepairTest',
     'tribixbite.cleverkeys.gesture.DownSwipeHideTest',
     // Step 2: the evidence lookup and its NON-LOADING store peeks — the main-thread swipe
     // path must never trigger a persisted-blob load (the first-swipe jank hazard).

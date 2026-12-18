@@ -113,6 +113,12 @@ jobs:
     - name: Clean Gradle
       run: ./gradlew clean
 
+    - name: Fetch the sentence language model (SmolLM2-135M int8, Apache-2.0)
+      run: |
+        curl -fsSL --retry 3 -o src/main/assets/llm/smollm2-135m-int8.onnx \
+          https://huggingface.co/onnx-community/SmolLM2-135M-ONNX/resolve/main/onnx/model_int8.onnx
+        ls -l src/main/assets/llm/
+
     - name: Build debug APK
       run: ./gradlew assembleDebug
       env:

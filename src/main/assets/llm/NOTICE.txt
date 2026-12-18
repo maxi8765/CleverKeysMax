@@ -1,0 +1,4 @@
+vocab.txt and merges.txt are derived from the tokenizer of SmolLM2-135M
+(HuggingFaceTB/SmolLM2-135M, onnx-community/SmolLM2-135M-ONNX), licensed under the
+Apache License 2.0. The model file smollm2-135m-int8.onnx (onnx/model_int8.onnx from
+onnx-community/SmolLM2-135M-ONNX, Apache-2.0) is downloaded into this folder by the APK build.

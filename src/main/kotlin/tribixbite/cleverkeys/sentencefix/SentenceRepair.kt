@@ -148,7 +148,7 @@ object SentenceRepair {
      * committed reading takes its own slate score when it appears in the slate (the usual case:
      * it is the slate's top), or the top score otherwise (the user's commit outranks the slate).
      */
-    private fun optionsFor(token: SentenceToken, mayChange: Boolean): List<Option> = when (token) {
+    internal fun optionsFor(token: SentenceToken, mayChange: Boolean): List<Option> = when (token) {
         is SentenceToken.Typed -> listOf(Option(0, token.word, 0.0))
         is SentenceToken.Swiped -> {
             val n = minOf(token.candidates.size, token.scores.size, MAX_CANDIDATES)
@@ -199,7 +199,7 @@ object SentenceRepair {
         if (p > 0f) max(ln(p.toDouble()), LOG_FLOOR) else LOG_FLOOR
     }
 
-    private class Option(val index: Int, val surface: String, val swipeLogScore: Double) {
+    internal class Option(val index: Int, val surface: String, val swipeLogScore: Double) {
         val key: String = surface.lowercase()
     }
 }

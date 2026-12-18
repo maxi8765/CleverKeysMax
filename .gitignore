@@ -261,3 +261,6 @@ src/androidTestModels/assets/voicepack/*
 !src/androidTestModels/assets/voicepack/sample.wav
 !src/androidTestModels/assets/voicepack/sample.txt
 !src/androidTestModels/assets/voicepack/README.md
+
+# RightSwipe: the sentence model is fetched by the APK build, never committed.
+src/main/assets/llm/*.onnx

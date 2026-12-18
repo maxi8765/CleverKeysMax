@@ -19,6 +19,9 @@ import tribixbite.cleverkeys.autocorrect.AutocorrectTuning
 import tribixbite.cleverkeys.autocorrect.BarHighlightPlanner
 import tribixbite.cleverkeys.autocorrect.SpaceCommit
 import tribixbite.cleverkeys.autocorrect.SpaceCommitResolver
+import tribixbite.cleverkeys.sentencefix.BpeTokenizer
+import tribixbite.cleverkeys.sentencefix.LlmSentenceRepair
+import tribixbite.cleverkeys.sentencefix.OrtSentenceScorer
 import tribixbite.cleverkeys.sentencefix.SentenceFixMemory
 import tribixbite.cleverkeys.sentencefix.SentenceRepair
 import tribixbite.cleverkeys.sentencefix.SentenceRepairResult
@@ -174,6 +177,11 @@ class SuggestionHandler(
         private const val SENTENCE_FIX_PREV_WINDOW_CHARS = 200
 
         private const val SENTENCE_FIX_MEMORY_PREFS = "sentence_fix_memory"
+
+        private const val LLM_UNKNOWN = 0
+        private const val LLM_LOADING = 1
+        private const val LLM_READY = 2
+        private const val LLM_UNAVAILABLE = -1
         private const val SENTENCE_FIX_MEMORY_KEY = "entries"
 
         /**
@@ -3555,6 +3563,7 @@ class SuggestionHandler(
     private fun clearSentenceFix() {
         recentSwipes?.clear()
         pendingSentenceFix = null
+        sentenceFixGeneration++
     }
 
     /** The shipped static LM of the active language as a [WordContextLm], or null when none is loaded. */
@@ -3584,16 +3593,106 @@ class SuggestionHandler(
         val swipes = recentSwipes ?: ArrayDeque<SentenceText.SwipedWord>().also { recentSwipes = it }
         swipes.addLast(SentenceText.SwipedWord(word, slate.toList(), scores.toList()))
         while (swipes.size > SENTENCE_FIX_MAX_SWIPES) swipes.removeFirst()
-        val lm = sentenceFixMemory().boost(sentenceFixLmOrNull() ?: return null)
+        val generation = ++sentenceFixGeneration
+        val memory = sentenceFixMemory()
+        val lm = memory.boost(sentenceFixLmOrNull() ?: return null)
         val text = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS) ?: return null
         val sentence = SentenceText.assemble(text, swipes.toList())
         if (sentence.tokens.size < 2) return null
-        val repair = SentenceRepair.repair(sentence.tokens, lm, settledCount = sentence.tokens.size - 1)
-            ?: return null
-        if (SentenceText.planEdit(text, sentence.words, repair) == null) return null
+        val settled = sentence.tokens.size - 1
+        val bigramRepair = SentenceRepair.repair(sentence.tokens, lm, settledCount = settled)
+            ?.takeIf { SentenceText.planEdit(text, sentence.words, it) != null }
+
+        // The on-phone language model (SmolLM2) checks the sentence in the background and posts
+        // its own chip when it finds a better reading. Once it is loaded, it alone decides.
+        if (llmState != LLM_UNAVAILABLE && sentence.tokens.size >= 3) {
+            val tokens = sentence.tokens
+            val words = sentence.words
+            llmExecutor().execute {
+                val scorer = ensureLlm() ?: return@execute
+                val r = try {
+                    LlmSentenceRepair.repair(tokens, settled, scorer, lm, memory, bigramRepair)
+                } catch (e: Throwable) {
+                    null
+                } ?: return@execute
+                mainHandler.post { showLlmSentenceFix(generation, r, words, tokens, ic) }
+            }
+            if (llmState == LLM_READY) return null
+        }
+        val repair = bigramRepair ?: return null
         pendingSentenceFix = PendingSentenceFix(repair, sentence.words, sentence.tokens)
         vlog { "SENTENCE FIX: offering a repair of ${repair.changedIndices.size} word(s), gain ${repair.gainNats}" }
         return Suggestion.FixSentence(repair.label)
+    }
+
+    // ---- On-phone language model for sentence repair (SmolLM2-135M, int8 ONNX) ----
+
+    @Volatile private var llmState = LLM_UNKNOWN
+    private var llmScorer: OrtSentenceScorer? = null
+    private var llmExecutorService: java.util.concurrent.ExecutorService? = null
+    private var sentenceFixGeneration = 0
+    private var mainHandlerOrNull: android.os.Handler? = null
+    private val mainHandler: android.os.Handler
+        get() = mainHandlerOrNull ?: android.os.Handler(android.os.Looper.getMainLooper()).also { mainHandlerOrNull = it }
+
+    private fun llmExecutor(): java.util.concurrent.ExecutorService =
+        llmExecutorService ?: java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+            Thread(r, "sentence-llm").apply { priority = Thread.MIN_PRIORITY; isDaemon = true }
+        }.also { llmExecutorService = it }
+
+    /**
+     * The scorer, loading it on first use (background thread only). The model ships as an APK
+     * asset and is copied once to app storage, because ONNX Runtime maps it from a file. No model
+     * in the APK (a build without it) marks the language model unavailable; the bigram repair
+     * then works alone.
+     */
+    private fun ensureLlm(): OrtSentenceScorer? {
+        llmScorer?.let { return it }
+        if (llmState == LLM_UNAVAILABLE) return null
+        llmState = LLM_LOADING
+        return try {
+            val assets = context.assets
+            val dir = java.io.File(context.noBackupFilesDir, "llm").apply { mkdirs() }
+            val model = java.io.File(dir, "smollm2-135m-int8.onnx")
+            val size = assets.openFd(OrtSentenceScorer.MODEL_ASSET).use { it.length }
+            if (model.length() != size) {
+                val tmp = java.io.File(dir, "model.tmp")
+                assets.open(OrtSentenceScorer.MODEL_ASSET).use { input ->
+                    tmp.outputStream().use { input.copyTo(it, 1 shl 20) }
+                }
+                if (!tmp.renameTo(model)) throw java.io.IOException("model copy failed")
+            }
+            val vocab = assets.open(OrtSentenceScorer.VOCAB_ASSET).bufferedReader().readLines()
+            val merges = assets.open(OrtSentenceScorer.MERGES_ASSET).bufferedReader().readLines()
+            OrtSentenceScorer(model.absolutePath, BpeTokenizer(vocab, merges)).also {
+                llmScorer = it
+                llmState = LLM_READY
+            }
+        } catch (e: Throwable) {
+            Log.w(TAG, "Sentence language model unavailable (${e.javaClass.simpleName})")
+            llmState = LLM_UNAVAILABLE
+            null
+        }
+    }
+
+    /** Main thread: show the language model's repair if nothing has changed since it was asked. */
+    private fun showLlmSentenceFix(
+        generation: Int,
+        repair: SentenceRepairResult,
+        words: List<SentenceText.EditorWord>,
+        tokens: List<tribixbite.cleverkeys.sentencefix.SentenceToken>,
+        ic: InputConnection?,
+    ) {
+        if (generation != sentenceFixGeneration || !config.sentence_fix_enabled) return
+        val text = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS) ?: return
+        if (SentenceText.planEdit(text, words, repair) == null) return
+        pendingSentenceFix = PendingSentenceFix(repair, words, tokens)
+        val chip = Suggestion.FixSentence(repair.label)
+        suggestionBar?.setSuggestionsWithScores(
+            listOf(chip.wire), listOf(0),
+            listOf(SuggestionMeta(SuggestionOrigin.forSwipeEngineMode(config.swipe_engine_mode))),
+        )
+        vlog { "SENTENCE FIX (LM): offering a repair of ${repair.changedIndices.size} word(s), gain ${repair.gainNats}" }
     }
 
     /**
