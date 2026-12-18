@@ -128,11 +128,9 @@ class PredictionViewSetup(
                 suggestionBar?.setOnSuggestionSelectedListener(keyboard2)
 
                 // Calculate heights for topPane resizing
-                val suggestionBarHeight = android.util.TypedValue.applyDimension(
-                    android.util.TypedValue.COMPLEX_UNIT_DIP,
-                    40f,
-                    keyboard2.resources.displayMetrics
-                ).toInt()
+                // RightSwipe: no suggestion strip. The bar stays in the hierarchy at 0 height (the
+                // emoji and content panes still open in its place).
+                val suggestionBarHeight = suggestionBarStripHeight()
                 val contentPaneHeight = SuggestionBarPane.calculateContentPaneHeight(
                     keyboard2,
                     config.clipboard_pane_height_percent
@@ -171,11 +169,9 @@ class PredictionViewSetup(
                 // This fixes the bug where scrollView becomes null when content pane is showing
 
                 // Calculate heights for topPane resizing
-                val suggestionBarHeight = android.util.TypedValue.applyDimension(
-                    android.util.TypedValue.COMPLEX_UNIT_DIP,
-                    40f,
-                    keyboard2.resources.displayMetrics
-                ).toInt()
+                // RightSwipe: no suggestion strip. The bar stays in the hierarchy at 0 height (the
+                // emoji and content panes still open in its place).
+                val suggestionBarHeight = suggestionBarStripHeight()
                 val contentPaneHeight = SuggestionBarPane.calculateContentPaneHeight(
                     keyboard2,
                     config.clipboard_pane_height_percent
@@ -292,11 +288,7 @@ class PredictionViewSetup(
     }
 
     /** The suggestion strip's height in enabled mode (the 40 dp row topPane starts with). */
-    private fun suggestionBarStripHeight(): Int = android.util.TypedValue.applyDimension(
-        android.util.TypedValue.COMPLEX_UNIT_DIP,
-        40f,
-        keyboard2.resources.displayMetrics
-    ).toInt()
+    private fun suggestionBarStripHeight(): Int = 0
 
     companion object {
         /**

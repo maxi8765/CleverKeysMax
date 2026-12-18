@@ -240,6 +240,8 @@ class KeyEventHandler(
                 } else if (isInlineFieldActive() && handleInlineFieldAction(
                         InlineFieldKeyPolicy.forKey(activeInlineField() ?: InlineField.CLIPBOARD_SEARCH, key.getKeyevent()))) {
                     // Consumed by the inline field, or swallowed.
+                } else if (key.getKeyevent() == KeyEvent.KEYCODE_DEL && learningHooks?.undoSentenceFix() == true) {
+                    // RightSwipe: the automatic sentence fix was put back.
                 } else if (key.getKeyevent() == KeyEvent.KEYCODE_DEL && learningHooks?.undoSuffix() == true) {
                     // Suffix-only undo consumes even a failed edit; never fall through to word undo.
                 } else if (key.getKeyevent() == KeyEvent.KEYCODE_DEL && handleBackspaceUndoSwipe()) {
@@ -2005,6 +2007,8 @@ class KeyEventHandler(
         fun appendSuffix(suffix: String): Boolean = false
         /** True means consumed, including a refused/uncertain suffix undo. */
         fun undoSuffix(): Boolean = false
+        /** RightSwipe: Backspace right after an automatic sentence fix undoes it. True = consumed. */
+        fun undoSentenceFix(): Boolean = false
         /**
          * Backspace while an inline field owns typing: true when it removed the word just
          * swiped into that field ([InlineSwipeSession.undo]); false falls through to the

@@ -111,21 +111,11 @@ internal fun SettingsActivity.SimpleSettingsSection() {
         }
         SettingsSwitch(
             title = "From grammar, language model and style",
-            description = "Offer a fix chip when earlier words in the sentence read better another way. Uses the built-in word-pair model now; the larger on-phone model and your writing style will be added to it.",
+            description = "Rewrites earlier swiped words when the on-phone language model reads the sentence better another way. Backspace straight after puts the old words back.",
             checked = sentenceFix,
             onCheckedChange = {
                 sentenceFix = it
                 saveSetting("sentence_fix_enabled", it)
-            }
-        )
-
-        SettingsSwitch(
-            title = "Suggestions",
-            description = "Show word suggestions above the keys.",
-            checked = wordPredictionEnabled,
-            onCheckedChange = {
-                wordPredictionEnabled = it
-                saveSetting("word_prediction_enabled", it)
             }
         )
 

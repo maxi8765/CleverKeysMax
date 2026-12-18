@@ -482,12 +482,8 @@ object SuggestionBarPane {
         // Create content pane container (for clipboard/emoji)
         val contentPaneContainer = FrameLayout(context)
 
-        // Calculate suggestion bar height
-        val suggestionBarHeight = TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP,
-            40f,
-            context.resources.displayMetrics
-        ).toInt()
+        // RightSwipe: no suggestion strip, so it starts at 0 height.
+        val suggestionBarHeight = 0
 
         // Create topPane - a simple FrameLayout that holds the current view
         val topPane = FrameLayout(context)

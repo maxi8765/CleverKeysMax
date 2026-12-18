@@ -55,13 +55,18 @@ class SentenceFixMemory(initial: Map<String, Int> = emptyMap()) {
      * or null to keep the engine's order. Only a remembered fix of the slate's TOP word to another
      * word IN the slate qualifies; with several, the most used wins.
      */
+    /** A word fixed by hand, with no reliable previous word: applies after any word. */
+    fun recordAnyContext(wrong: String, right: String): Boolean = record(ANY_PREV, wrong, right)
+
     fun preferred(prev: String, slate: List<String>): String? {
         val top = slate.firstOrNull()?.lowercase() ?: return null
         val p = prev.lowercase()
         var best: String? = null
         var bestCount = 0
         for (candidate in slate.drop(1)) {
-            val c = counts[key(p, top, candidate.lowercase())] ?: continue
+            val c = (counts[key(p, top, candidate.lowercase())] ?: 0) +
+                (counts[key(ANY_PREV, top, candidate.lowercase())] ?: 0)
+            if (c == 0) continue
             if (c > bestCount) {
                 best = candidate
                 bestCount = c
@@ -77,7 +82,8 @@ class SentenceFixMemory(initial: Map<String, Int> = emptyMap()) {
         var uses = 0
         val suffix = "|$w"
         val prefix = "$p|"
-        for ((k, c) in counts) if (k.startsWith(prefix) && k.endsWith(suffix)) uses += c
+        val anyPrefix = "$ANY_PREV|"
+        for ((k, c) in counts) if ((k.startsWith(prefix) || k.startsWith(anyPrefix)) && k.endsWith(suffix)) uses += c
         return minOf(uses * BONUS_NATS_PER_USE, MAX_BONUS_NATS)
     }
 
@@ -97,6 +103,8 @@ class SentenceFixMemory(initial: Map<String, Int> = emptyMap()) {
         const val BONUS_NATS_PER_USE = 2.0
         const val MAX_BONUS_NATS = 6.0
         const val MAX_ENTRIES = 2000
+        /** Previous-word slot for corrections learned without one ([recordAnyContext]). */
+        const val ANY_PREV = "*"
 
         /** Parse saved entries (`prev|wrong|right=count` lines). */
         fun parse(lines: Collection<String>): Map<String, Int> {

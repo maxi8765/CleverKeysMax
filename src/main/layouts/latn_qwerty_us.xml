@@ -15,15 +15,15 @@ letter. -->
     <key c="p" hold="}" indication="}"/>
   </row>
   <row>
-    <key shift="0.5" c="a" hold="\@" indication="@"/>
-    <key c="s" hold="\#" indication="#"/>
-    <key c="d" hold="$" indication="$"/>
-    <key c="f" hold="_" indication="_"/>
-    <key c="g" hold="&amp;" indication="&amp;"/>
-    <key c="h" hold="-" indication="-"/>
-    <key c="j" hold="+" indication="+"/>
-    <key c="k" hold="(" indication="("/>
-    <key c="l" hold=")" indication=")"/>
+    <key width="1.1111" c="a" hold="\@" indication="@"/>
+    <key width="1.1111" c="s" hold="\#" indication="#"/>
+    <key width="1.1111" c="d" hold="$" indication="$"/>
+    <key width="1.1111" c="f" hold="_" indication="_"/>
+    <key width="1.1111" c="g" hold="&amp;" indication="&amp;"/>
+    <key width="1.1111" c="h" hold="-" indication="-"/>
+    <key width="1.1111" c="j" hold="+" indication="+"/>
+    <key width="1.1111" c="k" hold="(" indication="("/>
+    <key width="1.1111" c="l" hold=")" indication=")"/>
   </row>
   <row>
     <key width="1.5" c="shift"/>

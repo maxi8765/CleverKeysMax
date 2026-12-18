@@ -3562,6 +3562,7 @@ class SuggestionHandler(
     /** Forget the remembered swipes and any pending repair (field change, password field, session end). */
     private fun clearSentenceFix() {
         recentSwipes?.clear()
+        lastAutoSentenceFix = null
         pendingSentenceFix = null
         sentenceFixGeneration++
     }
@@ -3590,6 +3591,7 @@ class SuggestionHandler(
         ic: InputConnection?,
     ): Suggestion.FixSentence? {
         pendingSentenceFix = null
+        lastAutoSentenceFix = null
         val swipes = recentSwipes ?: ArrayDeque<SentenceText.SwipedWord>().also { recentSwipes = it }
         swipes.addLast(SentenceText.SwipedWord(word, slate.toList(), scores.toList()))
         while (swipes.size > SENTENCE_FIX_MAX_SWIPES) swipes.removeFirst()
@@ -3620,9 +3622,74 @@ class SuggestionHandler(
             if (llmState == LLM_READY) return null
         }
         val repair = bigramRepair ?: return null
-        pendingSentenceFix = PendingSentenceFix(repair, sentence.words, sentence.tokens)
-        vlog { "SENTENCE FIX: offering a repair of ${repair.changedIndices.size} word(s), gain ${repair.gainNats}" }
-        return Suggestion.FixSentence(repair.label)
+        applySentenceFixAuto(repair, sentence.words, ic)
+        return null
+    }
+
+    /** The last automatic sentence fix, so an immediate Backspace can put the old words back. */
+    private class AutoSentenceFix(
+        val inserted: String,
+        val removed: String,
+        val repair: SentenceRepairResult,
+        val tokens: List<tribixbite.cleverkeys.sentencefix.SentenceToken>,
+        val ic: InputConnection,
+    )
+    private var lastAutoSentenceFix: AutoSentenceFix? = null
+
+    /**
+     * RightSwipe: sentence fixes are applied straight away, no chip. Skipped while a word is
+     * being typed or when the editor no longer shows the words the repair was read from.
+     * Applied fixes are not learned (that would teach the model its own guesses); an undo of one
+     * is ([undoSentenceFix]).
+     */
+    private fun applySentenceFixAuto(
+        repair: SentenceRepairResult,
+        words: List<SentenceText.EditorWord>,
+        ic: InputConnection?,
+        tokens: List<tribixbite.cleverkeys.sentencefix.SentenceToken> = emptyList(),
+    ) {
+        if (ic == null || !config.sentence_fix_enabled || isPasswordMode) return
+        if (contextTracker.getCurrentWordLength() > 0) return
+        val text = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS) ?: return
+        val edit = SentenceText.planEdit(text, words, repair) ?: return
+        val removed = text.substring(text.length - edit.deleteBeforeCursor)
+        if (removed == edit.insert) return
+        if (!replaceTextBeforeCursor(ic, edit.deleteBeforeCursor, edit.insert)) return
+        // The earlier swipes are now settled text; keep only the last one (its word is unchanged).
+        recentSwipes?.let { swipes ->
+            val last = swipes.lastOrNull()
+            swipes.clear()
+            if (last != null) swipes.addLast(last)
+        }
+        lastAutoSentenceFix = AutoSentenceFix(edit.insert, removed, repair, tokens, ic)
+        vlog { "SENTENCE FIX: applied ${repair.changedIndices.size} word(s) automatically, gain ${repair.gainNats}" }
+    }
+
+    /**
+     * Backspace straight after an automatic sentence fix puts the old words back, and the
+     * keyboard learns that those swipes meant what they first said.
+     * @return true when it consumed the Backspace
+     */
+    override fun undoSentenceFix(): Boolean {
+        val fix = lastAutoSentenceFix ?: return false
+        lastAutoSentenceFix = null
+        val ic = fix.ic
+        val now = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS) ?: return false
+        if (!now.endsWith(fix.inserted)) return false
+        if (!replaceTextBeforeCursor(ic, fix.inserted.length, fix.removed)) return false
+        recentSwipes?.clear()
+        if (fieldAllowsLearning && !isPasswordMode) {
+            val memory = sentenceFixMemory()
+            var changed = false
+            for (i in fix.repair.changedIndices) {
+                if (fix.tokens.isNotEmpty() && fix.tokens.getOrNull(i) !is tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped) continue
+                val prev = if (i == 0) "" else fix.repair.original[i - 1]
+                changed = memory.record(prev, fix.repair.repaired[i], fix.repair.original[i]) || changed
+            }
+            if (changed) saveSentenceFixMemory(memory)
+        }
+        vlog { "SENTENCE FIX: undone by Backspace" }
+        return true
     }
 
     // ---- On-phone language model for sentence repair (SmolLM2-135M, int8 ONNX) ----
@@ -3683,13 +3750,7 @@ class SuggestionHandler(
         if (generation != sentenceFixGeneration || !config.sentence_fix_enabled) return
         val text = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS) ?: return
         if (SentenceText.planEdit(text, words, repair) == null) return
-        pendingSentenceFix = PendingSentenceFix(repair, words, tokens)
-        val chip = Suggestion.FixSentence(repair.label)
-        suggestionBar?.setSuggestionsWithScores(
-            listOf(chip.wire), listOf(0),
-            listOf(SuggestionMeta(SuggestionOrigin.forSwipeEngineMode(config.swipe_engine_mode))),
-        )
-        vlog { "SENTENCE FIX (LM): offering a repair of ${repair.changedIndices.size} word(s), gain ${repair.gainNats}" }
+        applySentenceFixAuto(repair, words, ic, tokens)
     }
 
     /**
@@ -3846,10 +3907,15 @@ class SuggestionHandler(
             for (swipe in rejected) swipe.traceId?.let { mlStore.relabelSwipe(it, chosen) }
         }
 
-        val level = swipeOfferLevel(chosen)
-        return chosen.takeIf {
-            SwipeCorrectionPolicy.shouldOffer(count, level, store.isDeclined(language, chosen))
+        // RightSwipe: a word fixed by hand is learned straight away (no "Prefer" offer, there is
+        // no bar): the same swipe that read as the rejected word puts the chosen word first.
+        if (fieldAllowsLearning && !isPasswordMode) {
+            val memory = sentenceFixMemory()
+            var changed = false
+            for (swipe in rejected) changed = memory.recordAnyContext(swipe.word, chosen) || changed
+            if (changed) saveSentenceFixMemory(memory)
         }
+        return null
     }
 
     /**

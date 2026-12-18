@@ -14,7 +14,7 @@ import kotlin.math.abs
  */
 object DownSwipeHide {
 
-    const val MIN_ROWS = 1.8f
+    const val MIN_ROWS = 1.5f
     const val MAX_SIDEWAYS_KEYS = 0.6f
 
     /**
