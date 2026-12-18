@@ -68,7 +68,10 @@ class Autocapitalisation(
         when (code) {
             KeyEvent.KEYCODE_DEL -> {
                 if (cursor > 0) cursor--
-                shouldUpdateCapsMode = true
+                // RightSwipe: deleting never turns capitals on (only an emptied field does,
+                // through [selection_updated]); it turns a pending auto-capital off.
+                shouldUpdateCapsMode = false
+                shouldEnableShift = false
             }
             KeyEvent.KEYCODE_ENTER -> {
                 shouldUpdateCapsMode = true
