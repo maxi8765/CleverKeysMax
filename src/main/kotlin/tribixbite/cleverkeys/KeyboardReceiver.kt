@@ -167,6 +167,9 @@ class KeyboardReceiver(
      * The pane height to open or resize to: the setting's height for this screen, under
      * [paneHeightCap] when the keyboard leaves less ([RotationHeightClamp.effectivePaneHeight]).
      */
+    /** RightSwipe: the emoji pane's height while it stands in for the letter rows, else null. */
+    private var emojiPaneHeightOverride: Int? = null
+
     fun effectivePaneHeight(): Int = RotationHeightClamp.effectivePaneHeight(contentPaneHeight, paneHeightCap)
 
     /**
@@ -235,7 +238,7 @@ class KeyboardReceiver(
 
         // A pane opened while a rotation had the container out of layout is shown, not hidden.
         resumeOpenPaneLayout()
-        SuggestionBarPane.switchToContentPaneMode(top, content, scroll, effectivePaneHeight())
+        SuggestionBarPane.switchToContentPaneMode(top, content, scroll, emojiPaneHeightOverride ?: effectivePaneHeight())
         isContentPaneShowing = true
     }
 
@@ -247,6 +250,11 @@ class KeyboardReceiver(
         // CRITICAL: Always reset state flag, even if views are null
         // Otherwise toggle logic will think pane is still showing
         isContentPaneShowing = false
+        // RightSwipe: the emoji pane left only the bottom row; bring the letters back.
+        if (emojiPaneHeightOverride != null) {
+            emojiPaneHeightOverride = null
+            showTextLayout(layoutManager.clearSpecialLayout())
+        }
 
         val top = topPane
         val content = contentPaneContainer
@@ -432,9 +440,14 @@ class KeyboardReceiver(
                 // A-3/E-2: evicting another pane must also clear its routing flags
                 closeCurrentPaneRoutingState()
 
-                // CleverKeysMax: emojis open over the letters (the numbers pad's cycle key opens
-                // them, and the cycle then returns to the letters).
-                showTextLayout(layoutManager.clearSpecialLayout())
+                // RightSwipe: the emoji pane takes the place of the number and letter rows; only
+                // the bottom row stays, so the keyboard keeps its height and nothing goes above it.
+                val shown = keyboardView.getKeyboard()
+                val letters = layoutManager.clearSpecialLayout()
+                val rowPx = if (shown != null && shown.keysHeight > 0f) keyboardView.height / shown.keysHeight else 0f
+                val lettersRows = letters.keysHeight - (letters.rows.lastOrNull()?.height ?: 0f)
+                emojiPaneHeightOverride = (rowPx * lettersRows).toInt().takeIf { it > 0 }
+                layoutManager.loadLayout(R.raw.rs_emoji_bar)?.let { keyboardView.setKeyboard(it) }
 
                 // Always inflate fresh to avoid stale view issues after app switch
                 emojiPane = keyboard2.inflate_view(R.layout.emoji_pane) as ViewGroup
@@ -447,7 +460,7 @@ class KeyboardReceiver(
                 // Detach pane from any existing parent first
                 (pane?.parent as? ViewGroup)?.removeView(pane)
                 // Set pane with explicit height
-                pane?.layoutParams = paneLayoutParams(effectivePaneHeight())
+                pane?.layoutParams = paneLayoutParams(emojiPaneHeightOverride ?: effectivePaneHeight())
                 container.addView(pane)
                 // Keep the pane's controls out of the display cutout / side bars, like the keys.
                 pane?.let { WindowLayoutUtils.keepPaneClearOfSideInsets(it) }
