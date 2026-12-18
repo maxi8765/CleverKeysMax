@@ -47,25 +47,35 @@ internal fun SettingsActivity.SimpleSettingsSection() {
         var colours by remember {
             mutableStateOf(Config.safeGetString(prefs, "theme", Defaults.THEME))
         }
-        for ((label, value) in COLOUR_CHOICES) {
-            Row(
-                modifier = Modifier.fillMaxWidth().clickable {
-                    colours = value
-                    saveSetting("theme", value)
-                },
-                verticalAlignment = Alignment.CenterVertically,
+        var coloursOpen by remember { mutableStateOf(false) }
+        androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            androidx.compose.material3.OutlinedButton(
+                onClick = { coloursOpen = true },
+                modifier = Modifier.fillMaxWidth(),
+                colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                    contentColor = androidx.compose.ui.graphics.Color.White,
+                ),
             ) {
-                RadioButton(
-                    selected = colours == value,
-                    colors = androidx.compose.material3.RadioButtonDefaults.colors(
-                        selectedColor = androidx.compose.ui.graphics.Color.White,
-                        unselectedColor = androidx.compose.ui.graphics.Color.White,
-                    ),
-                    onClick = {
-                    colours = value
-                    saveSetting("theme", value)
-                })
-                Text(label)
+                Text(
+                    (COLOUR_CHOICES.firstOrNull { it.second == colours }?.first ?: "Default") + "  \u25BE",
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            androidx.compose.material3.DropdownMenu(
+                expanded = coloursOpen,
+                onDismissRequest = { coloursOpen = false },
+                containerColor = androidx.compose.ui.graphics.Color(0xFF1E1E1E),
+            ) {
+                for ((label, value) in COLOUR_CHOICES) {
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(label, color = androidx.compose.ui.graphics.Color.White) },
+                        onClick = {
+                            colours = value
+                            saveSetting("theme", value)
+                            coloursOpen = false
+                        },
+                    )
+                }
             }
         }
 
