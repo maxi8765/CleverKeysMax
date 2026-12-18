@@ -487,6 +487,15 @@ class Pointers(
         // `ptr.trace`; `finally` detaches it (a latchable key's pointer outlives its release) and
         // hands it over, whatever path the release took.
         val trace = ptr.trace ?: return releasePointer(ptr, pointerId, liftX, liftY)
+        // RightSwipe: a held Backspace already deleted while it was held; its release adds nothing.
+        if (ptr.holdRepeating) {
+            stopLongPress(ptr)
+            trace?.resolve(GestureOutcome.IGNORED, "hold_repeat_release")
+            clearLatched(notify = false)
+            removePtr(ptr)
+            _handler.onPointerFlagsChanged(null)
+            return
+        }
         val releaseX = if (liftX.isFinite()) liftX else ptr.lastX
         val releaseY = if (liftY.isFinite()) liftY else ptr.lastY
         val releaseT = traceTimeMs()
@@ -2283,6 +2292,23 @@ class Pointers(
         // value changes and the release types it. A press that moved first (a swipe to an
         // arrow, then a hold) keeps the old hold.
         val holdValue = ptr.key.hold
+        // RightSwipe: Backspace held deletes a whole word, then keeps deleting a word at the
+        // repeat rate for as long as it is held.
+        if (ptr.holdRepeating && holdValue != null) {
+            _handler.onPointerHold(holdValue, ptr.modifiers)
+            _longpress_handler.sendEmptyMessageDelayed(ptr.timeoutWhat, snap.longPressInterval.toLong() * 3)
+            return
+        }
+        if (holdValue != null && isBackspaceKey(ptr.key.keys[0]) && !ptr.hasFlagsAny(FLAG_P_LATCHED) &&
+            movementDist < shortGestureMinDistancePx(ptr.key, ptr.snap)
+        ) {
+            ptr.holdRepeating = true
+            ptr.flags = ptr.flags and FLAG_P_DEFERRED_DOWN.inv()
+            _handler.onPointerFlagsChanged(HapticEvent.LONG_PRESS)
+            _handler.onPointerHold(holdValue, ptr.modifiers)
+            _longpress_handler.sendEmptyMessageDelayed(ptr.timeoutWhat, snap.longPressInterval.toLong() * 3)
+            return
+        }
         if (holdValue != null && !ptr.hasFlagsAny(FLAG_P_LATCHED) && ptr.value != null &&
             movementDist < shortGestureMinDistancePx(ptr.key, ptr.snap)
         ) {
@@ -2844,6 +2870,8 @@ class Pointers(
 
         /** Identify timeout messages. */
         var timeoutWhat: Int = -1
+        /** RightSwipe: Backspace held past the long press, deleting a word per repeat. */
+        var holdRepeating: Boolean = false
 
         /** Identify TrackPoint repeat messages. */
         var trackpointWhat: Int = -1
