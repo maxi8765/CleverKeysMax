@@ -2007,7 +2007,8 @@ class Config private constructor(
         ) as? TerminalUtils.PackageListResult.Valid)?.packages ?: emptySet()
         auto_space_after_suggestion = safeGetBoolean(_prefs, "auto_space_after_suggestion", Defaults.AUTO_SPACE_AFTER_SUGGESTION)
         auto_space_before_suggestion = safeGetBoolean(_prefs, "auto_space_before_suggestion", Defaults.AUTO_SPACE_BEFORE_SUGGESTION)
-        backspace_undo_swipe = safeGetBoolean(_prefs, "backspace_undo_swipe", Defaults.BACKSPACE_UNDO_SWIPE)
+        // RightSwipe: Backspace always deletes one character, even straight after a swipe.
+        backspace_undo_swipe = false
         backspace_undo_autocorrect = safeGetBoolean(_prefs, "backspace_undo_autocorrect", Defaults.BACKSPACE_UNDO_AUTOCORRECT)
         delete_word_url_pairs = safeGetBoolean(_prefs, "delete_word_url_pairs", Defaults.DELETE_WORD_URL_PAIRS)
         swipe_debug_detailed_logging = safeGetBoolean(_prefs, "swipe_debug_detailed_logging", Defaults.SWIPE_DEBUG_DETAILED_LOGGING)
