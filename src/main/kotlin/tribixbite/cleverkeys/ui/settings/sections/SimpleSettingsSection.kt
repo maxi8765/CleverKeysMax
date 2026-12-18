@@ -1,5 +1,6 @@
 package tribixbite.cleverkeys.ui.settings.sections
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -64,7 +65,7 @@ internal fun SettingsActivity.SimpleSettingsSection() {
             androidx.compose.material3.DropdownMenu(
                 expanded = coloursOpen,
                 onDismissRequest = { coloursOpen = false },
-                containerColor = androidx.compose.ui.graphics.Color(0xFF1E1E1E),
+                modifier = Modifier.background(androidx.compose.ui.graphics.Color(0xFF1E1E1E)),
             ) {
                 for ((label, value) in COLOUR_CHOICES) {
                     androidx.compose.material3.DropdownMenuItem(
