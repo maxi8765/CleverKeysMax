@@ -37,6 +37,26 @@ import kotlin.math.roundToInt
 internal fun SettingsActivity.SimpleSettingsSection() {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
 
+        Text("Colours", style = MaterialTheme.typography.titleMedium)
+        var colours by remember {
+            mutableStateOf(Config.safeGetString(prefs, "theme", Defaults.THEME))
+        }
+        for ((label, value) in COLOUR_CHOICES) {
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable {
+                    colours = value
+                    saveSetting("theme", value)
+                },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = colours == value, onClick = {
+                    colours = value
+                    saveSetting("theme", value)
+                })
+                Text(label)
+            }
+        }
+
         Text("Key offsets", style = MaterialTheme.typography.titleMedium)
 
         SettingsSlider(
@@ -122,4 +142,16 @@ internal fun SettingsActivity.SimpleSettingsSection() {
     }
 }
 
-
+/** RightSwipe: the keyboard colour choices (label to the built-in theme they select). */
+private val COLOUR_CHOICES = listOf(
+    "Black" to "black",
+    "Dark grey" to "dark",
+    "Light" to "light",
+    "White" to "white",
+    "Match my wallpaper" to "monet",
+    "Cobalt blue" to "cobalt",
+    "Pine green" to "pine",
+    "Rose" to "rosepine",
+    "Jungle" to "jungle",
+    "Desert" to "desert",
+)
