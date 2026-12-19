@@ -1651,7 +1651,7 @@ class SuggestionHandler(
                 ) {
                     noteSwipeForSentenceFix(
                         committedWord,
-                        rescoredPredictions.map(::capitalizeIWord), rescoredScores, ic
+                        rescoredPredictions.map(::capitalizeIWord), rescoredScores, ic, inputCoordinator
                     )?.let { chip ->
                         barWords.add(chip.wire)
                         barScores.add(0)
@@ -3602,11 +3602,13 @@ class SuggestionHandler(
         slate: List<String>,
         scores: List<Int>,
         ic: InputConnection?,
+        coordinator: InputCoordinator,
     ): Suggestion.FixSentence? {
+        sentenceFixCoordinator = coordinator
         pendingSentenceFix = null
         lastAutoSentenceFix = null
         val swipes = recentSwipes ?: ArrayDeque<SentenceText.SwipedWord>().also { recentSwipes = it }
-        swipes.addLast(SentenceText.SwipedWord(word, slate.toList(), scores.toList(), inputCoordinator.lastSwipeShape))
+        swipes.addLast(SentenceText.SwipedWord(word, slate.toList(), scores.toList(), coordinator.lastSwipeShape))
         while (swipes.size > SENTENCE_FIX_MAX_SWIPES) swipes.removeFirst()
         val generation = ++sentenceFixGeneration
         val memory = sentenceFixMemory()
@@ -3679,7 +3681,7 @@ class SuggestionHandler(
             val t = tokens[i] as tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped
             val expected = guesses?.getOrNull(n).orEmpty()
             priors[i] = expected.takeIf { it.isNotEmpty() }
-            val fit = inputCoordinator.sentenceFixShapeScores(
+            val fit = sentenceFixCoordinator?.sentenceFixShapeScores(
                 t.shape as GeometricEngineAdapter.SwipeShape,
                 expected.keys + t.candidates + t.word,
             ) ?: continue
@@ -3701,6 +3703,10 @@ class SuggestionHandler(
         }
         return out to priors
     }
+
+    /** RightSwipe: the swipe front-end, for scoring candidate words against swipe shapes. */
+    @Volatile
+    private var sentenceFixCoordinator: InputCoordinator? = null
 
     /** The last automatic sentence fix, so an immediate Backspace can put the old words back. */
     private class AutoSentenceFix(
