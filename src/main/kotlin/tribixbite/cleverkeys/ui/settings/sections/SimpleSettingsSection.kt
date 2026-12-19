@@ -242,6 +242,51 @@ internal fun SettingsActivity.SimpleSettingsSection() {
             )
         }
 
+        // RightSwipe test recording: swipes saved to a file to replay off the phone.
+        var recording by remember {
+            mutableStateOf(prefs.getBoolean(tribixbite.cleverkeys.ml.RightSwipeRecorder.PREF, false))
+        }
+        var recorded by remember { mutableIntStateOf(tribixbite.cleverkeys.ml.RightSwipeRecorder.count(this@SimpleSettingsSection)) }
+        SettingsSwitch(
+            title = "Record swipes for testing",
+            description = "Saves every swipe (the path and the word chosen) and the text before it, so the swipes can be replayed off the phone. Everything you swipe is saved while this is on. $recorded swipes recorded.",
+            checked = recording,
+            onCheckedChange = {
+                recording = it
+                prefs.edit().putBoolean(tribixbite.cleverkeys.ml.RightSwipeRecorder.PREF, it).apply()
+                recorded = tribixbite.cleverkeys.ml.RightSwipeRecorder.count(this@SimpleSettingsSection)
+            }
+        )
+        androidx.compose.foundation.layout.Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            Button(
+                onClick = {
+                    val f = tribixbite.cleverkeys.ml.RightSwipeRecorder.file(this@SimpleSettingsSection)
+                    if (f != null && f.exists()) {
+                        try {
+                            val uri = androidx.core.content.FileProvider.getUriForFile(
+                                this@SimpleSettingsSection, "$packageName.fileprovider", f
+                            )
+                            val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            startActivity(android.content.Intent.createChooser(send, f.name))
+                        } catch (_: Exception) {
+                        }
+                    }
+                },
+                modifier = Modifier.weight(1f).padding(end = 4.dp),
+            ) { Text("Send recording") }
+            Button(
+                onClick = {
+                    tribixbite.cleverkeys.ml.RightSwipeRecorder.clear(this@SimpleSettingsSection)
+                    recorded = 0
+                },
+                modifier = Modifier.weight(1f).padding(start = 4.dp),
+            ) { Text("Delete recording") }
+        }
+
         Button(onClick = { openDictionaryManager() }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
             Text("My words")
         }

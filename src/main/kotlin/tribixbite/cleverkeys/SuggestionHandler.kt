@@ -1617,6 +1617,13 @@ class SuggestionHandler(
                         storedGlobally
                     )
                 }
+                // RightSwipe test recording (Settings switch, off by default).
+                if (!passwordField) {
+                    tribixbite.cleverkeys.ml.RightSwipeRecorder.record(
+                        context, swipeData, committedWord, barWords,
+                        editorTextBeforeCursor(ic, 300),
+                    )
+                }
                 inputCoordinator.resetSwipeData()
 
                 // Clear the latched shift indicator after a shift+swipe commit; caps lock stays
