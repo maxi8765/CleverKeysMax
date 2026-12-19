@@ -182,6 +182,8 @@ class SuggestionHandler(
         const val LLM_STATUS_PREFS = "sentence_fix_status"
         /** RightSwipe: how many of the latest swiped words a sentence fix may change. */
         private const val SENTENCE_FIX_EDITABLE_SWIPES = 3
+        /** RightSwipe: MobileBERT whole-word proposals taken per place. */
+        private const val BERT_PROPOSALS = 20
         const val LLM_STATUS_KEY = "status"
 
         private const val LLM_UNKNOWN = 0
@@ -3795,7 +3797,35 @@ class SuggestionHandler(
 
     /** MobileBERT proposals per place (both sides of the word); empty when unavailable. */
     private fun bertProposals(words: List<String>, places: List<Int>): List<List<String>> =
-        emptyList()
+        ensureBert()?.propose(words, places, BERT_PROPOSALS) ?: emptyList()
+
+    @Volatile private var bertProposer: tribixbite.cleverkeys.sentencefix.OrtMaskedProposer? = null
+    @Volatile private var bertUnavailable = false
+
+    /** Language-model thread: load MobileBERT on first use (copied out of the APK like SmolLM2). */
+    private fun ensureBert(): tribixbite.cleverkeys.sentencefix.OrtMaskedProposer? {
+        bertProposer?.let { return it }
+        if (bertUnavailable) return null
+        return try {
+            val assets = context.assets
+            val dir = java.io.File(context.noBackupFilesDir, "llm").apply { mkdirs() }
+            val model = java.io.File(dir, "mobilebert-mlm-int8.onnx")
+            val size = assets.openFd(tribixbite.cleverkeys.sentencefix.OrtMaskedProposer.MODEL_ASSET).use { it.length }
+            if (model.length() != size) {
+                val tmp = java.io.File(dir, "bert.tmp")
+                assets.open(tribixbite.cleverkeys.sentencefix.OrtMaskedProposer.MODEL_ASSET).use { input ->
+                    tmp.outputStream().use { input.copyTo(it, 1 shl 20) }
+                }
+                if (!tmp.renameTo(model)) throw java.io.IOException("model copy failed")
+            }
+            val vocab = assets.open(tribixbite.cleverkeys.sentencefix.OrtMaskedProposer.VOCAB_ASSET).bufferedReader().readLines()
+            tribixbite.cleverkeys.sentencefix.OrtMaskedProposer.create(model.absolutePath, vocab).also { bertProposer = it }
+        } catch (e: Throwable) {
+            Log.w(TAG, "MobileBERT unavailable (${e.javaClass.simpleName})")
+            bertUnavailable = true
+            null
+        }
+    }
 
     /** RightSwipe: fixes the user undid in this field (by label); never re-applied there. */
     private val rejectedSentenceFixes = HashSet<String>()

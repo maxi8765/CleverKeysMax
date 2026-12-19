@@ -2,3 +2,9 @@ vocab.txt and merges.txt are derived from the tokenizer of SmolLM2-135M
 (HuggingFaceTB/SmolLM2-135M, onnx-community/SmolLM2-135M-ONNX), licensed under the
 Apache License 2.0. The model file smollm2-135m-int8.onnx (onnx/model_int8.onnx from
 onnx-community/SmolLM2-135M-ONNX, Apache-2.0) is downloaded into this folder by the APK build.
+
+MobileBERT (uncased, English) — Google, Apache License 2.0.
+https://huggingface.co/google/mobilebert-uncased
+Encoder from onnx-community/mobilebert-uncased-ONNX (8-bit); the word-prediction head is
+added from Google's weights and quantised by scripts/build_mobilebert_mlm.py at build time.
+mobilebert-vocab.txt is the model's published vocabulary.
