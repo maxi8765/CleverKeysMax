@@ -4071,19 +4071,24 @@ class SuggestionHandler(
         // what is there now (word positions unchanged); the rewrite keeps the newer words.
         // Trailing spaces don't count: the auto-space after a swiped word is often removed or
         // moved by the next keystroke (a full stop pulls it in), which is not a real change.
-        if (!now.startsWith(readText.trimEnd())) {
-            setLlmStatus("ready, a fix came too late (the text changed, after ${tookMs} ms): ${repair.label}")
+        // Typing on after the check started is fine; only the sentence's own words must still
+        // be there (found again even if the text window slid).
+        val placed = SentenceText.realign(now, readText, words)
+        if (placed == null) {
+            val was = readText.trimEnd().takeLast(30)
+            val is_ = now.trimEnd().takeLast(30)
+            setLlmStatus("ready, a fix came too late (the words changed, after ${tookMs} ms): ${repair.label}. Was \"$was\", now \"$is_\"")
             return
         }
         if (repair.label in rejectedSentenceFixes) {
             setLlmStatus("ready, skipped a fix you undid earlier: ${repair.label}")
             return
         }
-        if (SentenceText.planEdit(now, words, repair) == null) {
+        if (SentenceText.planEdit(now, placed, repair) == null) {
             setLlmStatus("ready, fix not applied (the words moved): ${repair.label}")
             return
         }
-        val outcome = applySentenceFixAuto(repair, words, live, tokens)
+        val outcome = applySentenceFixAuto(repair, placed, live, tokens)
         setLlmStatus(
             if (outcome == null) "ready, last fix applied and checked after ${tookMs} ms: ${repair.label}"
             else "ready, fix not applied ($outcome): ${repair.label}"

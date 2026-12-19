@@ -93,6 +93,25 @@ object SentenceText {
      * (the user edited, moved the cursor or the field changed). The edit rewrites the text from
      * the first changed word to the cursor, keeping everything between words untouched.
      */
+    /**
+     * RightSwipe: [words] (read from [readText]) placed in [now], the text before the cursor as
+     * it is when the fix is ready. More words may have been typed after them, and a long text's
+     * window may have slid; only the words themselves must be unchanged. Null when they are not
+     * there any more.
+     */
+    fun realign(now: String, readText: String, words: List<EditorWord>): List<EditorWord>? {
+        if (words.isEmpty()) return words
+        fun fits(ws: List<EditorWord>) = ws.all { it.start >= 0 && it.end <= now.length && now.substring(it.start, it.end) == it.text }
+        if (fits(words)) return words
+        val first = words.first().start
+        val span = readText.substring(first, words.last().end)
+        val at = now.lastIndexOf(span)
+        if (at < 0) return null
+        val shift = at - first
+        val moved = words.map { it.copy(start = it.start + shift, end = it.end + shift) }
+        return moved.takeIf { fits(it) }
+    }
+
     fun planEdit(textBeforeCursor: String, words: List<EditorWord>, repair: SentenceRepairResult): Edit? {
         if (words.size != repair.original.size || repair.changedIndices.isEmpty()) return null
         for ((i, w) in words.withIndex()) {
