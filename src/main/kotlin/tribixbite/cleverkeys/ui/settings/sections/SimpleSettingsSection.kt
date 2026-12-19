@@ -12,6 +12,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -158,6 +159,37 @@ internal fun SettingsActivity.SimpleSettingsSection() {
                 sentenceFix = it
                 saveSetting("sentence_fix_enabled", it)
             }
+        )
+
+        var fixConfidence by remember {
+            mutableIntStateOf(Config.safeGetInt(prefs, "sentence_fix_confidence_tenths", Defaults.SENTENCE_FIX_CONFIDENCE_TENTHS))
+        }
+        SettingsSlider(
+            title = "Confidence needed to fix",
+            description = "How much more likely the fixed sentence must be. Lower fixes more, and sometimes changes words you meant.",
+            value = fixConfidence.toFloat(),
+            valueRange = 5f..60f,
+            increment = 5f,
+            onValueChange = {
+                fixConfidence = it.roundToInt()
+                saveSetting("sentence_fix_confidence_tenths", fixConfidence)
+            },
+            displayValue = "${kotlin.math.exp(fixConfidence / 10.0).roundToInt()}x"
+        )
+        var swipeWeight by remember {
+            mutableIntStateOf(Config.safeGetInt(prefs, "sentence_fix_swipe_weight_percent", Defaults.SENTENCE_FIX_SWIPE_WEIGHT_PERCENT))
+        }
+        SettingsSlider(
+            title = "Trust in swipe shape",
+            description = "How much the shape of your swipe counts against what the sentence suggests. Lower lets the language model overrule sloppy swipes more.",
+            value = swipeWeight.toFloat(),
+            valueRange = 0f..150f,
+            increment = 10f,
+            onValueChange = {
+                swipeWeight = it.roundToInt()
+                saveSetting("sentence_fix_swipe_weight_percent", swipeWeight)
+            },
+            displayValue = "$swipeWeight%"
         )
 
         val llmStatus = remember {

@@ -49,6 +49,10 @@ object LlmSentenceRepair {
         priors: List<Map<String, Double>?>? = null,
         /** Rounds of extending the best reading (see below). */
         rounds: Int = MAX_ROUNDS,
+        /** How much better (nats) the new sentence must score; the user's setting. */
+        minGain: Double = MIN_GAIN_NATS,
+        /** How much the swipe-shape fit counts against the language model; the user's setting. */
+        swipeWeight: Double = SWIPE_WEIGHT,
     ): SentenceRepairResult? {
         if (tokens.size < 2 || tokens.none { it is SentenceToken.Swiped }) return null
         val options = tokens.mapIndexed { i, t -> SentenceRepair.optionsFor(t, i < settledCount) }
@@ -97,7 +101,7 @@ object LlmSentenceRepair {
             var prev: String? = null
             for ((i, j) in pick.withIndex()) {
                 val o = options[i][j]
-                t += SWIPE_WEIGHT * o.swipeLogScore
+                t += swipeWeight * o.swipeLogScore
                 if (j != 0) t += memory?.bonus(prev, o.key) ?: 0.0
                 prev = o.key
             }
@@ -129,7 +133,7 @@ object LlmSentenceRepair {
         val bestEntry = scored.maxByOrNull { it.value }!!
         val bestTotal = bestEntry.value
         val best = if (bestEntry.key == base) 0 else 1
-        if (best == 0 || bestTotal - baseTotal < MIN_GAIN_NATS) return null
+        if (best == 0 || bestTotal - baseTotal < minGain) return null
         val pick = bestEntry.key
         val changed = pick.indices.filter { pick[it] != 0 }
         val repaired = pick.mapIndexed { i, j ->

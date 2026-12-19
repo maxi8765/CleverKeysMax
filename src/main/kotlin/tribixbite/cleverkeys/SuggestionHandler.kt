@@ -3660,7 +3660,11 @@ class SuggestionHandler(
         val started = android.os.SystemClock.uptimeMillis()
         val r = try {
             val (wide, priors) = widenCandidates(tokens, scorer)
-            LlmSentenceRepair.repair(wide, tokens.size, scorer, lm, memory, seed, priors, rounds)
+            LlmSentenceRepair.repair(
+                wide, tokens.size, scorer, lm, memory, seed, priors, rounds,
+                minGain = config.sentence_fix_confidence_tenths / 10.0,
+                swipeWeight = config.sentence_fix_swipe_weight_percent / 100.0,
+            )
         } catch (e: Throwable) {
             setLlmStatus("ready, but a check failed (${e.javaClass.simpleName})")
             null

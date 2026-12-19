@@ -41,6 +41,10 @@ object Defaults {
 
     /** CleverKeysMax: the sentence-repair chip (`sentence_fix_enabled`). */
     const val SENTENCE_FIX_ENABLED = true
+    /** RightSwipe: a rewrite needs the new sentence this many tenths of a nat better (20 = e^2, about 7x). */
+    const val SENTENCE_FIX_CONFIDENCE_TENTHS = 20
+    /** RightSwipe: how much the swipe-shape fit counts against the language model, %. */
+    const val SENTENCE_FIX_SWIPE_WEIGHT_PERCENT = 50
     const val KEYBOARD_HEIGHT_LANDSCAPE = 32 // CleverKeysMax: compact (was 40)
     const val LABEL_BRIGHTNESS = 100
     const val KEYBOARD_OPACITY = 100  // #51: Must be fully opaque by default
@@ -1406,6 +1410,8 @@ class Config private constructor(
     @JvmField var horizontal_offset_percent = Defaults.HORIZONTAL_OFFSET_PERCENT
     /** Sentence-repair chip on/off ([Defaults.SENTENCE_FIX_ENABLED]). */
     @JvmField var sentence_fix_enabled = Defaults.SENTENCE_FIX_ENABLED
+    @JvmField var sentence_fix_confidence_tenths = Defaults.SENTENCE_FIX_CONFIDENCE_TENTHS
+    @JvmField var sentence_fix_swipe_weight_percent = Defaults.SENTENCE_FIX_SWIPE_WEIGHT_PERCENT
     @JvmField var clipboard_max_item_size_kb = Defaults.CLIPBOARD_MAX_ITEM_SIZE_KB_FALLBACK
     @JvmField var clipboard_limit_type: String? = Defaults.CLIPBOARD_LIMIT_TYPE
     @JvmField var clipboard_size_limit_mb = Defaults.CLIPBOARD_SIZE_LIMIT_MB_FALLBACK
@@ -1827,6 +1833,8 @@ class Config private constructor(
         horizontal_offset_percent = safeGetInt(_prefs, "horizontal_offset_percent", Defaults.HORIZONTAL_OFFSET_PERCENT)
             .coerceIn(SettingsRanges.HORIZONTAL_OFFSET_PERCENT)
         sentence_fix_enabled = safeGetBoolean(_prefs, "sentence_fix_enabled", Defaults.SENTENCE_FIX_ENABLED)
+        sentence_fix_confidence_tenths = safeGetInt(_prefs, "sentence_fix_confidence_tenths", Defaults.SENTENCE_FIX_CONFIDENCE_TENTHS).coerceIn(5, 60)
+        sentence_fix_swipe_weight_percent = safeGetInt(_prefs, "sentence_fix_swipe_weight_percent", Defaults.SENTENCE_FIX_SWIPE_WEIGHT_PERCENT).coerceIn(0, 150)
 
         clipboard_max_item_size_kb = clipboardLimits.maxItemSizeKb
         clipboard_limit_type = clipboardLimits.limitType

@@ -56,6 +56,8 @@ internal val SETTINGS_DEFAULTS: Map<String, PrefValue> = mapOf(
     "offset_qwerty_percent" to PrefValue.IntV(Defaults.OFFSET_QWERTY_PERCENT),
     "horizontal_offset_percent" to PrefValue.IntV(Defaults.HORIZONTAL_OFFSET_PERCENT),
     "sentence_fix_enabled" to PrefValue.Bool(Defaults.SENTENCE_FIX_ENABLED),
+    "sentence_fix_confidence_tenths" to PrefValue.IntV(Defaults.SENTENCE_FIX_CONFIDENCE_TENTHS),
+    "sentence_fix_swipe_weight_percent" to PrefValue.IntV(Defaults.SENTENCE_FIX_SWIPE_WEIGHT_PERCENT),
     "label_brightness" to PrefValue.IntV(Defaults.LABEL_BRIGHTNESS),
     "keyboard_opacity" to PrefValue.IntV(Defaults.KEYBOARD_OPACITY),
     "key_opacity" to PrefValue.IntV(Defaults.KEY_OPACITY),
