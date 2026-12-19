@@ -3658,8 +3658,13 @@ class SuggestionHandler(
     ) {
         val scorer = ensureLlm() ?: return
         val started = android.os.SystemClock.uptimeMillis()
+        var shapeNote = ""
         val r = try {
             val (wide, priors) = widenCandidates(tokens, scorer)
+            val swiped = tokens.count { it is tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped }
+            val shaped = tokens.count { (it as? tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped)?.shape != null }
+            val widened = tokens.indices.count { wide[it] != tokens[it] }
+            shapeNote = " [$swiped swipes, $shaped with shape, $widened widened]"
             LlmSentenceRepair.repair(
                 wide, tokens.size, scorer, lm, memory, seed, priors, rounds,
                 minGain = config.sentence_fix_confidence_tenths / 10.0,
@@ -3671,10 +3676,10 @@ class SuggestionHandler(
         }
         val took = android.os.SystemClock.uptimeMillis() - started
         if (r == null) {
-            setLlmStatus("ready, last check ${took} ms, sentence looked fine")
+            setLlmStatus("ready, last check ${took} ms, sentence looked fine$shapeNote")
             return
         }
-        setLlmStatus("ready, last check ${took} ms, suggested: ${r.label}")
+        setLlmStatus("ready, last check ${took} ms, suggested: ${r.label}$shapeNote")
         mainHandler.post { showLlmSentenceFix(text, r, words, tokens, ic) }
     }
 
@@ -3880,7 +3885,7 @@ class SuggestionHandler(
         // More may have been swiped since: fine while the text it read is still the start of
         // what is there now (word positions unchanged); the rewrite keeps the newer words.
         if (!now.startsWith(readText)) {
-            setLlmStatus("ready, a fix came too late (the text changed)")
+            setLlmStatus("ready, a fix came too late (the text changed): ${repair.label}")
             return
         }
         if (SentenceText.planEdit(now, words, repair) == null) return

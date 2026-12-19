@@ -860,7 +860,7 @@ class InputCoordinator(
     fun sentenceFixShapeScores(
         shape: GeometricEngineAdapter.SwipeShape,
         extraWords: Collection<String>,
-    ): Map<String, Double>? = geometricAdapter?.sentenceFixScores(shape, extraWords, 30, 2000L)
+    ): Map<String, Double>? = geometricAdapter?.sentenceFixScores(shape, extraWords, 30, 4000L)
 
     private fun geometricAdapterOrCreate(): GeometricEngineAdapter =
         geometricAdapter ?: GeometricEngineAdapter(context).also { geometricAdapter = it }
