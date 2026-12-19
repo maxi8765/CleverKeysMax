@@ -31,8 +31,8 @@ fun interface SentenceScorer {
 object LlmSentenceRepair {
 
     const val MAX_SINGLES = 12
-    const val SWIPE_WEIGHT = 1.0
-    const val MIN_GAIN_NATS = 4.0
+    const val SWIPE_WEIGHT = 0.5
+    const val MIN_GAIN_NATS = 2.0
     const val MAX_ROUNDS = 3
 
     fun repair(
