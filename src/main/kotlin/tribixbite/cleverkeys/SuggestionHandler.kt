@@ -3680,6 +3680,17 @@ class SuggestionHandler(
     ) {
         val scorer = ensureLlm() ?: return
         val started = android.os.SystemClock.uptimeMillis()
+        var widenMs = 0L
+        var scoreMs = 0L
+        var scoredCount = 0
+        var timing: () -> String = { "" }
+        val counting = tribixbite.cleverkeys.sentencefix.SentenceScorer { batch ->
+            val t0 = android.os.SystemClock.uptimeMillis()
+            val out = scorer.logProbs(batch)
+            scoreMs += android.os.SystemClock.uptimeMillis() - t0
+            scoredCount += batch.size
+            out
+        }
         var shapeNote = ""
         val r = try {
             // Only the latest SENTENCE_FIX_EDITABLE_SWIPES swiped words may change; earlier ones
@@ -3690,7 +3701,9 @@ class SuggestionHandler(
                 if (t is tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped && i !in editable)
                     tribixbite.cleverkeys.sentencefix.SentenceToken.Typed(t.word) else t
             }
+            val widenStart = android.os.SystemClock.uptimeMillis()
             val (wide, priors) = widenCandidates(spanned, scorer)
+            widenMs = android.os.SystemClock.uptimeMillis() - widenStart
             val swiped = tokens.count { it is tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped }
             val shaped = tokens.count { (it as? tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped)?.shape != null }
             val withCtc = tokens.count {
@@ -3698,6 +3711,7 @@ class SuggestionHandler(
             }
             val widened = spanned.indices.count { wide[it] != spanned[it] }
             shapeNote = " [$swiped swipes, $shaped kept, $withCtc with letter scores, $widened widened]"
+            timing = { " (finding words ${widenMs} ms, scoring $scoredCount sentences ${scoreMs} ms)" }
             // Score the real text: the user's punctuation and spacing stay, only words change.
             // A finished sentence is scored with its full stop, question mark or exclamation mark.
             val end = if (rounds > LlmSentenceRepair.MAX_ROUNDS) text.trimEnd().length else words.last().end
@@ -3713,7 +3727,7 @@ class SuggestionHandler(
                 }
             }
             LlmSentenceRepair.repair(
-                wide, tokens.size, scorer, lm, memory, seed, priors, rounds,
+                wide, tokens.size, counting, lm, memory, seed, priors, rounds,
                 minGain = config.sentence_fix_confidence_tenths / 10.0,
                 swipeWeight = config.sentence_fix_swipe_weight_percent / 100.0,
                 render = if (words.size == tokens.size) render else null,
@@ -3724,10 +3738,10 @@ class SuggestionHandler(
         }
         val took = android.os.SystemClock.uptimeMillis() - started
         if (r == null) {
-            setLlmStatus("ready, last check ${took} ms, sentence looked fine$shapeNote")
+            setLlmStatus("ready, last check ${took} ms, sentence looked fine$shapeNote${timing()}")
             return
         }
-        setLlmStatus("ready, last check ${took} ms, suggested: ${r.label}$shapeNote")
+        setLlmStatus("ready, last check ${took} ms, suggested: ${r.label}$shapeNote${timing()}")
         mainHandler.post { showLlmSentenceFix(took, text, r, words, tokens, ic) }
     }
 
@@ -3749,7 +3763,7 @@ class SuggestionHandler(
         val tokens = sentence.tokens
         val words = sentence.words
         llmExecutor().execute {
-            runLlmFix(tokens, words, text, ic, lm, memory, null, LlmSentenceRepair.MAX_ROUNDS + 2)
+            runLlmFix(tokens, words, text, ic, lm, memory, null, LlmSentenceRepair.MAX_ROUNDS + 1)
             runExternalProofread(text, words, tokens, ic)
         }
     }

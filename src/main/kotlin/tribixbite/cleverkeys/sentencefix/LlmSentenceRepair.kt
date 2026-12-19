@@ -30,7 +30,7 @@ fun interface SentenceScorer {
  */
 object LlmSentenceRepair {
 
-    const val MAX_SINGLES = 12
+    const val MAX_SINGLES = 6
     const val SWIPE_WEIGHT = 0.5
     const val MIN_GAIN_NATS = 2.0
     const val MAX_ROUNDS = 3
