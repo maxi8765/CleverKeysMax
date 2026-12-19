@@ -3494,7 +3494,12 @@ class SuggestionHandler(
      */
     private fun swipeCorrectionsOrClear(editorInfo: EditorInfo?): SwipeCorrectionTracker? {
         if (swipeCorrectionsAllowed(editorInfo)) return swipeCorrections()
-        swipeCorrectionTracker?.clear(); clearSentenceFix()
+        // RightSwipe: only the LEARNING state is dropped here. The sentence check's record of
+        // this sentence's swipes stays: a field that forbids learning (many chat apps set that
+        // flag) must still get its sentence fixed, and clearing it here forgot every earlier
+        // swipe on each new one. Nothing from such a field is learned (the memory writes check
+        // fieldAllowsLearning on their own).
+        swipeCorrectionTracker?.clear()
         return null
     }
 
