@@ -744,6 +744,10 @@ class KeyEventHandler(
         }
 
         conn.commitText(if (repairOwedSpace) " $textToCommit" else textToCommit, 1)
+        // RightSwipe: a finished sentence gets one more, fuller language-model check.
+        if (textToCommit.trimEnd().lastOrNull()?.let { it == '.' || it == '?' || it == '!' } == true) {
+            learningHooks?.onSentenceEnd(conn)
+        }
         if (reMarkAutoSpaceAfterCommit) {
             // SAS-1: fixes the v1.2.7 clobber where the chain flag was set BEFORE the
             // unconditional clear above and thus never survived — mark AFTER commit.
@@ -2012,6 +2016,8 @@ class KeyEventHandler(
         fun undoSuffix(): Boolean = false
         /** RightSwipe: Backspace right after an automatic sentence fix undoes it. True = consumed. */
         fun undoSentenceFix(): Boolean = false
+        /** RightSwipe: `.`, `?` or `!` was just typed: the sentence before it is finished. */
+        fun onSentenceEnd(ic: InputConnection?) {}
         /**
          * Backspace while an inline field owns typing: true when it removed the word just
          * swiped into that field ([InlineSwipeSession.undo]); false falls through to the

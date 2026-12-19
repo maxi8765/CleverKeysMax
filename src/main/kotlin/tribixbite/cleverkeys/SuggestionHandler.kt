@@ -3633,28 +3633,67 @@ class SuggestionHandler(
             val words = sentence.words
             llmExecutor().execute {
                 if (generation != sentenceFixGeneration) return@execute
-                val scorer = ensureLlm() ?: return@execute
-                val started = android.os.SystemClock.uptimeMillis()
-                val r = try {
-                    val (wide, priors) = widenCandidates(tokens, scorer)
-                    LlmSentenceRepair.repair(wide, tokens.size, scorer, lm, memory, bigramRepair, priors)
-                } catch (e: Throwable) {
-                    setLlmStatus("ready, but a check failed (${e.javaClass.simpleName})")
-                    null
-                }
-                val took = android.os.SystemClock.uptimeMillis() - started
-                if (r == null) {
-                    setLlmStatus("ready, last check ${took} ms, sentence looked fine")
-                    return@execute
-                }
-                setLlmStatus("ready, last check ${took} ms, suggested: ${r.label}")
-                mainHandler.post { showLlmSentenceFix(text, r, words, tokens, ic) }
+                runLlmFix(tokens, words, text, ic, lm, memory, bigramRepair, LlmSentenceRepair.MAX_ROUNDS)
             }
             if (llmState == LLM_READY) return null
         }
         val repair = bigramRepair ?: return null
         applySentenceFixAuto(repair, sentence.words, ic)
         return null
+    }
+
+    /**
+     * Language-model thread: check [tokens] (read from [text]) and apply the best reading on the
+     * main thread if it clears the margin. [rounds] bounds how far the search extends.
+     */
+    private fun runLlmFix(
+        tokens: List<tribixbite.cleverkeys.sentencefix.SentenceToken>,
+        words: List<SentenceText.EditorWord>,
+        text: String,
+        ic: InputConnection?,
+        lm: WordContextLm,
+        memory: SentenceFixMemory,
+        seed: SentenceRepairResult?,
+        rounds: Int,
+    ) {
+        val scorer = ensureLlm() ?: return
+        val started = android.os.SystemClock.uptimeMillis()
+        val r = try {
+            val (wide, priors) = widenCandidates(tokens, scorer)
+            LlmSentenceRepair.repair(wide, tokens.size, scorer, lm, memory, seed, priors, rounds)
+        } catch (e: Throwable) {
+            setLlmStatus("ready, but a check failed (${e.javaClass.simpleName})")
+            null
+        }
+        val took = android.os.SystemClock.uptimeMillis() - started
+        if (r == null) {
+            setLlmStatus("ready, last check ${took} ms, sentence looked fine")
+            return
+        }
+        setLlmStatus("ready, last check ${took} ms, suggested: ${r.label}")
+        mainHandler.post { showLlmSentenceFix(text, r, words, tokens, ic) }
+    }
+
+    /**
+     * RightSwipe: a sentence was just closed with `.`, `?` or `!`. Check the whole sentence once
+     * more, last word included, with a wider search than the per-swipe checks.
+     */
+    override fun onSentenceEnd(ic: InputConnection?) {
+        if (!config.sentence_fix_enabled || isPasswordMode || llmState == LLM_UNAVAILABLE) return
+        val swipes = recentSwipes?.toList()?.takeIf { it.isNotEmpty() } ?: return
+        val text = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS) ?: return
+        val trimmed = text.trimEnd()
+        val core = trimmed.dropLastWhile { it == '.' || it == '?' || it == '!' }
+        if (core.length == trimmed.length) return
+        val sentence = SentenceText.assemble(core, swipes)
+        if (sentence.tokens.size < 2 || sentence.tokens.none { it is tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped }) return
+        val memory = sentenceFixMemory()
+        val lm = memory.boost(sentenceFixLmOrNull() ?: WordContextLm { _, _ -> 0.0 })
+        val tokens = sentence.tokens
+        val words = sentence.words
+        llmExecutor().execute {
+            runLlmFix(tokens, words, text, ic, lm, memory, null, LlmSentenceRepair.MAX_ROUNDS + 2)
+        }
     }
 
     /**

@@ -47,6 +47,8 @@ object LlmSentenceRepair {
          * or null. Used only to choose which single changes are worth scoring as sentences.
          */
         priors: List<Map<String, Double>?>? = null,
+        /** Rounds of extending the best reading (see below). */
+        rounds: Int = MAX_ROUNDS,
     ): SentenceRepairResult? {
         if (tokens.size < 2 || tokens.none { it is SentenceToken.Swiped }) return null
         val options = tokens.mapIndexed { i, t -> SentenceRepair.optionsFor(t, i < settledCount) }
@@ -110,7 +112,7 @@ object LlmSentenceRepair {
             return true
         }
         if (!scoreAll(candidates)) return null
-        repeat(MAX_ROUNDS - 1) {
+        repeat(rounds - 1) {
             val lead = scored.maxByOrNull { it.value }!!.key
             val more = LinkedHashSet<List<Int>>()
             for (a in top) {
