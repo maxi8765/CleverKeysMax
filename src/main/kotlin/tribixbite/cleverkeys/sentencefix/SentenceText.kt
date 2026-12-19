@@ -72,19 +72,52 @@ object SentenceText {
      */
     fun assemble(textBeforeCursor: String, swipes: List<SwipedWord>): Sentence {
         val words = currentSentenceWords(textBeforeCursor)
-        val tokens = arrayOfNulls<SentenceToken>(words.size)
+        val match = matchSwipes(words, swipes)
+        val tokens = words.mapIndexed { w, word ->
+            val m = match[w]
+            if (m >= 0) SentenceToken.Swiped(word.text, swipes[m].candidates, swipes[m].scores, swipes[m].shape)
+            else SentenceToken.Typed(word.text)
+        }
+        return Sentence(tokens, words)
+    }
+
+    /** For each of [words], the index of its swipe in [swipes], or -1 when it was typed. */
+    fun matchSwipes(words: List<EditorWord>, swipes: List<SwipedWord>): IntArray {
+        val out = IntArray(words.size) { -1 }
         var s = swipes.size - 1
         for (w in words.indices.reversed()) {
-            val word = words[w]
-            val match = (s downTo maxOf(0, s - MAX_SKIPPED_SWIPES)).firstOrNull { swipes[it].word == word.text }
-            if (match != null) {
-                tokens[w] = SentenceToken.Swiped(word.text, swipes[match].candidates, swipes[match].scores, swipes[match].shape)
-                s = match - 1
-            } else {
-                tokens[w] = SentenceToken.Typed(word.text)
-            }
+            val m = (s downTo maxOf(0, s - MAX_SKIPPED_SWIPES)).firstOrNull { swipes[it].word == words[w].text }
+            if (m != null) { out[w] = m; s = m - 1 }
         }
-        return Sentence(tokens.map { it!! }, words)
+        return out
+    }
+
+    /**
+     * RightSwipe: [swipes] after [repair] was written into the text. A changed word's swipe now
+     * reads as the new word, with the old word kept among its candidates, so a later check (more
+     * of the sentence typed) can still put the old word back. Null when the words no longer match.
+     */
+    fun afterRepair(words: List<EditorWord>, swipes: List<SwipedWord>, repair: SentenceRepairResult): List<SwipedWord>? {
+        if (words.size != repair.original.size) return null
+        val match = matchSwipes(words, swipes)
+        val out = swipes.toMutableList()
+        for (i in repair.changedIndices) {
+            val m = match[i]
+            if (m < 0) continue
+            val old = out[m]
+            val new = repair.repaired[i]
+            val cands = ArrayList<String>()
+            val scores = ArrayList<Int>()
+            fun add(w: String, sc: Int) {
+                if (cands.none { it.equals(w, ignoreCase = true) }) { cands.add(w); scores.add(sc) }
+            }
+            fun scoreOf(w: String) = old.candidates.indexOfFirst { it.equals(w, ignoreCase = true) }
+                .let { if (it >= 0) old.scores.getOrElse(it) { 1 } else 1 }
+            add(new, scoreOf(new)); add(old.word, scoreOf(old.word))
+            for ((k, c) in old.candidates.withIndex()) add(c, old.scores.getOrElse(k) { 1 })
+            out[m] = old.copy(word = new, candidates = cands, scores = scores)
+        }
+        return out
     }
 
     /**

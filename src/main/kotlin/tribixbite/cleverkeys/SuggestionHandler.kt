@@ -181,7 +181,7 @@ class SuggestionHandler(
         /** The language model's status line, written by the keyboard, read by Settings. */
         const val LLM_STATUS_PREFS = "sentence_fix_status"
         /** RightSwipe: how many of the latest swiped words a sentence fix may change. */
-        private const val SENTENCE_FIX_EDITABLE_SWIPES = 3
+        private const val SENTENCE_FIX_EDITABLE_SWIPES = 5
         /** RightSwipe: MobileBERT whole-word proposals taken per place. */
         private const val BERT_PROPOSALS = 20
         const val LLM_STATUS_KEY = "status"
@@ -3700,6 +3700,7 @@ class SuggestionHandler(
         memory: SentenceFixMemory,
         seed: SentenceRepairResult?,
         rounds: Int,
+        editableSwipes: Int = SENTENCE_FIX_EDITABLE_SWIPES,
     ) {
         val scorer = ensureLlm() ?: return
         val started = android.os.SystemClock.uptimeMillis()
@@ -3719,7 +3720,7 @@ class SuggestionHandler(
             // Only the latest SENTENCE_FIX_EDITABLE_SWIPES swiped words may change; earlier ones
             // still give context. A change far behind the cursor is easy to miss and hard to undo.
             val swipedAt = tokens.indices.filter { tokens[it] is tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped }
-            val editable = swipedAt.takeLast(SENTENCE_FIX_EDITABLE_SWIPES).toSet()
+            val editable = swipedAt.takeLast(editableSwipes).toSet()
             val spanned = tokens.mapIndexed { i, t ->
                 if (t is tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped && i !in editable)
                     tribixbite.cleverkeys.sentencefix.SentenceToken.Typed(t.word) else t
@@ -3787,7 +3788,9 @@ class SuggestionHandler(
         val tokens = sentence.tokens
         val words = sentence.words
         llmExecutor().execute {
-            runLlmFix(tokens, words, text, ic, lm, memory, null, LlmSentenceRepair.MAX_ROUNDS + 1)
+            // The words before the last two were checked while you typed; this last check must be
+            // quick enough to land before the message is sent.
+            runLlmFix(tokens, words, text, ic, lm, memory, null, 2, editableSwipes = 2)
             runExternalProofread(text, words, tokens, ic)
         }
     }
@@ -3990,11 +3993,18 @@ class SuggestionHandler(
         val after = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS)
         if (after == null || !after.endsWith(edit.insert)) return "the edit did not show up in the text"
         // The earlier swipes are now settled text; keep only the last one (its word is unchanged).
-        lastSwipeClearReason = "a fix that was applied"
+        // The fixed words stay open: their swipes now read as the new words (old word kept as a
+        // candidate), so a later check with more of the sentence can still change them back.
         recentSwipes?.let { swipes ->
-            val last = swipes.lastOrNull()
-            swipes.clear()
-            if (last != null) swipes.addLast(last)
+            val updated = SentenceText.afterRepair(words, swipes.toList(), repair)
+            if (updated != null) {
+                swipes.clear(); swipes.addAll(updated)
+            } else {
+                lastSwipeClearReason = "a fix that was applied"
+                val last = swipes.lastOrNull()
+                swipes.clear()
+                if (last != null) swipes.addLast(last)
+            }
         }
         lastAutoSentenceFix = AutoSentenceFix(edit.insert, removed, repair, tokens, ic)
         vlog { "SENTENCE FIX: applied ${repair.changedIndices.size} word(s) automatically, gain ${repair.gainNats}" }
