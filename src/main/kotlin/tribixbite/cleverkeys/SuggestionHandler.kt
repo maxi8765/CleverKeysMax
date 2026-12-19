@@ -3680,7 +3680,7 @@ class SuggestionHandler(
             return
         }
         setLlmStatus("ready, last check ${took} ms, suggested: ${r.label}$shapeNote")
-        mainHandler.post { showLlmSentenceFix(text, r, words, tokens, ic) }
+        mainHandler.post { showLlmSentenceFix(took, text, r, words, tokens, ic) }
     }
 
     /**
@@ -3874,6 +3874,7 @@ class SuggestionHandler(
 
     /** Main thread: show the language model's repair if nothing has changed since it was asked. */
     private fun showLlmSentenceFix(
+        tookMs: Long,
         readText: String,
         repair: SentenceRepairResult,
         words: List<SentenceText.EditorWord>,
@@ -3884,13 +3885,15 @@ class SuggestionHandler(
         val now = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS) ?: return
         // More may have been swiped since: fine while the text it read is still the start of
         // what is there now (word positions unchanged); the rewrite keeps the newer words.
-        if (!now.startsWith(readText)) {
-            setLlmStatus("ready, a fix came too late (the text changed): ${repair.label}")
+        // Trailing spaces don't count: the auto-space after a swiped word is often removed or
+        // moved by the next keystroke (a full stop pulls it in), which is not a real change.
+        if (!now.startsWith(readText.trimEnd())) {
+            setLlmStatus("ready, a fix came too late (the text changed, after ${tookMs} ms): ${repair.label}")
             return
         }
         if (SentenceText.planEdit(now, words, repair) == null) return
         applySentenceFixAuto(repair, words, ic, tokens)
-        setLlmStatus("ready, last fix applied: ${repair.label}")
+        setLlmStatus("ready, last fix applied after ${tookMs} ms: ${repair.label}")
     }
 
     /**
