@@ -139,7 +139,7 @@ object Defaults {
     // word recognition, which teaches new users the gesture worked. The
     // "distracting" concern is best handled per-user via the toggle.
     const val HAPTIC_SWIPE_COMPLETE = true
-    const val LONGPRESS_TIMEOUT = 600
+    const val LONGPRESS_TIMEOUT = 300
     const val LONGPRESS_INTERVAL = 25
     const val KEYREPEAT_ENABLED = true
     // 2026-05-15: changed default to true — letter auto-repeat is rarely

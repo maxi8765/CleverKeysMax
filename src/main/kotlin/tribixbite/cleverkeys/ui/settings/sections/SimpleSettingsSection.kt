@@ -148,6 +148,22 @@ internal fun SettingsActivity.SimpleSettingsSection() {
             }
         )
 
+        var holdMs by remember {
+            mutableIntStateOf(Config.safeGetInt(prefs, "longpress_timeout", Defaults.LONGPRESS_TIMEOUT))
+        }
+        SettingsSlider(
+            title = "Hold time",
+            description = "How long to hold a key for its symbol (for example ? on the full stop key).",
+            value = holdMs.toFloat(),
+            valueRange = 150f..800f,
+            increment = 50f,
+            onValueChange = {
+                holdMs = it.roundToInt()
+                saveSetting("longpress_timeout", holdMs)
+            },
+            displayValue = "$holdMs ms"
+        )
+
         // Nano build only: Gemini Nano's state, checked off the main thread.
         val nano = remember { tribixbite.cleverkeys.sentencefix.ExternalProofreader.load(this@SimpleSettingsSection) }
         val nanoLast = remember {
