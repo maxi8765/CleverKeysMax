@@ -1724,10 +1724,6 @@ class Keyboard2View @JvmOverloads constructor(
         return keyPositions
     }
 
-    private val hidePathX = ArrayList<Float>()
-    private val hidePathY = ArrayList<Float>()
-    private var hidePathOk = false
-
     override fun onTouch(v: View?, event: MotionEvent?): Boolean {
         if (event == null) return false
         // Read by onSwipeMove, which Pointers calls from inside this dispatch.
@@ -1741,36 +1737,6 @@ class Keyboard2View @JvmOverloads constructor(
             action == MotionEvent.ACTION_MOVE
         ) {
             (background as? tribixbite.cleverkeys.theme.BackdropDrawable)?.touch()
-        }
-
-        // RightSwipe: a straight swipe down by one finger hides the keyboard, wherever it starts
-        // (a letter, the number row, the bottom row) and whatever keys it crosses. Checked on the
-        // raw touch path before any key or swipe-typing handling sees the release.
-        when (action) {
-            MotionEvent.ACTION_DOWN -> { hidePathX.clear(); hidePathY.clear(); hidePathOk = true
-                hidePathX.add(event.x); hidePathY.add(event.y) }
-            MotionEvent.ACTION_POINTER_DOWN -> hidePathOk = false
-            MotionEvent.ACTION_MOVE -> if (hidePathOk && event.pointerCount == 1) {
-                for (h in 0 until event.historySize) { hidePathX.add(event.getHistoricalX(0, h)); hidePathY.add(event.getHistoricalY(0, h)) }
-                hidePathX.add(event.x); hidePathY.add(event.y)
-            }
-            MotionEvent.ACTION_UP -> if (hidePathOk && event.pointerCount == 1) {
-                hidePathX.add(event.x); hidePathY.add(event.y)
-                val rowH = _tc?.row_height ?: 0f
-                // Only a swipe that starts on the top (number) row: a swipe down from the letters is
-                // a word. The keyboard cannot see touches above its own top edge.
-                val topZone = (_keyboard?.rows?.firstOrNull()?.height ?: 0.75f) * rowH +
-                    (_tc?.margin_top ?: 0f) + rowH * 0.15f
-                if (hidePathY.first() <= topZone && tribixbite.cleverkeys.gesture.DownSwipeHide.isHideGesture(
-                        hidePathX.toFloatArray(), hidePathY.toFloatArray(), _keyWidth, rowH)
-                ) {
-                    hidePathOk = false
-                    _pointers.onTouchCancel()
-                    _config.handler?.key_up(KeyValue.getKeyByName("hide_keyboard"), Pointers.Modifiers.EMPTY)
-                    invalidate()
-                    return true
-                }
-            }
         }
 
         when (action) {
