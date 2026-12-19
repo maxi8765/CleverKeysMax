@@ -59,4 +59,9 @@ class NanoProofreader(context: Context) : ExternalProofreader {
     }
 
     override fun problem(): String? = lastProblem
+
+    override fun availability(): String {
+        ready()
+        return lastProblem ?: "ready"
+    }
 }

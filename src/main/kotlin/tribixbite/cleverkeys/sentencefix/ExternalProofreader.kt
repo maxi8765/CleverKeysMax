@@ -17,6 +17,9 @@ interface ExternalProofreader {
     /** Why it is unavailable, for the status line, or null when ready. */
     fun problem(): String?
 
+    /** Blocking (background thread): checks the model now and returns a short status line. */
+    fun availability(): String = problem() ?: "ready"
+
     companion object {
         private const val NANO_CLASS = "tribixbite.cleverkeys.nano.NanoProofreader"
 

@@ -148,11 +148,22 @@ internal fun SettingsActivity.SimpleSettingsSection() {
             }
         )
 
+        // Nano build only: Gemini Nano's state, checked off the main thread.
+        val nano = remember { tribixbite.cleverkeys.sentencefix.ExternalProofreader.load(this@SimpleSettingsSection) }
+        var nanoStatus by remember { mutableStateOf(if (nano != null) "checking..." else null) }
+        if (nano != null) {
+            androidx.compose.runtime.LaunchedEffect(nano) {
+                nanoStatus = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    try { nano.availability() } catch (e: Throwable) { "check failed (${e.javaClass.simpleName})" }
+                }
+            }
+        }
+
         var sentenceFix by remember {
             mutableStateOf(Config.safeGetBoolean(prefs, "sentence_fix_enabled", Defaults.SENTENCE_FIX_ENABLED))
         }
         SettingsSwitch(
-            title = "From grammar, language model and style",
+            title = if (nano != null) "From grammar, language model, style and Gemini Nano" else "From grammar, language model and style",
             description = "Rewrites earlier swiped words when the on-phone language model reads the sentence better another way. Backspace straight after puts the old words back.",
             checked = sentenceFix,
             onCheckedChange = {
@@ -202,6 +213,14 @@ internal fun SettingsActivity.SimpleSettingsSection() {
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(top = 4.dp),
         )
+
+        nanoStatus?.let {
+            Text(
+                "Gemini Nano: $it (checks each sentence ending in . ? or !)",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
 
         Button(onClick = { openDictionaryManager() }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
             Text("My words")
