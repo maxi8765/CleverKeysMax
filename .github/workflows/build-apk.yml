@@ -165,6 +165,8 @@ jobs:
     - name: Build the private RightSwipe Nano test APK (Gemini Nano proofreading, arm64 only)
       continue-on-error: true
       run: |
+        # The second assemble replaces the output folder: keep the standard APKs aside.
+        mkdir -p /tmp/standard-apks && cp build/outputs/apk/debug/rightswipe-*.apk /tmp/standard-apks/
         ./gradlew assembleDebug -PnanoBuild
         echo "Permissions in the Nano build's merged manifest:"
         find build/intermediates -path '*debug*' -name AndroidManifest.xml -newer build.gradle \
@@ -177,12 +179,18 @@ jobs:
             *) rm -f "$apk" ;;
           esac
         done
+        cp /tmp/standard-apks/*.apk .
         ls -la *.apk
       env:
         DEBUG_KEYSTORE: "debug.keystore"
         DEBUG_KEYSTORE_PASSWORD: debug0
         DEBUG_KEY_ALIAS: debug
         DEBUG_KEY_PASSWORD: debug0
+
+    - name: Make sure the standard APKs are in the release folder
+      run: |
+        if [ -d /tmp/standard-apks ]; then cp -n /tmp/standard-apks/*.apk build/outputs/apk/debug/ || true; fi
+        ls -la build/outputs/apk/debug/
 
     - name: Upload debug APKs
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
