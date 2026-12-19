@@ -3552,10 +3552,18 @@ class SuggestionHandler(
         }
     }
 
+    /** RightSwipe: the last few check results, newest first, so a whole sentence can be read back. */
+    private val llmStatusLog = ArrayDeque<String>()
+
     private fun setLlmStatus(status: String) {
+        val joined = synchronized(llmStatusLog) {
+            llmStatusLog.addFirst(status.removePrefix("ready, "))
+            while (llmStatusLog.size > 5) llmStatusLog.removeLast()
+            "ready. Newest first:\n" + llmStatusLog.joinToString("\n") { "- $it" }
+        }
         try {
             context.getSharedPreferences(LLM_STATUS_PREFS, Context.MODE_PRIVATE).edit()
-                .putString(LLM_STATUS_KEY, status).apply()
+                .putString(LLM_STATUS_KEY, joined).apply()
         } catch (_: Exception) {
         }
     }
