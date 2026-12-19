@@ -1205,7 +1205,7 @@ class SuggestionHandler(
             pendingTypedWord = null
             pendingJoinerStem = null
             // Swipe corrections: nothing observed before the password field may resolve in it.
-            swipeCorrectionTracker?.clear(); clearSentenceFix()
+            swipeCorrectionTracker?.clear(); clearSentenceFix("password field")
         }
         vlog { "Password mode ${if (enabled) "enabled" else "disabled"}" }
         pushLearnedReadField()
@@ -3140,7 +3140,7 @@ class SuggestionHandler(
         contextTracker.clearAutocorrectTracking()
         contextTracker.clearTrailingSpaceWatch(); contextTracker.invalidateAutoSpacePending()
         if (edit.space.isNotEmpty()) contextTracker.markAutoSpacePending(edit.editor.start)
-        swipeCorrectionTracker?.clear(); clearSentenceFix(); suggestionBar?.clearSuggestions()
+        swipeCorrectionTracker?.clear(); clearSentenceFix("word edit"); suggestionBar?.clearSuggestions()
         wordEditReceipt = old.copy(edit = edit, learning = fresh)
         lastLearningCommit = fresh
         // The learned word is now [newWord]; the old placement no longer describes it. Watch the
@@ -3167,7 +3167,11 @@ class SuggestionHandler(
         contextTracker.clearCurrentWordSuffix()
         pendingTypedWord = null
         pendingJoinerStem = null
-        swipeCorrectionTracker?.clear(); clearSentenceFix()
+        // RightSwipe: a refused commit no longer wipes the sentence's swipes (apps that reformat
+        // text, such as trimming a space, refused every swipe and left only the last one).
+        swipeCorrectionTracker?.clear()
+        lastAutoSentenceFix = null
+        pendingSentenceFix = null
     }
 
     /**
@@ -3591,11 +3595,15 @@ class SuggestionHandler(
 
     private var pendingSentenceFix: PendingSentenceFix? = null
 
+    /** RightSwipe: why the sentence's swipe history was last emptied, for the status line. */
+    @Volatile private var lastSwipeClearReason: String? = null
+
     /** The repair LM for the language it was built for (built once per language). */
     private var sentenceFixLm: Pair<String, WordContextLm>? = null
 
     /** Forget the remembered swipes and any pending repair (field change, password field, session end). */
-    private fun clearSentenceFix() {
+    private fun clearSentenceFix(reason: String = "field change") {
+        if (recentSwipes?.isNotEmpty() == true) lastSwipeClearReason = reason
         recentSwipes?.clear()
         lastAutoSentenceFix = null
         pendingSentenceFix = null
@@ -3710,7 +3718,8 @@ class SuggestionHandler(
                 ((it as? tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped)?.shape as? InputCoordinator.SwipeFixEvidence)?.ctc != null
             }
             val widened = spanned.indices.count { wide[it] != spanned[it] }
-            shapeNote = " [$swiped swipes, $shaped kept, $withCtc with letter scores, $widened widened]"
+            shapeNote = " [$swiped swipes, $shaped kept, $withCtc with letter scores, $widened widened" +
+                (if (swiped < words.size) lastSwipeClearReason?.let { "; history last cleared by $it" } ?: "" else "") + "]"
             timing = { " (finding words ${widenMs} ms, scoring $scoredCount sentences ${scoreMs} ms)" }
             // Score the real text: the user's punctuation and spacing stay, only words change.
             // A finished sentence is scored with its full stop, question mark or exclamation mark.
@@ -3966,6 +3975,7 @@ class SuggestionHandler(
         val after = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS)
         if (after == null || !after.endsWith(edit.insert)) return "the edit did not show up in the text"
         // The earlier swipes are now settled text; keep only the last one (its word is unchanged).
+        lastSwipeClearReason = "a fix that was applied"
         recentSwipes?.let { swipes ->
             val last = swipes.lastOrNull()
             swipes.clear()
@@ -3988,7 +3998,7 @@ class SuggestionHandler(
         val now = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS) ?: return false
         if (!now.endsWith(fix.inserted)) return false
         if (!replaceTextBeforeCursor(ic, fix.inserted.length, fix.removed)) return false
-        recentSwipes?.clear()
+        lastSwipeClearReason = "undo"; recentSwipes?.clear()
         // Undo says "not that fix", not what was meant ("Tara" undone from "tears" may still
         // have been "date"): block this fix for these words, learn nothing about the target.
         rejectedSentenceFixes.add(fix.repair.label)
@@ -5351,7 +5361,7 @@ class SuggestionHandler(
         // Leaving the field ends every pending swipe correction (a kept re-swipe is recorded; its
         // offer, if earned, waits for the next field's idle bar).
         noteSwipeCorrectionBoundary(null)?.let { deferSwipeOffer(it) }
-        swipeCorrectionTracker?.clear(); clearSentenceFix()
+        swipeCorrectionTracker?.clear(); clearSentenceFix("leaving the text box")
         swipePreferenceOffer = null
         suggestionBar?.dismissUndoableMessage()
     }
