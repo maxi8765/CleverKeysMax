@@ -2798,4 +2798,7 @@ if (project.hasProperty('nanoBuild')) {
   dependencies {
     implementation "com.google.mlkit:genai-proofreading:1.0.0-beta1"
   }
+  // The dependency lock pins the standard build; Google's library brings its own tree
+  // (Play services, Firebase transport), so this test build alone resolves without it.
+  configurations.all { resolutionStrategy.deactivateDependencyLocking() }
 }
