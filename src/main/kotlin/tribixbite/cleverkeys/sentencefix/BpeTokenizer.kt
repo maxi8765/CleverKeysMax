@@ -25,6 +25,23 @@ class BpeTokenizer(vocab: List<String>, merges: List<String>) {
         merges.forEachIndexed { i, m -> if (m.isNotBlank()) put(m, i) }
     }
     private val cache = HashMap<String, IntArray>()
+    private val vocabList: List<String> = vocab
+
+    /** The text of token [id] (byte-level symbols decoded, so `Ġdate` is " date"), or null. */
+    fun tokenText(id: Int): String? {
+        val sym = vocabList.getOrNull(id) ?: return null
+        val bytes = ByteArray(sym.length)
+        for ((i, c) in sym.withIndex()) {
+            val b = BYTE_OF[c] ?: return null
+            bytes[i] = b.toByte()
+        }
+        return try {
+            java.nio.charset.StandardCharsets.UTF_8.newDecoder()
+                .decode(java.nio.ByteBuffer.wrap(bytes)).toString()
+        } catch (e: java.nio.charset.CharacterCodingException) {
+            null
+        }
+    }
 
     /** Token ids of [text] (no BOS; the scorer adds it). */
     fun encode(text: String): IntArray {
@@ -89,6 +106,10 @@ class BpeTokenizer(vocab: List<String>, merges: List<String>) {
         }
 
         /** [word]'s UTF-8 bytes as byte-level symbols, one per byte. */
+        private val BYTE_OF: Map<Char, Int> by lazy {
+            HashMap<Char, Int>(512).apply { for (b in 0 until 256) put(BYTE_CHARS[b], b) }
+        }
+
         fun byteLevel(word: String): List<String> =
             word.toByteArray(Charsets.UTF_8).map { BYTE_CHARS[it.toInt() and 0xFF].toString() }
 

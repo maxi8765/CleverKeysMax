@@ -30,7 +30,7 @@ fun interface SentenceScorer {
  */
 object LlmSentenceRepair {
 
-    const val MAX_SINGLES = 8
+    const val MAX_SINGLES = 12
     const val SWIPE_WEIGHT = 1.0
     const val MIN_GAIN_NATS = 4.0
     const val MAX_ROUNDS = 3
@@ -42,6 +42,11 @@ object LlmSentenceRepair {
         bigram: WordContextLm,
         memory: SentenceFixMemory?,
         seed: SentenceRepairResult? = null,
+        /**
+         * Per word, the language model's own next-word guesses there (lowercase word to ln P),
+         * or null. Used only to choose which single changes are worth scoring as sentences.
+         */
+        priors: List<Map<String, Double>?>? = null,
     ): SentenceRepairResult? {
         if (tokens.size < 2 || tokens.none { it is SentenceToken.Swiped }) return null
         val options = tokens.mapIndexed { i, t -> SentenceRepair.optionsFor(t, i < settledCount) }
@@ -55,8 +60,11 @@ object LlmSentenceRepair {
             for (o in options[i].drop(1)) {
                 val prev = if (i > 0) committed[i - 1].key else null
                 val next = committed.getOrNull(i + 1)?.key
+                val p = priors?.getOrNull(i)
+                val floor = p?.values?.minOrNull()?.minus(2.0) ?: 0.0
                 fun local(key: String, swipe: Double): Double =
-                    bigram.logProb(prev, key) + (next?.let { bigram.logProb(key, it) } ?: 0.0) + swipe
+                    bigram.logProb(prev, key) + (next?.let { bigram.logProb(key, it) } ?: 0.0) + swipe +
+                        (p?.let { it[key] ?: floor } ?: 0.0)
                 singles.add(Single(i, o, local(o.key, o.swipeLogScore) - local(committed[i].key, committed[i].swipeLogScore)))
             }
         }

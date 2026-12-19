@@ -28,6 +28,7 @@ import tribixbite.cleverkeys.sentencefix.SentenceRepairResult
 import tribixbite.cleverkeys.sentencefix.SentenceText
 import tribixbite.cleverkeys.sentencefix.WordContextLm
 import tribixbite.cleverkeys.swipe.ContractionContextChooser
+import tribixbite.cleverkeys.swipe.GeometricEngineAdapter
 import tribixbite.cleverkeys.swipe.SwipeContextRescorer
 import tribixbite.cleverkeys.swipe.SwipeContractionPolicy
 import tribixbite.cleverkeys.swipe.ctc.CtcLanguageSupport
@@ -3605,7 +3606,7 @@ class SuggestionHandler(
         pendingSentenceFix = null
         lastAutoSentenceFix = null
         val swipes = recentSwipes ?: ArrayDeque<SentenceText.SwipedWord>().also { recentSwipes = it }
-        swipes.addLast(SentenceText.SwipedWord(word, slate.toList(), scores.toList()))
+        swipes.addLast(SentenceText.SwipedWord(word, slate.toList(), scores.toList(), inputCoordinator.lastSwipeShape))
         while (swipes.size > SENTENCE_FIX_MAX_SWIPES) swipes.removeFirst()
         val generation = ++sentenceFixGeneration
         val memory = sentenceFixMemory()
@@ -3633,7 +3634,8 @@ class SuggestionHandler(
                 val scorer = ensureLlm() ?: return@execute
                 val started = android.os.SystemClock.uptimeMillis()
                 val r = try {
-                    LlmSentenceRepair.repair(tokens, tokens.size, scorer, lm, memory, bigramRepair)
+                    val (wide, priors) = widenCandidates(tokens, scorer)
+                    LlmSentenceRepair.repair(wide, tokens.size, scorer, lm, memory, bigramRepair, priors)
                 } catch (e: Throwable) {
                     setLlmStatus("ready, but a check failed (${e.javaClass.simpleName})")
                     null
@@ -3651,6 +3653,53 @@ class SuggestionHandler(
         val repair = bigramRepair ?: return null
         applySentenceFixAuto(repair, sentence.words, ic)
         return null
+    }
+
+    /**
+     * RightSwipe (language-model thread): give each swiped word more candidates than its slate.
+     * The model says which words it expects at each place in the sentence; the swipe engine
+     * scores those, and its own 30 best, against that swipe's shape. A candidate's score is the
+     * committed word's slate score scaled by how much better or worse its shape fits (log-odds),
+     * so words that fit the sentence AND the finger path compete with the slate.
+     * Returns the widened tokens and the model's guesses per place (for ranking).
+     */
+    private fun widenCandidates(
+        tokens: List<tribixbite.cleverkeys.sentencefix.SentenceToken>,
+        scorer: OrtSentenceScorer,
+    ): Pair<List<tribixbite.cleverkeys.sentencefix.SentenceToken>, List<Map<String, Double>?>> {
+        val words = tokens.map { it.word }
+        val places = tokens.indices.filter {
+            val t = tokens[it]
+            t is tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped && t.shape is GeometricEngineAdapter.SwipeShape
+        }
+        val guesses = if (places.isEmpty()) null else scorer.nextWords(words, places, 40)
+        val priors = MutableList<Map<String, Double>?>(tokens.size) { null }
+        val out = tokens.toMutableList()
+        for ((n, i) in places.withIndex()) {
+            val t = tokens[i] as tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped
+            val expected = guesses?.getOrNull(n).orEmpty()
+            priors[i] = expected.takeIf { it.isNotEmpty() }
+            val fit = inputCoordinator.sentenceFixShapeScores(
+                t.shape as GeometricEngineAdapter.SwipeShape,
+                expected.keys + t.candidates + t.word,
+            ) ?: continue
+            val committedFit = fit[t.word.lowercase()] ?: fit[t.word] ?: 0.0
+            val committedIdx = t.candidates.indexOfFirst { it.equals(t.word, ignoreCase = true) }
+            val committedScore = (if (committedIdx >= 0) t.scores.getOrNull(committedIdx) else t.scores.maxOrNull())
+                ?.coerceAtLeast(1) ?: 1000
+            val merged = LinkedHashMap<String, Int>()
+            for ((c, sc) in t.candidates.zip(t.scores)) merged.merge(c, sc, ::maxOf)
+            for ((w, f) in fit) {
+                // Only words within ~e^6 of the committed word's fit are worth a sentence test.
+                if (f < committedFit - 6.0) continue
+                val sc = (committedScore * kotlin.math.exp(f - committedFit)).toInt().coerceIn(1, 1000)
+                val surface = merged.keys.firstOrNull { it.equals(w, ignoreCase = true) } ?: w
+                merged.merge(surface, sc, ::maxOf)
+            }
+            val ranked = merged.entries.sortedByDescending { it.value }.take(SentenceRepair.MAX_CANDIDATES)
+            out[i] = t.copy(candidates = ranked.map { it.key }, scores = ranked.map { it.value })
+        }
+        return out to priors
     }
 
     /** The last automatic sentence fix, so an immediate Backspace can put the old words back. */

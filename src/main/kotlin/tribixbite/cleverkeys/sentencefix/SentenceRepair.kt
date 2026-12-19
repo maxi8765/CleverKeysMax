@@ -46,7 +46,7 @@ import kotlin.math.max
 object SentenceRepair {
 
     /** Readings considered per swipe (the bar shows about this many). */
-    const val MAX_CANDIDATES = 6
+    const val MAX_CANDIDATES = 12
 
     /** Weight on the swipe evidence, nats per nat. */
     const val SWIPE_WEIGHT = 1.0
@@ -220,6 +220,8 @@ sealed interface SentenceToken {
         override val word: String,
         val candidates: List<String>,
         val scores: List<Int>,
+        /** The gesture, opaque here: lets the keyboard score extra words against it. */
+        val shape: Any? = null,
     ) : SentenceToken
 }
 

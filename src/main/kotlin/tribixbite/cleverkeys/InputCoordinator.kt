@@ -662,6 +662,21 @@ class InputCoordinator(
             }
             return
         }
+        // RightSwipe: keep this swipe's shape for the sentence fix, which later checks words
+        // the language model proposes against it.
+        lastSwipeShape = try {
+            val kb = keyboardView.getKeyboard()
+            val params = keyboardView.geometryParams()
+            if (kb != null && params != null && swipePath != null && timestamps != null) {
+                geometricAdapterOrCreate().captureShape(
+                    kb, params, keyboardView.width.toFloat(), keyboardView.height.toFloat(),
+                    swipePath, timestamps,
+                    predictionCoordinator.getDictionaryManager()?.getCurrentLanguage() ?: config.primary_language,
+                )
+            } else null
+        } catch (e: Exception) {
+            null
+        }
         // No live `swipe_typing_enabled` check here (robustness audit 2026-12-10, F8): the touch
         // layer decided this gesture was a word under the snapshot it captured at touch-down
         // (Pointers only latches or classifies a word with swipe typing on). Re-reading the live
@@ -835,6 +850,17 @@ class InputCoordinator(
     // ── WP9 R-1 steps 7-8: geometric engine path (non-QWERTY layouts) ──────────────────
 
     private var geometricAdapter: GeometricEngineAdapter? = null
+
+    /** RightSwipe: the newest swipe's shape (see [handleSwipeTyping]). */
+    @Volatile
+    var lastSwipeShape: GeometricEngineAdapter.SwipeShape? = null
+        private set
+
+    /** RightSwipe sentence fix (background thread): [GeometricEngineAdapter.sentenceFixScores]. */
+    fun sentenceFixShapeScores(
+        shape: GeometricEngineAdapter.SwipeShape,
+        extraWords: Collection<String>,
+    ): Map<String, Double>? = geometricAdapter?.sentenceFixScores(shape, extraWords, 30, 2000L)
 
     private fun geometricAdapterOrCreate(): GeometricEngineAdapter =
         geometricAdapter ?: GeometricEngineAdapter(context).also { geometricAdapter = it }

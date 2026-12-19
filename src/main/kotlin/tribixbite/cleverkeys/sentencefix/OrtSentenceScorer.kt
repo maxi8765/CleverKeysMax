@@ -48,6 +48,64 @@ class OrtSentenceScorer(modelPath: String, private val tokenizer: BpeTokenizer) 
         null
     }
 
+    /**
+     * RightSwipe: what the model expects at each of [positions] in the sentence [words]: up to
+     * [k] whole words (lowercase) with ln P, read from one pass over the sentence as it stands.
+     * Only words that are a single model token are proposed (most common English words are).
+     */
+    fun nextWords(words: List<String>, positions: List<Int>, k: Int): List<Map<String, Double>>? = try {
+        val ids = ArrayList<Int>().apply { add(BOS) }
+        val starts = IntArray(words.size)
+        for ((i, w) in words.withIndex()) {
+            starts[i] = ids.size
+            for (t in tokenizer.encode(if (i == 0) w else " $w")) ids.add(t)
+        }
+        val n = ids.size
+        val shape = longArrayOf(1L, n.toLong())
+        val tensors = ArrayList<OnnxTensor>()
+        try {
+            val feed = LinkedHashMap<String, OnnxTensor>()
+            fun put(name: String, t: OnnxTensor) { tensors.add(t); feed[name] = t }
+            put("input_ids", OnnxTensor.createTensor(env, LongBuffer.wrap(LongArray(n) { ids[it].toLong() }), shape))
+            put("attention_mask", OnnxTensor.createTensor(env, LongBuffer.wrap(LongArray(n) { 1L }), shape))
+            put("position_ids", OnnxTensor.createTensor(env, LongBuffer.wrap(LongArray(n) { it.toLong() }), shape))
+            for ((name, s) in pastInputs) {
+                val dims = s.copyOf().also { it[0] = 1L; it[2] = 0L }
+                put(name, OnnxTensor.createTensor(env, FloatBuffer.allocate(0), dims))
+            }
+            session.run(feed, setOf("logits")).use { result ->
+                val logits = (result.get("logits").get() as OnnxTensor).floatBuffer
+                val vocab = logits.capacity() / n
+                positions.map { pos ->
+                    val base = (starts[pos] - 1) * vocab
+                    var max = Float.NEGATIVE_INFINITY
+                    for (v in 0 until vocab) { val x = logits.get(base + v); if (x > max) max = x }
+                    var z = 0.0
+                    for (v in 0 until vocab) z += exp((logits.get(base + v) - max).toDouble())
+                    val lnZ = ln(z)
+                    // The best tokens first; keep those that are a whole word in this place.
+                    val order = java.util.PriorityQueue<Int>(compareBy { logits.get(base + it) })
+                    for (v in 0 until vocab) {
+                        order.add(v)
+                        if (order.size > k * 6) order.poll()
+                    }
+                    val out = HashMap<String, Double>()
+                    for (v in order) {
+                        val text = tokenizer.tokenText(v) ?: continue
+                        val word = if (pos == 0) text else if (text.startsWith(' ')) text.substring(1) else continue
+                        if (word.isEmpty() || !word.all { it.isLetter() || it == '\'' }) continue
+                        out.merge(word.lowercase(), (logits.get(base + v) - max) - lnZ, ::maxOf)
+                    }
+                    out.entries.sortedByDescending { it.value }.take(k).associate { it.key to it.value }
+                }
+            }
+        } finally {
+            tensors.forEach { it.close() }
+        }
+    } catch (e: Exception) {
+        null
+    }
+
     private fun scoreBatch(sentences: List<String>): DoubleArray {
         val ids = sentences.map { intArrayOf(BOS) + tokenizer.encode(it) }
         val b = ids.size

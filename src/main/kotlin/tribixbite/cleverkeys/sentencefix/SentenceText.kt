@@ -17,7 +17,12 @@ object SentenceText {
     data class EditorWord(val text: String, val start: Int, val end: Int)
 
     /** One swipe auto-insert as remembered: the committed word and the slate it came from. */
-    data class SwipedWord(val word: String, val candidates: List<String>, val scores: List<Int>)
+    data class SwipedWord(
+        val word: String,
+        val candidates: List<String>,
+        val scores: List<Int>,
+        val shape: Any? = null,
+    )
 
     /** The current sentence as tokens, with the editor words they came from (same order). */
     data class Sentence(val tokens: List<SentenceToken>, val words: List<EditorWord>)
@@ -73,7 +78,7 @@ object SentenceText {
             val word = words[w]
             val match = (s downTo maxOf(0, s - MAX_SKIPPED_SWIPES)).firstOrNull { swipes[it].word == word.text }
             if (match != null) {
-                tokens[w] = SentenceToken.Swiped(word.text, swipes[match].candidates, swipes[match].scores)
+                tokens[w] = SentenceToken.Swiped(word.text, swipes[match].candidates, swipes[match].scores, swipes[match].shape)
                 s = match - 1
             } else {
                 tokens[w] = SentenceToken.Typed(word.text)

@@ -392,6 +392,88 @@ class GeometricEngineAdapter(
         }
     }
 
+    /** RightSwipe: one swipe as the sentence fix needs it later (view state snapshotted). */
+    class SwipeShape internal constructor(
+        internal val keyboard: KeyboardData,
+        internal val params: KeyboardGeometry.Params,
+        internal val frameWidthPx: Float,
+        internal val frameHeightPx: Float,
+        internal val points: List<TracePoint>,
+        internal val language: String,
+    )
+
+    /** Main thread: snapshot a swipe for [sentenceFixScores]; null for a degenerate trace. */
+    fun captureShape(
+        keyboard: KeyboardData,
+        params: KeyboardGeometry.Params,
+        frameWidthPx: Float,
+        frameHeightPx: Float,
+        swipePath: List<PointF>,
+        timestamps: List<Long>,
+        language: String,
+    ): SwipeShape? {
+        if (frameWidthPx <= 0f || frameHeightPx <= 0f ||
+            !SwipeTraceInput.isDecodable(swipePath.size, timestamps.size)
+        ) return null
+        val points = ArrayList<TracePoint>(swipePath.size)
+        for (i in swipePath.indices) points.add(TracePoint(swipePath[i].x, swipePath[i].y, timestamps[i]))
+        return SwipeShape(keyboard, params, frameWidthPx, frameHeightPx, points, language)
+    }
+
+    /**
+     * RightSwipe sentence fix, from any thread but the main one: how well each word fits [shape]
+     * as log-odds against the best fit (0 for the best, negative below), over the engine's [k]
+     * best words and [extraWords]. Contractions are spelled as the slate shows them (`im` gives
+     * `I'm`). Runs on the adapter thread and waits at most [timeoutMs]; null on timeout/failure.
+     */
+    fun sentenceFixScores(
+        shape: SwipeShape,
+        extraWords: Collection<String>,
+        k: Int,
+        timeoutMs: Long,
+    ): Map<String, Double>? {
+        val latch = java.util.concurrent.CountDownLatch(1)
+        var answer: Map<String, Double>? = null
+        tasks.submitQueued {
+            try {
+                val mapped = geometryFor(shape.keyboard, shape.params, shape.frameWidthPx, shape.frameHeightPx)
+                val memo = if (mapped != null) dictionaryFor(shape.language) else null
+                if (mapped != null && memo != null) {
+                    val yShift = FingerOcclusion.yShiftPx(
+                        Config.globalConfig().finger_occlusion_offset,
+                        letterBoxHeightPx = mapped.letterBoxHeightPx,
+                        letterRowCount = mapped.letterRowCount,
+                    )
+                    val trace = if (yShift == 0f) shape.points else shape.points.map { TracePoint(it.x, it.y + yShift, it.tMillis) }
+                    val engine = engineFor()
+                    val raw = engine.scoreForSentenceFix(
+                        GeometricSwipeRequest(trace, shape.frameWidthPx, shape.frameHeightPx, mapped.geometry, memo.dictionary),
+                        k, extraWords, memo.ordinals,
+                    )
+                    if (raw.isNotEmpty()) {
+                        val t = engine.scoreTemperature.toDouble()
+                        val best = raw.values.maxOrNull()!!.toDouble()
+                        val cm = contractionsFor(shape.language)
+                        val out = LinkedHashMap<String, Double>()
+                        for ((w, sc) in raw) {
+                            val v = (sc - best) / t
+                            val shown = cm.getNonPairedMapping(w) ?: w
+                            out.merge(shown, v, ::maxOf)
+                            for (variant in cm.getPairedContractions(w).orEmpty()) out.merge(variant, v, ::maxOf)
+                        }
+                        answer = out
+                    }
+                }
+            } catch (e: InterruptedException) {
+            } catch (e: Throwable) {
+                Log.e(TAG, "Sentence-fix shape scoring failed", e)
+            } finally {
+                latch.countDown()
+            }
+        }
+        return if (latch.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)) answer else null
+    }
+
     /** Posts [result] to the main thread (see the class KDoc). */
     private fun postToMain(
         result: PredictionResult,
