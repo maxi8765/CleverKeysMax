@@ -1910,6 +1910,7 @@ class Config private constructor(
         autocorrect_confidence_min_frequency = safeGetInt(_prefs, "autocorrect_confidence_min_frequency", Defaults.AUTOCORRECT_MIN_FREQUENCY)
         // Issue #72: Auto-capitalize "I" words
         autocapitalize_i_words = safeGetBoolean(_prefs, "autocapitalize_i_words", Defaults.AUTOCAPITALIZE_I_WORDS)
+        autocapitalize_i_words = true // RightSwipe: "i" is always "I"
 
         autocorrect_max_length_diff = safeGetIntIn(_prefs, "autocorrect_max_length_diff", Defaults.AUTOCORRECT_MAX_LENGTH_DIFF,
             SettingsRanges.AUTOCORRECT_MAX_LENGTH_DIFF)

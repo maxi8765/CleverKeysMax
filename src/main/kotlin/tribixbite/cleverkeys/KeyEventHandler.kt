@@ -743,6 +743,10 @@ class KeyEventHandler(
             )
         }
 
+        // RightSwipe: a lone "i" (or i'm, i'll, i'd, i've) is always "I" once the word ends.
+        if (textToCommit.isNotEmpty() && textToCommit[0].let { it == ' ' || it in ".,!?;:" }) {
+            capitalizeLoneI(conn)
+        }
         conn.commitText(if (repairOwedSpace) " $textToCommit" else textToCommit, 1)
         // RightSwipe: a finished sentence gets one more, fuller language-model check.
         if (textToCommit.trimEnd().lastOrNull()?.let { it == '.' || it == '?' || it == '!' } == true) {
@@ -766,6 +770,24 @@ class KeyEventHandler(
         }
         autocap.typed(textToCommit)
         recv.handle_text_typed(textToCommit.toString())
+    }
+
+    /**
+     * RightSwipe: the word just before the cursor is "i" (alone or as i'm, i'll, i'd, i've):
+     * make the "i" a capital. Reads a few characters and rewrites one, nothing else.
+     */
+    private fun capitalizeLoneI(conn: InputConnection) {
+        val before = conn.getTextBeforeCursor(8, 0)?.toString() ?: return
+        val m = LONE_I.find(before) ?: return
+        val iAt = m.groups[1]?.range?.first ?: return
+        val back = before.length - iAt
+        conn.beginBatchEdit()
+        try {
+            conn.deleteSurroundingText(back, 0)
+            conn.commitText("I" + before.substring(iAt + 1), 1)
+        } finally {
+            conn.endBatchEdit()
+        }
     }
 
     /** Characters that should attach to the previous word (smart punctuation).
@@ -2209,6 +2231,9 @@ class KeyEventHandler(
     }
 
     companion object {
+        /** "i", "i'm", "i'll", "i'd", "i've" ending the text, after a space or at the start. */
+        private val LONE_I = Regex("(?:^|[\\s(\"“])(i)(?:['’](?:m|ll|d|ve))?$")
+
         private const val TAG = "KeyEventHandler"
         /** Chars read on each side of the cursor when looking for a Replace-popup span. */
         private const val REPLACE_SPAN_PROBE_CHARS = 64
