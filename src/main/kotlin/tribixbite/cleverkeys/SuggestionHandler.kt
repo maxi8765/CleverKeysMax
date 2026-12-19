@@ -3732,7 +3732,62 @@ class SuggestionHandler(
         val words = sentence.words
         llmExecutor().execute {
             runLlmFix(tokens, words, text, ic, lm, memory, null, LlmSentenceRepair.MAX_ROUNDS + 2)
+            runExternalProofread(text, words, tokens, ic)
         }
+    }
+
+    /** The test build's outside proofreader (Gemini Nano), or null in the standard build. */
+    private val externalProofreader by lazy { tribixbite.cleverkeys.sentencefix.ExternalProofreader.load(context) }
+
+    /**
+     * RightSwipe Nano test build: ask the outside proofreader about a finished sentence. Only
+     * word-for-word substitutions are considered (added or removed words are reported, not
+     * applied), and only when SmolLM2 also rates the result better by the user's margin.
+     */
+    private fun runExternalProofread(
+        text: String,
+        words: List<SentenceText.EditorWord>,
+        tokens: List<tribixbite.cleverkeys.sentencefix.SentenceToken>,
+        ic: InputConnection?,
+    ) {
+        val pr = externalProofreader ?: return
+        if (words.isEmpty()) return
+        val scorer = ensureLlm() ?: return
+        val start = words.first().start
+        val end = text.trimEnd().length
+        if (end <= start) return
+        val sentence = text.substring(start, end)
+        val proposed = pr.proofread(sentence)
+        if (proposed == null) {
+            pr.problem()?.let { setLlmStatus("${pr.name}: $it") }
+            return
+        }
+        val newWords = Regex("\\p{L}+(?:['’]\\p{L}+)*").findAll(proposed).map { it.value }.toList()
+        if (newWords.size != words.size) {
+            setLlmStatus("${pr.name} proposed adding or removing words (not applied): $proposed")
+            return
+        }
+        val changed = words.indices.filter { !newWords[it].equals(words[it].text, ignoreCase = true) }
+        if (changed.isEmpty()) return
+        val original = words.map { it.text }
+        val repaired = words.indices.map { i ->
+            if (i in changed) SentenceRepair.matchCase(newWords[i], original[i], i == 0) else original[i]
+        }
+        val rebuilt = buildString {
+            var at = start
+            for ((i, w) in words.withIndex()) { append(text, at, w.start); append(repaired[i]); at = w.end }
+            if (end > at) append(text, at, end)
+        }
+        val lp = scorer.logProbs(listOf(sentence, rebuilt)) ?: return
+        val gain = lp[1] - lp[0]
+        val minGain = config.sentence_fix_confidence_tenths / 10.0
+        val result = SentenceRepairResult(original, repaired, changed, gain)
+        if (gain < minGain) {
+            setLlmStatus("${pr.name} suggested ${result.label}, but SmolLM2 gain was only ${"%.1f".format(gain)}")
+            return
+        }
+        setLlmStatus("${pr.name} suggested ${result.label}; SmolLM2 agrees (gain ${"%.1f".format(gain)})")
+        mainHandler.post { showLlmSentenceFix(0L, text, result, words, tokens, ic) }
     }
 
     /**

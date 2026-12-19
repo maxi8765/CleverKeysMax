@@ -162,6 +162,28 @@ jobs:
         done
         ls -la *.apk
 
+    - name: Build the private RightSwipe Nano test APK (Gemini Nano proofreading, arm64 only)
+      continue-on-error: true
+      run: |
+        ./gradlew assembleDebug -PnanoBuild
+        echo "Permissions in the Nano build's merged manifest:"
+        find build/intermediates -path '*debug*' -name AndroidManifest.xml -newer build.gradle \
+          | grep -i merged | head -1 | xargs grep -o 'uses-permission[^>]*' || true
+        cd build/outputs/apk/debug
+        for apk in *.apk; do
+          case "$apk" in
+            rightswipe-*) ;;
+            *arm64-v8a*) mv "$apk" "rightswipe-nano-${{ steps.sha.outputs.short }}-arm64.apk" ;;
+            *) rm -f "$apk" ;;
+          esac
+        done
+        ls -la *.apk
+      env:
+        DEBUG_KEYSTORE: "debug.keystore"
+        DEBUG_KEYSTORE_PASSWORD: debug0
+        DEBUG_KEY_ALIAS: debug
+        DEBUG_KEY_PASSWORD: debug0
+
     - name: Upload debug APKs
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
       with:

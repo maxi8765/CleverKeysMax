@@ -2776,3 +2776,26 @@ if (project.hasProperty('androidTestCoverage')) {
     }
   }
 }
+
+// RightSwipe Nano: a PRIVATE test build with Google's on-device Proofreading API (Gemini Nano
+// through ML Kit), built only with -PnanoBuild. It installs beside RightSwipe (own app id),
+// needs Android 8.0+ (ML Kit's minimum) and is never part of the standard build or a release:
+// Google's ML Kit GenAI terms restrict these APIs to adults and limit production use of
+// preview APIs.
+if (project.hasProperty('nanoBuild')) {
+  android {
+    defaultConfig {
+      minSdk 26
+      applicationIdSuffix '.nano'
+    }
+    buildTypes {
+      debug { resValue "string", "app_name", "RightSwipe Nano" }
+    }
+    sourceSets {
+      main { kotlin.srcDirs += 'src/nano/kotlin' }
+    }
+  }
+  dependencies {
+    implementation "com.google.mlkit:genai-proofreading:1.0.0-beta1"
+  }
+}
