@@ -3837,8 +3837,16 @@ class SuggestionHandler(
             val geometric = ev.shape?.let {
                 sentenceFixCoordinator?.sentenceFixShapeScores(it, expected.keys + bert + t.candidates + t.word)
             }.orEmpty()
+            // Only plain lower-case words may replace a swipe: capitals from the language
+            // models' vocabularies ("This", "Thurs", "Yest") never ride into the sentence. The
+            // always-capitalised words (I, I'm, Friday) are the exception.
+            val plain = { w: String ->
+                w == t.word || w.all { it.isLowerCase() || it == '\'' || it == '\u2019' } ||
+                    tribixbite.cleverkeys.sentencefix.RightSwipeCase.fixed(w.lowercase()) == w
+            }
             val pool = LinkedHashSet<String>().apply {
-                add(t.word); addAll(t.candidates); addAll(expected.keys); addAll(bert); addAll(geometric.keys)
+                add(t.word)
+                (t.candidates + expected.keys + bert + geometric.keys).filterTo(this, plain)
             }
             // One measure of fit for every spelling, the word on screen included: the swipe's
             // own CTC letter scores when CTC decoded it, else the geometric fit (log-odds).
@@ -3848,7 +3856,7 @@ class SuggestionHandler(
             val committedFit = fit[t.word] ?: fit[t.word.lowercase()] ?: fit.values.maxOrNull() ?: continue
             val best = fit.values.maxOrNull() ?: committedFit
             val ranked = fit.entries
-                .filter { it.value >= committedFit - 6.0 }
+                .filter { it.value >= committedFit - 6.0 && (it.key in pool || it.key.equals(t.word, ignoreCase = true)) }
                 .sortedByDescending { it.value }
                 .take(SentenceRepair.MAX_CANDIDATES)
                 .map { (w, f) ->
