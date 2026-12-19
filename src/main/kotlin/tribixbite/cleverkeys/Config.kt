@@ -1982,6 +1982,7 @@ class Config private constructor(
         double_space_threshold = safeGetIntIn(_prefs, "double_space_threshold", Defaults.DOUBLE_SPACE_THRESHOLD,
             SettingsRanges.ImportEnvelope.DOUBLE_SPACE_THRESHOLD).toLong()
         smart_punctuation = safeGetBoolean(_prefs, "smart_punctuation", Defaults.SMART_PUNCTUATION)
+        smart_punctuation = true // RightSwipe: punctuation always attaches to the word
         space_before_opening_punctuation = safeGetBoolean(_prefs,
             "space_before_opening_punctuation", Defaults.SPACE_BEFORE_OPENING_PUNCTUATION,
         )

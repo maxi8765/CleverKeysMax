@@ -185,6 +185,7 @@ class SuggestionHandler(
         /** RightSwipe: MobileBERT whole-word proposals taken per place. */
         private const val BERT_PROPOSALS = 20
         const val LLM_STATUS_KEY = "status"
+        const val NANO_STATUS_KEY = "nano_status"
 
         private const val LLM_UNKNOWN = 0
         private const val LLM_LOADING = 1
@@ -547,11 +548,11 @@ class SuggestionHandler(
      * ([IWordCapital]: with only Italian active the article `i` stays `i`). v1.2.8: the setting is
      * read from globalConfig so it is always current.
      */
-    private fun capitalizeIWord(word: String): String = IWordCapital.apply(
-        word,
+    private fun capitalizeIWord(word: String): String = tribixbite.cleverkeys.sentencefix.RightSwipeCase.apply(word).let { w -> IWordCapital.apply(
+        w,
         Config.globalConfig().autocapitalize_i_words,
         predictionCoordinator.getWordPredictor()?.correctionLanguages() ?: emptySet(),
-    )
+    ) }
 
     /**
      * Preserve the capitalization pattern from the original word in the corrected word.
@@ -3535,6 +3536,15 @@ class SuggestionHandler(
         ).also { sentenceFixMemory = it }
 
     /** RightSwipe: the language model's state, shown on the Settings screen. */
+    /** RightSwipe Nano build: Gemini Nano's result, kept apart from SmolLM2's status. */
+    private fun setNanoStatus(status: String) {
+        try {
+            context.getSharedPreferences(LLM_STATUS_PREFS, Context.MODE_PRIVATE).edit()
+                .putString(NANO_STATUS_KEY, status).apply()
+        } catch (_: Exception) {
+        }
+    }
+
     private fun setLlmStatus(status: String) {
         try {
             context.getSharedPreferences(LLM_STATUS_PREFS, Context.MODE_PRIVATE).edit()
@@ -3764,12 +3774,12 @@ class SuggestionHandler(
         val sentence = text.substring(start, end)
         val proposed = pr.proofread(sentence)
         if (proposed == null) {
-            pr.problem()?.let { setLlmStatus("${pr.name}: $it") }
+            pr.problem()?.let { setNanoStatus(it) }
             return
         }
         val newWords = Regex("\\p{L}+(?:['’]\\p{L}+)*").findAll(proposed).map { it.value }.toList()
         if (newWords.size != words.size) {
-            setLlmStatus("${pr.name} proposed adding or removing words (not applied): $proposed")
+            setNanoStatus("${pr.name} proposed adding or removing words (not applied): $proposed")
             return
         }
         val changed = words.indices.filter { !newWords[it].equals(words[it].text, ignoreCase = true) }
@@ -3788,10 +3798,10 @@ class SuggestionHandler(
         val minGain = config.sentence_fix_confidence_tenths / 10.0
         val result = SentenceRepairResult(original, repaired, changed, gain)
         if (gain < minGain) {
-            setLlmStatus("${pr.name} suggested ${result.label}, but SmolLM2 gain was only ${"%.1f".format(gain)}")
+            setNanoStatus("${pr.name} suggested ${result.label}, but SmolLM2 gain was only ${"%.1f".format(gain)}")
             return
         }
-        setLlmStatus("${pr.name} suggested ${result.label}; SmolLM2 agrees (gain ${"%.1f".format(gain)})")
+        setNanoStatus("${pr.name} suggested ${result.label}; SmolLM2 agrees (gain ${"%.1f".format(gain)})")
         mainHandler.post { showLlmSentenceFix(0L, text, result, words, tokens, ic) }
     }
 

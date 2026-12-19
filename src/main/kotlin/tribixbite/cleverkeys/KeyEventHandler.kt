@@ -640,7 +640,11 @@ class KeyEventHandler(
                 // must preserve the space before it; cursor-start equality is insufficient.
                 val collapsedSelection = if (selection != null) selection.first == selection.second
                     else try { conn.getSelectedText(0).isNullOrEmpty() } catch (_: Exception) { false }
-                val eligible = collapsedSelection && SmartAutoSpace.isSwallowEligible(
+                // RightSwipe: a word, one space, then . , ! ? ; or : always loses that space,
+                // whoever put it there ("six ." never happens).
+                val rightSwipeAttach = collapsedSelection && char in ".,!?;:" &&
+                    textBefore != null && RS_WORD_SPACE.containsMatchIn(textBefore)
+                val eligible = rightSwipeAttach || collapsedSelection && SmartAutoSpace.isSwallowEligible(
                     autoSpacePending = recv.wasLastSpaceAutoInserted(),
                     stampedPosition = recv.getAutoSpaceStampedPosition(),
                     actualPrevChar = textBefore?.lastOrNull(),
@@ -777,17 +781,15 @@ class KeyEventHandler(
      * make the "i" a capital. Reads a few characters and rewrites one, nothing else.
      */
     private fun capitalizeLoneI(conn: InputConnection) {
-        val before = conn.getTextBeforeCursor(8, 0)?.toString() ?: return
-        val m = LONE_I.find(before) ?: return
-        val iAt = m.groups[1]?.range?.first ?: return
-        val back = before.length - iAt
+        val before = conn.getTextBeforeCursor(12, 0)?.toString() ?: return
+        val m = LAST_WORD.find(before) ?: return
+        val word = m.groups[1]?.value ?: return
+        val fixed = tribixbite.cleverkeys.sentencefix.RightSwipeCase.fixed(word) ?: return
         conn.beginBatchEdit()
         try {
-            conn.deleteSurroundingText(back, 0)
-            conn.commitText("I" + before.substring(iAt + 1), 1)
-        } finally {
-            conn.endBatchEdit()
-        }
+            conn.deleteSurroundingText(word.length, 0)
+            conn.commitText(fixed, 1)
+        } finally { conn.endBatchEdit() }
     }
 
     /** Characters that should attach to the previous word (smart punctuation).
@@ -2232,7 +2234,8 @@ class KeyEventHandler(
 
     companion object {
         /** "i", "i'm", "i'll", "i'd", "i've" ending the text, after a space or at the start. */
-        private val LONE_I = Regex("(?:^|[\\s(\"“])(i)(?:['’](?:m|ll|d|ve))?$")
+        private val RS_WORD_SPACE = Regex("[\\p{L}\\p{N}'’] $")
+        private val LAST_WORD = Regex("(?:^|[\\s(\"“])([a-z]+(?:['’][a-z]+)?)$")
 
         private const val TAG = "KeyEventHandler"
         /** Chars read on each side of the cursor when looking for a Replace-popup span. */

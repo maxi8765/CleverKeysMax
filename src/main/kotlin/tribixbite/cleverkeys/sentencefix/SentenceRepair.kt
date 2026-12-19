@@ -186,7 +186,7 @@ object SentenceRepair {
             return surface.uppercase()
         }
         // "i" and its contractions are always capitalised.
-        if (Regex("i(['’](m|ll|d|ve))?").matches(surface)) return surface.replaceFirstChar { 'I' }
+        RightSwipeCase.fixed(surface)?.let { return it }
         val capitalised = original.firstOrNull()?.isUpperCase() == true
         return if (sentenceStart && capitalised) surface.replaceFirstChar { it.uppercaseChar() } else surface
     }

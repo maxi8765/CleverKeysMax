@@ -150,6 +150,10 @@ internal fun SettingsActivity.SimpleSettingsSection() {
 
         // Nano build only: Gemini Nano's state, checked off the main thread.
         val nano = remember { tribixbite.cleverkeys.sentencefix.ExternalProofreader.load(this@SimpleSettingsSection) }
+        val nanoLast = remember {
+            getSharedPreferences(SuggestionHandler.LLM_STATUS_PREFS, android.content.Context.MODE_PRIVATE)
+                .getString(SuggestionHandler.NANO_STATUS_KEY, null)
+        }
         var nanoStatus by remember { mutableStateOf(if (nano != null) "checking..." else null) }
         if (nano != null) {
             androidx.compose.runtime.LaunchedEffect(nano) {
@@ -216,7 +220,7 @@ internal fun SettingsActivity.SimpleSettingsSection() {
 
         nanoStatus?.let {
             Text(
-                "Gemini Nano: $it (checks each sentence ending in . ? or !)",
+                "Gemini Nano: $it" + (nanoLast?.let { last -> ". Last sentence: $last" } ?: ""),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 4.dp),
             )
