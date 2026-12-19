@@ -180,6 +180,8 @@ class SuggestionHandler(
         private const val SENTENCE_FIX_MEMORY_PREFS = "sentence_fix_memory"
         /** The language model's status line, written by the keyboard, read by Settings. */
         const val LLM_STATUS_PREFS = "sentence_fix_status"
+        /** RightSwipe: how many of the latest swiped words a sentence fix may change. */
+        private const val SENTENCE_FIX_EDITABLE_SWIPES = 3
         const val LLM_STATUS_KEY = "status"
 
         private const val LLM_UNKNOWN = 0
@@ -3608,7 +3610,7 @@ class SuggestionHandler(
         pendingSentenceFix = null
         lastAutoSentenceFix = null
         val swipes = recentSwipes ?: ArrayDeque<SentenceText.SwipedWord>().also { recentSwipes = it }
-        swipes.addLast(SentenceText.SwipedWord(word, slate.toList(), scores.toList(), coordinator.lastSwipeShape))
+        swipes.addLast(SentenceText.SwipedWord(word, slate.toList(), scores.toList(), coordinator.committingSwipe))
         while (swipes.size > SENTENCE_FIX_MAX_SWIPES) swipes.removeFirst()
         val generation = ++sentenceFixGeneration
         val memory = sentenceFixMemory()
@@ -3660,11 +3662,22 @@ class SuggestionHandler(
         val started = android.os.SystemClock.uptimeMillis()
         var shapeNote = ""
         val r = try {
-            val (wide, priors) = widenCandidates(tokens, scorer)
+            // Only the latest SENTENCE_FIX_EDITABLE_SWIPES swiped words may change; earlier ones
+            // still give context. A change far behind the cursor is easy to miss and hard to undo.
+            val swipedAt = tokens.indices.filter { tokens[it] is tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped }
+            val editable = swipedAt.takeLast(SENTENCE_FIX_EDITABLE_SWIPES).toSet()
+            val spanned = tokens.mapIndexed { i, t ->
+                if (t is tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped && i !in editable)
+                    tribixbite.cleverkeys.sentencefix.SentenceToken.Typed(t.word) else t
+            }
+            val (wide, priors) = widenCandidates(spanned, scorer)
             val swiped = tokens.count { it is tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped }
             val shaped = tokens.count { (it as? tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped)?.shape != null }
-            val widened = tokens.indices.count { wide[it] != tokens[it] }
-            shapeNote = " [$swiped swipes, $shaped with shape, $widened widened]"
+            val withCtc = tokens.count {
+                ((it as? tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped)?.shape as? InputCoordinator.SwipeFixEvidence)?.ctc != null
+            }
+            val widened = spanned.indices.count { wide[it] != spanned[it] }
+            shapeNote = " [$swiped swipes, $shaped kept, $withCtc with letter scores, $widened widened]"
             // Score the real text: the user's punctuation and spacing stay, only words change.
             // A finished sentence is scored with its full stop, question mark or exclamation mark.
             val end = if (rounds > LlmSentenceRepair.MAX_ROUNDS) text.trimEnd().length else words.last().end
@@ -3735,37 +3748,54 @@ class SuggestionHandler(
         val words = tokens.map { it.word }
         val places = tokens.indices.filter {
             val t = tokens[it]
-            t is tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped && t.shape is GeometricEngineAdapter.SwipeShape
+            t is tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped && t.shape is InputCoordinator.SwipeFixEvidence
         }
         val guesses = if (places.isEmpty()) null else scorer.nextWords(words, places, 40)
+        val bertGuesses = if (places.isEmpty()) null else bertProposals(words, places)
         val priors = MutableList<Map<String, Double>?>(tokens.size) { null }
         val out = tokens.toMutableList()
         for ((n, i) in places.withIndex()) {
             val t = tokens[i] as tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped
+            val ev = t.shape as InputCoordinator.SwipeFixEvidence
             val expected = guesses?.getOrNull(n).orEmpty()
+            val bert = bertGuesses?.getOrNull(n).orEmpty()
             priors[i] = expected.takeIf { it.isNotEmpty() }
-            val fit = sentenceFixCoordinator?.sentenceFixShapeScores(
-                t.shape as GeometricEngineAdapter.SwipeShape,
-                expected.keys + t.candidates + t.word,
-            ) ?: continue
-            val committedFit = fit[t.word.lowercase()] ?: fit[t.word] ?: 0.0
-            val committedIdx = t.candidates.indexOfFirst { it.equals(t.word, ignoreCase = true) }
-            val committedScore = (if (committedIdx >= 0) t.scores.getOrNull(committedIdx) else t.scores.maxOrNull())
-                ?.coerceAtLeast(1) ?: 1000
-            val merged = LinkedHashMap<String, Int>()
-            for ((c, sc) in t.candidates.zip(t.scores)) merged.merge(c, sc, ::maxOf)
-            for ((w, f) in fit) {
-                // Only words within ~e^6 of the committed word's fit are worth a sentence test.
-                if (f < committedFit - 6.0) continue
-                val sc = (committedScore * kotlin.math.exp(f - committedFit)).toInt().coerceIn(1, 1000)
-                val surface = merged.keys.firstOrNull { it.equals(w, ignoreCase = true) } ?: w
-                merged.merge(surface, sc, ::maxOf)
+            // Candidate spellings from every source: the swipe's own slate, the engine's best
+            // words for this path, and what the language models expect here.
+            val geometric = ev.shape?.let {
+                sentenceFixCoordinator?.sentenceFixShapeScores(it, expected.keys + bert + t.candidates + t.word)
+            }.orEmpty()
+            val pool = LinkedHashSet<String>().apply {
+                add(t.word); addAll(t.candidates); addAll(expected.keys); addAll(bert); addAll(geometric.keys)
             }
-            val ranked = merged.entries.sortedByDescending { it.value }.take(SentenceRepair.MAX_CANDIDATES)
-            out[i] = t.copy(candidates = ranked.map { it.key }, scores = ranked.map { it.value })
+            // One measure of fit for every spelling, the word on screen included: the swipe's
+            // own CTC letter scores when CTC decoded it, else the geometric fit (log-odds).
+            val fit: Map<String, Double> = ev.ctc?.fit(pool)?.takeIf { t.word in it }
+                ?: geometric.takeIf { it.isNotEmpty() }
+                ?: continue
+            val committedFit = fit[t.word] ?: fit[t.word.lowercase()] ?: fit.values.maxOrNull() ?: continue
+            val best = fit.values.maxOrNull() ?: committedFit
+            val ranked = fit.entries
+                .filter { it.value >= committedFit - 6.0 }
+                .sortedByDescending { it.value }
+                .take(SentenceRepair.MAX_CANDIDATES)
+                .map { (w, f) ->
+                    val surface = t.candidates.firstOrNull { it.equals(w, ignoreCase = true) }
+                        ?: if (w.equals(t.word, ignoreCase = true)) t.word else w
+                    surface to (1000 * kotlin.math.exp(f - best)).toInt().coerceIn(1, 1000)
+                }
+                .toMutableList()
+            if (ranked.none { it.first.equals(t.word, ignoreCase = true) }) {
+                ranked.add(t.word to (1000 * kotlin.math.exp(committedFit - best)).toInt().coerceIn(1, 1000))
+            }
+            out[i] = t.copy(candidates = ranked.map { it.first }, scores = ranked.map { it.second })
         }
         return out to priors
     }
+
+    /** MobileBERT proposals per place (both sides of the word); empty when unavailable. */
+    private fun bertProposals(words: List<String>, places: List<Int>): List<List<String>> =
+        emptyList()
 
     /** RightSwipe: fixes the user undid in this field (by label); never re-applied there. */
     private val rejectedSentenceFixes = HashSet<String>()

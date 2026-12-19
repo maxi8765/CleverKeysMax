@@ -1533,6 +1533,7 @@ tasks.register('runPureTests', JavaExec) {
     'tribixbite.cleverkeys.sentencefix.SentenceRepairTest',
     'tribixbite.cleverkeys.sentencefix.SentenceFixMemoryTest',
     'tribixbite.cleverkeys.sentencefix.LlmSentenceRepairTest',
+    'tribixbite.cleverkeys.swipe.ctc.CtcWordScorerTest',
     'tribixbite.cleverkeys.gesture.DownSwipeHideTest',
     // Step 2: the evidence lookup and its NON-LOADING store peeks — the main-thread swipe
     // path must never trigger a persisted-blob load (the first-swipe jank hazard).

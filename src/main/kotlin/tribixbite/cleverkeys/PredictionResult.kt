@@ -15,5 +15,7 @@ package tribixbite.cleverkeys
 data class PredictionResult(
     @JvmField val words: List<String>,
     @JvmField val scores: List<Int>, // Scores as integers (0-1000 range)
-    @JvmField val languages: List<String>? = null
+    @JvmField val languages: List<String>? = null,
+    /** RightSwipe: the swipe's CTC letter scores, for scoring other spellings later (CTC only). */
+    @JvmField val evidence: tribixbite.cleverkeys.swipe.ctc.CtcSwipeEvidence? = null,
 )

@@ -139,10 +139,28 @@ object LlmSentenceRepair {
         }
         val baseTotal = scored[base]!!
         val bestEntry = scored.maxByOrNull { it.value }!!
-        val bestTotal = bestEntry.value
-        val best = if (bestEntry.key == base) 0 else 1
-        if (best == 0 || bestTotal - baseTotal < minGain) return null
-        val pick = bestEntry.key
+        if (bestEntry.key == base || bestEntry.value - baseTotal < minGain) return null
+        // Each changed word must earn its place: compared with the same sentence keeping the
+        // original word there, it must still gain the margin. A big fix elsewhere cannot carry
+        // a change that adds almost nothing ("if" earns it; a "this" to "that" riding along
+        // does not). Drop the weakest such change and check again until all qualify.
+        var pick = bestEntry.key
+        while (true) {
+            val total = scored[pick] ?: break
+            var weakest = -1
+            var weakestGain = Double.POSITIVE_INFINITY
+            for (k in pick.indices) {
+                if (pick[k] == 0) continue
+                val keep = pick.toMutableList().also { it[k] = 0 }
+                if (keep !in scored && !scoreAll(listOf(keep))) return null
+                val gain = total - scored[keep]!!
+                if (gain < weakestGain) { weakestGain = gain; weakest = k }
+            }
+            if (weakest < 0 || weakestGain >= minGain) break
+            pick = pick.toMutableList().also { it[weakest] = 0 }
+        }
+        val bestTotal = scored[pick] ?: return null
+        if (pick == base || bestTotal - baseTotal < minGain) return null
         val changed = pick.indices.filter { pick[it] != 0 }
         val repaired = pick.mapIndexed { i, j ->
             if (j == 0) committedWords[i] else SentenceRepair.matchCase(options[i][j].surface, committedWords[i], i == 0)

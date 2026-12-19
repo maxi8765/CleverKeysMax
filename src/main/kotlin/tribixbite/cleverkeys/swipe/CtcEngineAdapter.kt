@@ -1269,12 +1269,18 @@ class CtcEngineAdapter(
                         return applyDisplay(candidates, greedy, lexicon, params)
                     }
 
+                    val primaryParams = CtcScoringParams.presetFor(
+                        primaryLexicon.language, beamWidth = beamWidth, topK = TOP_K
+                    )
+                    val evidence = tribixbite.cleverkeys.swipe.ctc.CtcSwipeEvidence(
+                        emissions, mapped.layout.alphabet, primaryParams.gamma, primaryParams.beta
+                    )
                     val primaryResult = decodeLexicon(primaryLexicon)
                     val secondaryResult = secondaryLexicon?.let(::decodeLexicon)
                     if (secondaryResult == null) {
                         // F3 (2026-11-26): without a disabled word re-inserted as an alias key.
                         val (words, scores) = CtcSlateAssembly.single(primaryResult)
-                        PredictionResult(words, scores)
+                        PredictionResult(words, scores, evidence = evidence)
                     } else {
                         // F1/F3 (2026-11-26): both slates filtered (a secondary one also against
                         // the primary's disabled words, the tap rule), then merged by rank with a
@@ -1289,6 +1295,7 @@ class CtcEngineAdapter(
                             merged.map { it.word },
                             merged.map { it.score },
                             merged.map { it.language },
+                            evidence,
                         )
                     }
                 },

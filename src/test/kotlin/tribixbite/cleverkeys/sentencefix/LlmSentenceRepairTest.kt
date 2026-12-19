@@ -56,6 +56,25 @@ class LlmSentenceRepairTest {
     }
 
     @Test
+    fun `a change that adds almost nothing does not ride along with a big fix`() {
+        val toks = listOf(
+            SentenceToken.Swiped("I", listOf("I"), listOf(900)),
+            SentenceToken.Swiped("wonder", listOf("wonder"), listOf(900)),
+            SentenceToken.Swiped("odd", listOf("odd", "if"), listOf(600, 500)),
+            SentenceToken.Swiped("this", listOf("this", "that"), listOf(600, 590)),
+        )
+        // "if" is worth 8, "that" 0.4: together they score best, but "that" alone earns too little.
+        val s = SentenceScorer { list ->
+            list.map { sentence ->
+                val w = sentence.split(" ")
+                (if ("if" in w) 8.0 else 0.0) + (if ("that" in w) 0.4 else 0.0)
+            }.toDoubleArray()
+        }
+        val r = LlmSentenceRepair.repair(toks, toks.size, s, flat, null, minGain = 2.0, swipeWeight = 0.0)!!
+        assertThat(r.repaired).containsExactly("I", "wonder", "if", "this").inOrder()
+    }
+
+    @Test
     fun `no model, no repair`() {
         assertThat(LlmSentenceRepair.repair(tokens, tokens.size, { null }, flat, null)).isNull()
     }
