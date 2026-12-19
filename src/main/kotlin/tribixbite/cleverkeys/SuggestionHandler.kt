@@ -187,6 +187,9 @@ class SuggestionHandler(
         const val LLM_STATUS_KEY = "status"
         const val NANO_STATUS_KEY = "nano_status"
 
+        /** Spellings kept per swiped word after widening: fewer sentences to score, faster fix. */
+        private const val WIDENED_PER_WORD = 6
+
         private const val LLM_UNKNOWN = 0
         private const val LLM_LOADING = 1
         private const val LLM_READY = 2
@@ -3858,7 +3861,7 @@ class SuggestionHandler(
             val ranked = fit.entries
                 .filter { it.value >= committedFit - 6.0 && (it.key in pool || it.key.equals(t.word, ignoreCase = true)) }
                 .sortedByDescending { it.value }
-                .take(SentenceRepair.MAX_CANDIDATES)
+                .take(WIDENED_PER_WORD)
                 .map { (w, f) ->
                     val surface = t.candidates.firstOrNull { it.equals(w, ignoreCase = true) }
                         ?: if (w.equals(t.word, ignoreCase = true)) t.word else w
@@ -4038,8 +4041,18 @@ class SuggestionHandler(
         tokens: List<tribixbite.cleverkeys.sentencefix.SentenceToken>,
         ic: InputConnection?,
     ) {
-        if (!config.sentence_fix_enabled) return
-        val now = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS) ?: return
+        if (!config.sentence_fix_enabled) {
+            setLlmStatus("ready, fix not applied (sentence fix is off): ${repair.label}")
+            return
+        }
+        // The text box as it is now: the connection captured when the check started can be
+        // stale after seconds of work, so ask the keyboard for the live one first.
+        val live = (context as? android.inputmethodservice.InputMethodService)?.currentInputConnection ?: ic
+        val now = editorTextBeforeCursor(live, SENTENCE_FIX_WINDOW_CHARS)
+        if (now == null) {
+            setLlmStatus("ready, fix not applied (could not read the text box, after ${tookMs} ms): ${repair.label}")
+            return
+        }
         // More may have been swiped since: fine while the text it read is still the start of
         // what is there now (word positions unchanged); the rewrite keeps the newer words.
         // Trailing spaces don't count: the auto-space after a swiped word is often removed or
@@ -4056,7 +4069,7 @@ class SuggestionHandler(
             setLlmStatus("ready, fix not applied (the words moved): ${repair.label}")
             return
         }
-        val outcome = applySentenceFixAuto(repair, words, ic, tokens)
+        val outcome = applySentenceFixAuto(repair, words, live, tokens)
         setLlmStatus(
             if (outcome == null) "ready, last fix applied and checked after ${tookMs} ms: ${repair.label}"
             else "ready, fix not applied ($outcome): ${repair.label}"
