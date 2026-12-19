@@ -53,6 +53,11 @@ object LlmSentenceRepair {
         minGain: Double = MIN_GAIN_NATS,
         /** How much the swipe-shape fit counts against the language model; the user's setting. */
         swipeWeight: Double = SWIPE_WEIGHT,
+        /**
+         * Builds the text to score from each word's chosen spelling, keeping the user's own
+         * punctuation and spacing between words; null joins the words with single spaces.
+         */
+        render: ((List<String>) -> String)? = null,
     ): SentenceRepairResult? {
         if (tokens.size < 2 || tokens.none { it is SentenceToken.Swiped }) return null
         val options = tokens.mapIndexed { i, t -> SentenceRepair.optionsFor(t, i < settledCount) }
@@ -110,7 +115,10 @@ object LlmSentenceRepair {
         fun scoreAll(picks: Collection<List<Int>>): Boolean {
             val fresh = picks.filter { it !in scored }
             if (fresh.isEmpty()) return true
-            val sentences = fresh.map { pick -> pick.mapIndexed { i, j -> options[i][j].surface }.joinToString(" ") }
+            val sentences = fresh.map { pick ->
+                val words = pick.mapIndexed { i, j -> options[i][j].surface }
+                render?.invoke(words) ?: words.joinToString(" ")
+            }
             val lm = scorer.logProbs(sentences) ?: return false
             fresh.forEachIndexed { k, pick -> scored[pick] = total(pick, lm[k]) }
             return true

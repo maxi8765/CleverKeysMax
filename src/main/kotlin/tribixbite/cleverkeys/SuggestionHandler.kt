@@ -3638,7 +3638,7 @@ class SuggestionHandler(
             if (llmState == LLM_READY) return null
         }
         val repair = bigramRepair ?: return null
-        applySentenceFixAuto(repair, sentence.words, ic)
+        if (repair.label !in rejectedSentenceFixes) applySentenceFixAuto(repair, sentence.words, ic)
         return null
     }
 
@@ -3665,14 +3665,29 @@ class SuggestionHandler(
             val shaped = tokens.count { (it as? tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped)?.shape != null }
             val widened = tokens.indices.count { wide[it] != tokens[it] }
             shapeNote = " [$swiped swipes, $shaped with shape, $widened widened]"
+            // Score the real text: the user's punctuation and spacing stay, only words change.
+            // A finished sentence is scored with its full stop, question mark or exclamation mark.
+            val end = if (rounds > LlmSentenceRepair.MAX_ROUNDS) text.trimEnd().length else words.last().end
+            val render: (List<String>) -> String = { spellings ->
+                buildString {
+                    var at = words.first().start
+                    for ((i, w) in words.withIndex()) {
+                        append(text, at, w.start)
+                        append(spellings.getOrElse(i) { w.text })
+                        at = w.end
+                    }
+                    if (end > at) append(text, at, end)
+                }
+            }
             LlmSentenceRepair.repair(
                 wide, tokens.size, scorer, lm, memory, seed, priors, rounds,
                 minGain = config.sentence_fix_confidence_tenths / 10.0,
                 swipeWeight = config.sentence_fix_swipe_weight_percent / 100.0,
+                render = if (words.size == tokens.size) render else null,
             )
         } catch (e: Throwable) {
-            setLlmStatus("ready, but a check failed (${e.javaClass.simpleName})")
-            null
+            setLlmStatus("ready, but a check failed (${e.javaClass.simpleName}: ${e.message?.take(60)})")
+            return
         }
         val took = android.os.SystemClock.uptimeMillis() - started
         if (r == null) {
@@ -3752,6 +3767,13 @@ class SuggestionHandler(
         return out to priors
     }
 
+    /** RightSwipe: fixes the user undid in this field (by label); never re-applied there. */
+    private val rejectedSentenceFixes = HashSet<String>()
+
+    /** The last whole word of [textBefore], lowercase, or null when there is none. */
+    private fun previousWordOf(textBefore: String): String? =
+        textBefore.trimEnd().split(Regex("[^\\p{L}']+")).lastOrNull { it.isNotEmpty() }?.lowercase()
+
     /** RightSwipe: the swipe front-end, for scoring candidate words against swipe shapes. */
     @Volatile
     private var sentenceFixCoordinator: InputCoordinator? = null
@@ -3777,14 +3799,17 @@ class SuggestionHandler(
         words: List<SentenceText.EditorWord>,
         ic: InputConnection?,
         tokens: List<tribixbite.cleverkeys.sentencefix.SentenceToken> = emptyList(),
-    ) {
-        if (ic == null || !config.sentence_fix_enabled || isPasswordMode) return
-        if (contextTracker.getCurrentWordLength() > 0) return
-        val text = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS) ?: return
-        val edit = SentenceText.planEdit(text, words, repair) ?: return
+    ): String? {
+        if (ic == null || !config.sentence_fix_enabled || isPasswordMode) return "not allowed in this field"
+        if (contextTracker.getCurrentWordLength() > 0) return "a word was being typed"
+        val text = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS) ?: return "could not read the text"
+        val edit = SentenceText.planEdit(text, words, repair) ?: return "the words moved"
         val removed = text.substring(text.length - edit.deleteBeforeCursor)
-        if (removed == edit.insert) return
-        if (!replaceTextBeforeCursor(ic, edit.deleteBeforeCursor, edit.insert)) return
+        if (removed == edit.insert) return "nothing to change"
+        if (!replaceTextBeforeCursor(ic, edit.deleteBeforeCursor, edit.insert)) return "the app refused the edit"
+        // Read it back: the command can be sent and still not applied.
+        val after = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS)
+        if (after == null || !after.endsWith(edit.insert)) return "the edit did not show up in the text"
         // The earlier swipes are now settled text; keep only the last one (its word is unchanged).
         recentSwipes?.let { swipes ->
             val last = swipes.lastOrNull()
@@ -3793,6 +3818,7 @@ class SuggestionHandler(
         }
         lastAutoSentenceFix = AutoSentenceFix(edit.insert, removed, repair, tokens, ic)
         vlog { "SENTENCE FIX: applied ${repair.changedIndices.size} word(s) automatically, gain ${repair.gainNats}" }
+        return null
     }
 
     /**
@@ -3808,16 +3834,9 @@ class SuggestionHandler(
         if (!now.endsWith(fix.inserted)) return false
         if (!replaceTextBeforeCursor(ic, fix.inserted.length, fix.removed)) return false
         recentSwipes?.clear()
-        if (fieldAllowsLearning && !isPasswordMode) {
-            val memory = sentenceFixMemory()
-            var changed = false
-            for (i in fix.repair.changedIndices) {
-                if (fix.tokens.isNotEmpty() && fix.tokens.getOrNull(i) !is tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped) continue
-                val prev = if (i == 0) "" else fix.repair.original[i - 1]
-                changed = memory.record(prev, fix.repair.repaired[i], fix.repair.original[i]) || changed
-            }
-            if (changed) saveSentenceFixMemory(memory)
-        }
+        // Undo says "not that fix", not what was meant ("Tara" undone from "tears" may still
+        // have been "date"): block this fix for these words, learn nothing about the target.
+        rejectedSentenceFixes.add(fix.repair.label)
         vlog { "SENTENCE FIX: undone by Backspace" }
         return true
     }
@@ -3891,9 +3910,19 @@ class SuggestionHandler(
             setLlmStatus("ready, a fix came too late (the text changed, after ${tookMs} ms): ${repair.label}")
             return
         }
-        if (SentenceText.planEdit(now, words, repair) == null) return
-        applySentenceFixAuto(repair, words, ic, tokens)
-        setLlmStatus("ready, last fix applied after ${tookMs} ms: ${repair.label}")
+        if (repair.label in rejectedSentenceFixes) {
+            setLlmStatus("ready, skipped a fix you undid earlier: ${repair.label}")
+            return
+        }
+        if (SentenceText.planEdit(now, words, repair) == null) {
+            setLlmStatus("ready, fix not applied (the words moved): ${repair.label}")
+            return
+        }
+        val outcome = applySentenceFixAuto(repair, words, ic, tokens)
+        setLlmStatus(
+            if (outcome == null) "ready, last fix applied and checked after ${tookMs} ms: ${repair.label}"
+            else "ready, fix not applied ($outcome): ${repair.label}"
+        )
     }
 
     /**
@@ -4055,7 +4084,13 @@ class SuggestionHandler(
         if (fieldAllowsLearning && !isPasswordMode) {
             val memory = sentenceFixMemory()
             var changed = false
-            for (swipe in rejected) changed = memory.recordAnyContext(swipe.word, chosen) || changed
+            // Tied to the word before it, read from the editor when the word was deleted; with
+            // no reliable previous word nothing is learned (a rule for every context would
+            // turn "to Tara" into "to date" in a message about a person).
+            val prev = correction.anchor?.let { previousWordOf(it) }
+            if (prev != null) {
+                for (swipe in rejected) changed = memory.record(prev, swipe.word, chosen) || changed
+            }
             if (changed) saveSentenceFixMemory(memory)
         }
         return null

@@ -100,8 +100,8 @@ class SentenceFixMemory(initial: Map<String, Int> = emptyMap()) {
     private fun key(prev: String, wrong: String, right: String) = "${prev.lowercase()}|$wrong|$right"
 
     companion object {
-        const val BONUS_NATS_PER_USE = 2.0
-        const val MAX_BONUS_NATS = 6.0
+        const val BONUS_NATS_PER_USE = 1.0
+        const val MAX_BONUS_NATS = 3.0
         const val MAX_ENTRIES = 2000
         /** Previous-word slot for corrections learned without one ([recordAnyContext]). */
         const val ANY_PREV = "*"
