@@ -187,6 +187,9 @@ class SuggestionHandler(
         const val LLM_STATUS_KEY = "status"
         const val NANO_STATUS_KEY = "nano_status"
 
+        /** RightSwipe: punctuation that ends a typed word as a space does. */
+        private val RS_WORD_ENDERS = setOf(".", ",", "!", "?", ";", ":")
+
         /** Spellings kept per swiped word after widening: fewer sentences to score, faster fix. */
         private const val WIDENED_PER_WORD = 6
 
@@ -4456,6 +4459,21 @@ class SuggestionHandler(
      *
      * Undo (tap the confirmation again) puts the word back to NORMAL; the word itself stays.
      */
+    /** RightSwipe: true when one deletion, insertion, swap or change of a letter makes [word] a known word. */
+    private fun oneEditFromKnownWord(word: String, predictor: Predictor?): Boolean {
+        if (predictor == null) return true
+        val w = word.lowercase()
+        val letters = "abcdefghijklmnopqrstuvwxyz"
+        fun known(v: String) = v.length >= 2 && v != w && predictor.isInCombinedDictionary(v)
+        for (i in w.indices) {
+            if (known(w.removeRange(i, i + 1))) return true
+            if (i + 1 < w.length && known(w.substring(0, i) + w[i + 1] + w[i] + w.substring(i + 2))) return true
+            for (c in letters) if (c != w[i] && known(w.substring(0, i) + c + w.substring(i + 1))) return true
+        }
+        for (i in 0..w.length) for (c in letters) if (known(w.substring(0, i) + c + w.substring(i))) return true
+        return false
+    }
+
     /** RightSwipe: add [word] to My words at HIGH swipe priority, with no prompt. */
     private fun autoLearnTypedWord(word: String, editorInfo: EditorInfo?) {
         val dictionary = predictionCoordinator.getDictionaryManager() ?: return
@@ -5796,7 +5814,7 @@ class SuggestionHandler(
                     // Never in a terminal / blind field: the tracked word there is unverifiable
                     // (see the exact-add guard in updatePredictionsForCurrentWord).
                     // Nor in a URI or e-mail address field (D3): [fieldOffersDictionaryAdds].
-                    if (text == " " && !stemUnmerged && swipeOffer == null && !isTerminalEditor(editorInfo) &&
+                    if ((text == " " || text in RS_WORD_ENDERS) && !stemUnmerged && swipeOffer == null && !isTerminalEditor(editorInfo) &&
                         fieldOffersDictionaryAdds(editorInfo) && !completesPastedWord
                     ) {
                         val wordPredictor = predictionCoordinator.getWordPredictor()
@@ -5821,7 +5839,14 @@ class SuggestionHandler(
                             isDisabledWord = { w -> wordPredictor?.isWordDisabled(w) ?: false }
                         )
 
-                        if (shouldPrompt) {
+                        // RightSwipe: there is no bar to show the prompt in, so a typed word the
+                        // dictionary lacks goes straight into My words, unless it is one letter
+                        // away from a known word (then it is most likely a typo).
+                        if (shouldPrompt && fieldAllowsLearning && !isPasswordMode &&
+                            !oneEditFromKnownWord(completedWord, wordPredictor)
+                        ) {
+                            autoLearnTypedWord(completedWord, editorInfo)
+                        } else if (shouldPrompt && text == " ") {
                             // v1.2.6 FIX: Cancel pending prediction task and set flag to prevent overwriting
                             predictionTasks.cancelCurrent()
                             specialPromptActive = true
