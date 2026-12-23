@@ -1627,6 +1627,7 @@ class SuggestionHandler(
                         context, swipeData, committedWord, barWords,
                         editorTextBeforeCursor(ic, 300),
                     )
+                    rememberSwipeForCorrection(committedWord, editorTextBeforeCursor(ic, 300), barWords)
                 }
                 inputCoordinator.resetSwipeData()
 
@@ -4459,6 +4460,30 @@ class SuggestionHandler(
      *
      * Undo (tap the confirmation again) puts the word back to NORMAL; the word itself stays.
      */
+    /** RightSwipe: the last swiped word and the text before it, to spot a word typed in its place. */
+    private class RsLastSwipe(val word: String, val anchor: String, val atMs: Long, val slate: List<String>)
+    private var rsLastSwipe: RsLastSwipe? = null
+
+    private fun rememberSwipeForCorrection(word: String, textAfterCommit: String?, slate: List<String>) {
+        val t = textAfterCommit?.trimEnd() ?: return
+        if (!t.endsWith(word)) { rsLastSwipe = null; return }
+        rsLastSwipe = RsLastSwipe(word, t.dropLast(word.length), android.os.SystemClock.uptimeMillis(), slate)
+    }
+
+    private fun rightSwipeTypedOverSwipe(word: String, ic: InputConnection?, editorInfo: EditorInfo?): Boolean {
+        val last = rsLastSwipe ?: return false
+        if (android.os.SystemClock.uptimeMillis() - last.atMs > 120_000L) { rsLastSwipe = null; return false }
+        if (word.equals(last.word, ignoreCase = true)) return false
+        val before = editorTextBeforeCursor(ic, 300)?.trimEnd { it.isWhitespace() || it in ".,!?;:" } ?: return false
+        if (!before.endsWith(word)) return false
+        if (before.dropLast(word.length).trimEnd() != last.anchor.trimEnd()) return false
+        rsLastSwipe = null
+        val rejected = SwipeCorrectionTracker.SwipeRecord(last.word, last.slate.ifEmpty { listOf(last.word) }, null)
+        recordSwipeCorrection(SwipeCorrectionTracker.Correction(word, listOf(rejected), last.anchor), editorInfo)
+        vlog { "SWIPE CORRECTION (typed over): '${last.word}' -> '$word'" }
+        return true
+    }
+
     /** RightSwipe: true when one deletion, insertion, swap or change of a letter makes [word] a known word. */
     private fun oneEditFromKnownWord(word: String, predictor: Predictor?): Boolean {
         if (predictor == null) return true
@@ -5796,7 +5821,13 @@ class SuggestionHandler(
 
                     // Swipe corrections: a word typed this session may answer a swipe undo; one
                     // cursor-sync merely re-read cannot (it was not typed in reply to anything).
-                    swipeOffer = if (typedThisSession && learnWord.isNotEmpty()) {
+                    // RightSwipe: a word typed where a swiped word was (deleted any way: letter by
+                    // letter, held Backspace) is a correction, learned at once.
+                    val rsCorrected = typedThisSession && learnWord.isNotEmpty() &&
+                        rightSwipeTypedOverSwipe(learnWord, ic, editorInfo)
+                    swipeOffer = if (rsCorrected) {
+                        null
+                    } else if (typedThisSession && learnWord.isNotEmpty()) {
                         noteTypedWordCommitted(learnWord, ic, editorInfo)
                     } else {
                         noteSwipeCorrectionBoundary(editorInfo)
@@ -5814,7 +5845,7 @@ class SuggestionHandler(
                     // Never in a terminal / blind field: the tracked word there is unverifiable
                     // (see the exact-add guard in updatePredictionsForCurrentWord).
                     // Nor in a URI or e-mail address field (D3): [fieldOffersDictionaryAdds].
-                    if ((text == " " || text in RS_WORD_ENDERS) && !stemUnmerged && swipeOffer == null && !isTerminalEditor(editorInfo) &&
+                    if (text == " " && !stemUnmerged && swipeOffer == null && !isTerminalEditor(editorInfo) &&
                         fieldOffersDictionaryAdds(editorInfo) && !completesPastedWord
                     ) {
                         val wordPredictor = predictionCoordinator.getWordPredictor()
@@ -5839,14 +5870,7 @@ class SuggestionHandler(
                             isDisabledWord = { w -> wordPredictor?.isWordDisabled(w) ?: false }
                         )
 
-                        // RightSwipe: there is no bar to show the prompt in, so a typed word the
-                        // dictionary lacks goes straight into My words, unless it is one letter
-                        // away from a known word (then it is most likely a typo).
-                        if (shouldPrompt && fieldAllowsLearning && !isPasswordMode &&
-                            !oneEditFromKnownWord(completedWord, wordPredictor)
-                        ) {
-                            autoLearnTypedWord(completedWord, editorInfo)
-                        } else if (shouldPrompt && text == " ") {
+                        if (shouldPrompt) {
                             // v1.2.6 FIX: Cancel pending prediction task and set flag to prevent overwriting
                             predictionTasks.cancelCurrent()
                             specialPromptActive = true
