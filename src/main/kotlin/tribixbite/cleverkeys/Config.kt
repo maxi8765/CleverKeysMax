@@ -1412,6 +1412,8 @@ class Config private constructor(
     @JvmField var sentence_fix_enabled = Defaults.SENTENCE_FIX_ENABLED
     @JvmField var sentence_fix_confidence_tenths = Defaults.SENTENCE_FIX_CONFIDENCE_TENTHS
     @JvmField var sentence_fix_swipe_weight_percent = Defaults.SENTENCE_FIX_SWIPE_WEIGHT_PERCENT
+    /** RightSwipe: learn corrections even in apps that ask keyboards not to (never in password fields). */
+    @JvmField var rs_learn_everywhere = true
     @JvmField var clipboard_max_item_size_kb = Defaults.CLIPBOARD_MAX_ITEM_SIZE_KB_FALLBACK
     @JvmField var clipboard_limit_type: String? = Defaults.CLIPBOARD_LIMIT_TYPE
     @JvmField var clipboard_size_limit_mb = Defaults.CLIPBOARD_SIZE_LIMIT_MB_FALLBACK
@@ -1911,6 +1913,10 @@ class Config private constructor(
         // Issue #72: Auto-capitalize "I" words
         autocapitalize_i_words = safeGetBoolean(_prefs, "autocapitalize_i_words", Defaults.AUTOCAPITALIZE_I_WORDS)
         autocapitalize_i_words = true // RightSwipe: "i" is always "I"
+        // RightSwipe: learning from your corrections is always on (there is no switch for it, and
+        // the CleverKeys default of off meant no correction was ever learned).
+        on_device_learning_enabled = true
+        rs_learn_everywhere = safeGetBoolean(_prefs, "rs_learn_everywhere", true)
 
         autocorrect_max_length_diff = safeGetIntIn(_prefs, "autocorrect_max_length_diff", Defaults.AUTOCORRECT_MAX_LENGTH_DIFF,
             SettingsRanges.AUTOCORRECT_MAX_LENGTH_DIFF)

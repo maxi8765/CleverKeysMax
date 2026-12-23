@@ -2292,11 +2292,14 @@ class Pointers(
         // value changes and the release types it. A press that moved first (a swipe to an
         // arrow, then a hold) keeps the old hold.
         val holdValue = ptr.key.hold
-        // RightSwipe: Backspace held deletes a whole word, then keeps deleting a word at the
-        // repeat rate for as long as it is held.
+        // RightSwipe: Backspace tapped deletes a letter; held deletes one word; still held well
+        // after that (BACKSPACE_CLEAR_AFTER_MS more) it clears the whole text box, once.
         if (ptr.holdRepeating && holdValue != null) {
-            _handler.onPointerHold(holdValue, ptr.modifiers)
-            _longpress_handler.sendEmptyMessageDelayed(ptr.timeoutWhat, snap.longPressInterval.toLong() * 3)
+            if (!ptr.holdCleared) {
+                ptr.holdCleared = true
+                _handler.onPointerFlagsChanged(HapticEvent.LONG_PRESS)
+                _handler.onPointerHold(KeyValue.getKeyByName("clear"), ptr.modifiers)
+            }
             return
         }
         if (holdValue != null && isBackspaceKey(ptr.key.keys[0]) && !ptr.hasFlagsAny(FLAG_P_LATCHED) &&
@@ -2306,7 +2309,7 @@ class Pointers(
             ptr.flags = ptr.flags and FLAG_P_DEFERRED_DOWN.inv()
             _handler.onPointerFlagsChanged(HapticEvent.LONG_PRESS)
             _handler.onPointerHold(holdValue, ptr.modifiers)
-            _longpress_handler.sendEmptyMessageDelayed(ptr.timeoutWhat, snap.longPressInterval.toLong() * 3)
+            _longpress_handler.sendEmptyMessageDelayed(ptr.timeoutWhat, BACKSPACE_CLEAR_AFTER_MS)
             return
         }
         if (holdValue != null && !ptr.hasFlagsAny(FLAG_P_LATCHED) && ptr.value != null &&
@@ -2872,6 +2875,8 @@ class Pointers(
         var timeoutWhat: Int = -1
         /** RightSwipe: Backspace held past the long press, deleting a word per repeat. */
         var holdRepeating: Boolean = false
+        /** RightSwipe: this held Backspace already cleared the text box. */
+        var holdCleared: Boolean = false
 
         /** Identify TrackPoint repeat messages. */
         var trackpointWhat: Int = -1
@@ -3244,6 +3249,8 @@ class Pointers(
     }
 
     companion object {
+        /** RightSwipe: how long Backspace must stay held after deleting a word before it clears all. */
+        const val BACKSPACE_CLEAR_AFTER_MS = 2000L
         const val FLAG_P_LATCHABLE = 1
         const val FLAG_P_LATCHED = 1 shl 1
         const val FLAG_P_FAKE = 1 shl 2

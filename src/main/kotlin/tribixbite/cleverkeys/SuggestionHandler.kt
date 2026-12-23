@@ -782,7 +782,8 @@ class SuggestionHandler(
      */
     private val fieldAllowsLearning: Boolean
         get() = LearningGate.fieldAllowsLearning(
-            fieldAllowsPersonalizedLearning, fieldEditorKind ?: TerminalUtils.EditorKind.TEXT,
+            fieldAllowsPersonalizedLearning || config.rs_learn_everywhere,
+            fieldEditorKind ?: TerminalUtils.EditorKind.TEXT,
             inputTypeAllowsLearning = !fieldInputTypeForbidsLearning,
         )
 
@@ -3679,6 +3680,7 @@ class SuggestionHandler(
             llmExecutor().execute {
                 if (generation != sentenceFixGeneration) return@execute
                 runLlmFix(tokens, words, text, ic, lm, memory, bigramRepair, LlmSentenceRepair.MAX_ROUNDS)
+                checkedGeneration = generation
             }
             if (llmState == LLM_READY) return null
         }
@@ -3790,7 +3792,10 @@ class SuggestionHandler(
         llmExecutor().execute {
             // The words before the last two were checked while you typed; this last check must be
             // quick enough to land before the message is sent.
-            runLlmFix(tokens, words, text, ic, lm, memory, null, 2, editableSwipes = 2)
+            // Swipes no finished check has seen yet (skipped while you typed fast) are covered
+            // too, up to the usual five.
+            val unchecked = (sentenceFixGeneration - checkedGeneration).coerceAtLeast(0)
+            runLlmFix(tokens, words, text, ic, lm, memory, null, 2, editableSwipes = (unchecked + 1).coerceIn(2, SENTENCE_FIX_EDITABLE_SWIPES))
             runExternalProofread(text, words, tokens, ic)
         }
     }
@@ -4037,6 +4042,9 @@ class SuggestionHandler(
     private var llmScorer: OrtSentenceScorer? = null
     private var llmExecutorService: java.util.concurrent.ExecutorService? = null
     private var sentenceFixGeneration = 0
+
+    /** RightSwipe: the newest swipe a finished mid-sentence check covered. */
+    @Volatile private var checkedGeneration = 0
     private var mainHandlerOrNull: android.os.Handler? = null
     private fun llmExecutor(): java.util.concurrent.ExecutorService =
         llmExecutorService ?: java.util.concurrent.Executors.newSingleThreadExecutor { r ->
@@ -4254,6 +4262,18 @@ class SuggestionHandler(
     private fun recordSwipeCorrection(correction: SwipeCorrectionTracker.Correction?, editorInfo: EditorInfo?): String? {
         if (correction == null || !swipeCorrectionsAllowed(editorInfo)) return null
         val predictor = predictionCoordinator.getWordPredictor() ?: return null
+        // RightSwipe: a swiped word replaced by hand with a word the dictionary lacks (a place
+        // name such as "Indooroopilly") is added to My words straight away, preferred when
+        // swiping, so the same swipe gives it next time. There is no bar to offer it in.
+        val typed = correction.chosen
+        if (fieldAllowsLearning && !isPasswordMode && typed.length >= 3 &&
+            typed.all { it.isLetter() || it == '\'' || it == '’' || it == '-' } &&
+            !predictor.isWordDisabled(typed) &&
+            !predictor.isInCombinedDictionary(typed) && !contractionManager.isKnownContraction(typed)
+        ) {
+            autoLearnTypedWord(typed, editorInfo)
+            return null
+        }
         // A contraction display form (`she'd`) is a real word although every dictionary stores
         // it only apostrophe-free (`shed`) — the joiner case of SwipeCorrectionPolicy rule 3.
         // D5 (2026-11-29): the chosen word must be a word of the combined dictionary (or a shipped
@@ -4436,6 +4456,21 @@ class SuggestionHandler(
      *
      * Undo (tap the confirmation again) puts the word back to NORMAL; the word itself stays.
      */
+    /** RightSwipe: add [word] to My words at HIGH swipe priority, with no prompt. */
+    private fun autoLearnTypedWord(word: String, editorInfo: EditorInfo?) {
+        val dictionary = predictionCoordinator.getDictionaryManager() ?: return
+        val stored = userWordStorageForm(word, null, editorInfo)
+        try {
+            dictionary.addUserWordOutcome(stored)
+            dictionary.setSwipePriority(stored, SwipePriority.HIGH)
+            predictionCoordinator.refreshCustomWords()
+            correctionStore()?.forgetWord(activeLanguageCode(), word)
+            vlog { "SWIPE CORRECTION: learned new word '$stored'" }
+        } catch (e: Exception) {
+            Log.w(TAG, "Learning a typed word failed", e)
+        }
+    }
+
     private fun raiseSwipePriority(word: String) {
         val dictionary = predictionCoordinator.getDictionaryManager() ?: return
         val language = activeLanguageCode()

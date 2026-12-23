@@ -31,6 +31,9 @@ fun interface SentenceScorer {
 object LlmSentenceRepair {
 
     const val MAX_SINGLES = 6
+
+    /** The least the language model alone must gain from each changed word. */
+    const val LM_MIN_GAIN_NATS = 1.5
     const val SWIPE_WEIGHT = 0.5
     const val MIN_GAIN_NATS = 2.0
     const val MAX_ROUNDS = 3
@@ -101,6 +104,7 @@ object LlmSentenceRepair {
         // further single change and neighbouring pair (so three separate fixes, such as
         // "I'm planning ... date", are reached in a few rounds without scoring every combination).
         val scored = LinkedHashMap<List<Int>, Double>()
+        val lmOnly = HashMap<List<Int>, Double>()
         fun total(pick: List<Int>, lmScore: Double): Double {
             var t = lmScore
             var prev: String? = null
@@ -120,7 +124,7 @@ object LlmSentenceRepair {
                 render?.invoke(words) ?: words.joinToString(" ")
             }
             val lm = scorer.logProbs(sentences) ?: return false
-            fresh.forEachIndexed { k, pick -> scored[pick] = total(pick, lm[k]) }
+            fresh.forEachIndexed { k, pick -> scored[pick] = total(pick, lm[k]); lmOnly[pick] = lm[k] }
             return true
         }
         if (!scoreAll(candidates)) return null
@@ -153,7 +157,13 @@ object LlmSentenceRepair {
                 if (pick[k] == 0) continue
                 val keep = pick.toMutableList().also { it[k] = 0 }
                 if (keep !in scored && !scoreAll(listOf(keep))) return null
-                val gain = total - scored[keep]!!
+                // The language model itself must prefer the change by LM_MIN_GAIN_NATS: the swipe
+                // shape alone ("milk" read as "mill", "mast" as "mat") never rewrites a word.
+                // A change the user taught (memory bonus) is exempt.
+                val lmGain = lmOnly[pick]!! - lmOnly[keep]!!
+                val prevKey = if (k > 0) options[k - 1][pick[k - 1]].key else null
+                val taught = (memory?.bonus(prevKey, options[k][pick[k]].key) ?: 0.0) > 0.0
+                val gain = if (lmGain < LM_MIN_GAIN_NATS && !taught) Double.NEGATIVE_INFINITY else total - scored[keep]!!
                 if (gain < weakestGain) { weakestGain = gain; weakest = k }
             }
             if (weakest < 0 || weakestGain >= minGain) break

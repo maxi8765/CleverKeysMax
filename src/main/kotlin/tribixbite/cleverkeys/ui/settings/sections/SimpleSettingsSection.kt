@@ -242,6 +242,17 @@ internal fun SettingsActivity.SimpleSettingsSection() {
             )
         }
 
+        var learnEverywhere by remember { mutableStateOf(prefs.getBoolean("rs_learn_everywhere", true)) }
+        SettingsSwitch(
+            title = "Learn in every app",
+            description = "Learn your corrections even in apps that ask keyboards not to learn (such as the Claude app and private browser tabs). Never in password boxes.",
+            checked = learnEverywhere,
+            onCheckedChange = {
+                learnEverywhere = it
+                saveSetting("rs_learn_everywhere", it)
+            }
+        )
+
         // RightSwipe test recording: swipes saved to a file to replay off the phone.
         var recording by remember {
             mutableStateOf(prefs.getBoolean(tribixbite.cleverkeys.ml.RightSwipeRecorder.PREF, false))
