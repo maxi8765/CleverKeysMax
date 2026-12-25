@@ -117,12 +117,20 @@ class Pointers(
     }
 
     /**
-     * Cancel this instance's [scope]. Idempotent. Called by [Keyboard2View] when the
-     * view is detached / replaced (e.g. theme change) so the startup-load coroutine
-     * scope is not leaked. Safe to call even if the load already completed — the
-     * launch is a short one-shot and cancelling a finished job is a no-op.
+     * The view left its window (detached, or replaced by a theme change). Idempotent. Called by
+     * [Keyboard2View].
+     *
+     * Presses still down are dropped with their timers: no finger can finish them, and a hold's
+     * pending long press or key repeat typed on into whatever field came next (audit 2026-12-24,
+     * M-2). Latched and locked modifiers are kept ([dropStalePointers]), because minimizing the
+     * keyboard and every `setInputView` detach a view that comes back.
+     *
+     * Also cancels this instance's [scope] so the startup-load coroutine scope is not leaked. Safe
+     * even if the load already completed: cancelling a finished job is a no-op.
      */
     fun close() {
+        dropStalePointers()
+        _longpress_handler.removeCallbacksAndMessages(null)
         scope.cancel()
     }
 
@@ -187,7 +195,7 @@ class Pointers(
     }
 
     /**
-     * Called for a FIRST finger down (ACTION_DOWN): no finger can be on the keyboard, so a
+     * Called for a FIRST finger down (ACTION_DOWN), and by [close]: no finger can be on the keyboard, so a
      * pointer still bound to a finger (pointerId ≥ 0) is a press whose release never arrived.
      * Left in place it keeps its key drawn pressed (a look's key-press preview stays on screen)
      * and turns every later touch into a "second finger" (no word swipe, immediate key-down).
@@ -529,7 +537,7 @@ class Pointers(
         // only where the swipe actually ends, never for another finger's release.
         fun endWordSwipe(route: String) {
             trace?.resolve(GestureOutcome.WORD_SWIPE, route)
-            _swipeRecognizer.recordLift(releaseX, releaseY)
+            _swipeRecognizer.recordLift(releaseX, releaseY, _handler.touchPathTimeMs().takeIf { it >= 0L })
             _handler.onSwipeEnd(_swipeRecognizer)
         }
 
@@ -682,19 +690,19 @@ class Pointers(
         if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d("Pointers", "Gesture check: isCharKey=$isCharKey, canSwipeType=$canSwipeType, canShortGesture=$canShortGesture, " +
             "gesture=${ptr.gesture}, hasExcludedFlags=${ptr.hasFlagsAny(FLAG_P_SLIDING or FLAG_P_SWIPE_TYPING or FLAG_P_LATCHED)}, hasKey=${ptr.key != null}")
 
-        if (canClassify && ptr.gesture == null &&
+        // A press whose key repeat ran was a hold, wherever the finger is by now: its release is
+        // that key's release. Read as a gesture, a thumb that rolled off a held Backspace deleted a
+        // whole word more, and a letter that had repeated typed a word (audit 2026-12-24, M-1).
+        val mayClassify = canClassify && ptr.gesture == null && !ptr.repeating &&
             !ptr.hasFlagsAny(FLAG_P_SLIDING or FLAG_P_SWIPE_TYPING or FLAG_P_LATCHED) &&
             ptr.key != null
-        ) {
+        if (mayClassify) {
             if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d("Pointers", "ENTERING gesture classification block")
         } else {
             if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d("Pointers", "SKIPPING gesture block: canSwipe=$canSwipeType canShort=$canShortGesture " +
                 "gesture=${ptr.gesture} excluded=${ptr.hasFlagsAny(FLAG_P_SLIDING or FLAG_P_SWIPE_TYPING or FLAG_P_LATCHED)} hasKey=${ptr.key != null}")
         }
-        if (canClassify && ptr.gesture == null &&
-            !ptr.hasFlagsAny(FLAG_P_SLIDING or FLAG_P_SWIPE_TYPING or FLAG_P_LATCHED) &&
-            ptr.key != null
-        ) {
+        if (mayClassify) {
             // Collect gesture data for classification (a pointer without the path has none)
             val swipePath = if (ownsPath) _swipeRecognizer.getSwipePath() else null
             var totalDistance = 0.0f
@@ -1225,7 +1233,10 @@ class Pointers(
             // The recognizer's thresholds for this gesture come from THIS pointer's snapshot
             // (robustness audit 2026-12-10, F8), like every other threshold of the gesture.
             _swipeRecognizer.setNextGestureThresholds(RecognizerThresholds.from(snap, unitKeyWidthPx(key)))
-            _swipeRecognizer.startSwipe(x, y, key, shiftActive, shiftLocked)
+            _swipeRecognizer.startSwipe(
+                x, y, key, shiftActive, shiftLocked,
+                startTimeMs = _handler.touchPathTimeMs().takeIf { it >= 0L },
+            )
             _handler.onSwipeStart(x, y, key, snap, _swipeRecognizer)
         }
 
@@ -1651,7 +1662,8 @@ class Pointers(
                     // boundary as every character subkey. Firing it here hijacked words: the
                     // voice key in `a`'s corner turned every "acid"-shaped swipe into a voice
                     // press and, held, into the voice chooser dialog (maintainer 2026-10-30).
-                    KeyValue.Kind.Event -> if (!mayBecomeWordSwipe(ptr, snap)) {
+                    // A press that is repeating its key is a hold, not a gesture ([Pointer.repeating]).
+                    KeyValue.Kind.Event -> if (!ptr.repeating && !mayBecomeWordSwipe(ptr, snap)) {
                         // Event key detected (e.g., switch_forward, switch_backward)
                         // Trigger immediately and prevent swipe typing from intercepting
                         if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d("Pointers", "Event key detected at direction $direction: ${subkeyValue.getEvent()}")
@@ -1669,6 +1681,10 @@ class Pointers(
                 }
             }
         }
+
+        // A repeating key's finger draws no path and latches no word (its slider, above, still
+        // starts: that is how a held Space becomes the cursor slider with repeat for all keys).
+        if (ptr.repeating) return
 
         // Path collection for the recognizer's owner (and the word latch), shared with the
         // MotionEvent history samples ([onTouchMoveHistorical]).
@@ -1777,7 +1793,7 @@ class Pointers(
             _handler.onSwipeMove(x, y, _swipeRecognizer)
             return
         }
-        if (ptr.gesture != null) return
+        if (ptr.gesture != null || ptr.repeating) return
         noteDistanceFromStart(ptr, x, y, snap)
         collectSwipePath(ptr, x, y, snap)
     }
@@ -2386,7 +2402,17 @@ class Pointers(
         // own rule (moved past the short-swipe minimum = selection mode, above; otherwise repeat),
         // as does TrackPoint (above), whose activation is about movement by design.
         // (The current position is folded in for a pointer whose moves were not seen.)
-        if (!isBackspace && maxOf(ptr.farthestFromDown, movementDist) > snap.hold_stillness_px) return
+        // The test decides whether a press IS a hold; it does not end a repeat already running
+        // (change audit 2026-12-18, finding 1: re-tested on every fire, a 1.3 mm finger roll
+        // ended the repeat for good). A running repeat stops on a deliberate slide instead: the
+        // finger now a short-swipe distance from where it landed.
+        if (!isBackspace) {
+            if (ptr.repeating) {
+                if (movementDist >= shortGestureMinDistancePx(ptr.key, snap)) return
+            } else if (maxOf(ptr.farthestFromDown, movementDist) > snap.hold_stillness_px) {
+                return
+            }
+        }
 
         // GH #147/#87: with short swipes only, a finger that has travelled a short-swipe
         // distance is a short swipe in progress, resolved at release — holding it must not
@@ -2444,6 +2470,11 @@ class Pointers(
             if (ptr.hasFlagsAny(FLAG_P_DEFERRED_DOWN)) {
                 ptr.flags = ptr.flags and FLAG_P_DEFERRED_DOWN.inv()  // Clear deferred flag
                 _handler.onPointerDown(kv, false)  // Output initial character
+            }
+            if (!ptr.repeating) {
+                ptr.repeating = true
+                // From here this press is a hold: what it drew so far is no swipe (M-1).
+                resetSwipePathFor(ptr)
             }
             _handler.onPointerHold(kv, ptr.modifiers)
             _longpress_handler.sendEmptyMessageDelayed(
@@ -2859,6 +2890,14 @@ class Pointers(
          */
         var farthestFromDown: Float = 0f
 
+        /**
+         * This press's key repeat has started ([handleLongPress]): later fires of the timer skip
+         * the stillness test and stop only on a deliberate slide (change audit 2026-12-18). It stays
+         * set to the release, so no swipe, word or Event subkey can come out of this press
+         * (audit 2026-12-24, M-1); only a slider may still take it over.
+         */
+        var repeating: Boolean = false
+
         /** Gesture state, see [Gesture]. [null] means the pointer has not moved out of the center region. */
         var gesture: Gesture? = null
 
@@ -3216,6 +3255,13 @@ class Pointers(
 
         /** The event time of the MotionEvent being handled (uptime ms), or -1 when unknown. */
         fun touchEventTimeMs(): Long = -1L
+
+        /**
+         * The sample being handled on the swipe path's wall clock (its own event time mapped onto
+         * that clock), or -1 when unknown (the recognizer then reads its clock). The swipe's start,
+         * every move sample and its lift share this clock (change audit 2026-12-18, finding 6).
+         */
+        fun touchPathTimeMs(): Long = -1L
 
         // ---- Subkey popover (docs/specs/subkey-popover.md). Defaults keep test fakes and any
         // host without a popover surface working: no metrics = the popover never opens. ----

@@ -30,7 +30,8 @@ editor that used to be listed here already ship in 2.0.)
 > proposed 2.1.0 by maintainer decision on 2026-10-29) and its pause-based endpointing
 > (2026-10-31). The work on `develop` after RC1, up to `bdddb65c9` (2026-12-14), is folded in as
 > well: 2.0.0 ships from that code (maintainer decision 2026-12-14), through a second release
-> candidate.
+> candidate. So are the fixes made on `main` after it: up to v2.0.0-rc.3 (`0c542bcc7`, 2026-12-20)
+> and since.
 
 > Note: this file has gaps — v1.2.1, v1.2.2, v1.2.5 and v1.2.6 were tagged and shipped
 > but never given entries here. They are not backfilled by this release.
@@ -716,6 +717,67 @@ editor that used to be listed here already ship in 2.0.)
 
 ### Fixed
 
+- Clipboard history records again on phones that report another keyboard as the selected one
+  (seen on a POCO with HyperOS 3): History stayed empty, CleverKeys kept asking to be set as the
+  default, and the Quick Settings tile and the setup card showed it as not selected (#211).
+- Private clipboard entries stay private while you edit them: Share in the text toolbar asks first,
+  the toolbar no longer offers other apps' actions (Call, Open, Translate, text-processing apps)
+  for the selected text, and the selection cannot be dragged out of the field (#156).
+- The keyboard no longer blinks to a narrower size on every typed letter in landscape apps that
+  restart input all the time (seen in Minecraft on a phone with a camera cutout).
+- After "No word found for that swipe", typing brings predictions back at once; they were missing
+  for about two seconds.
+- Holding a key to repeat it survives a small roll of the finger; the repeat stopped for good.
+  Sliding the finger away on purpose still ends it, except on Backspace, which repeats until you
+  lift the finger.
+- A touch in the thin strip between the suggestion bar and the top row counts for the top row; it
+  was ignored, together with the swipe it started.
+- TalkBack says what a long press on the version card in Settings does (copy version info).
+- Swipe Debug sessions: a word that is decoded late no longer counts for the next prompt, a very
+  long press no longer makes the recording grow without limit, and a session without prompts ends
+  at once.
+- The keyboard no longer crashes in private fields when "Learned Next-Word in
+  Private Fields" is on.
+- Russian and Ukrainian: a slip onto `и` is corrected to the word you meant; it was taken for a `й`
+  without its mark (`неи` became `ней`, now `нет`).
+- Greek words from the language pack are spelled with a final `ς` in suggestions, swipes and the
+  Dictionary Manager; the pack stores them with `σ`.
+- Dictation stops the microphone the moment you stop or cancel, and only writes into the field it
+  started in. Typing or pasting while you dictate keeps the words already spoken.
+- The "microphone blocked" explanation stays on screen when you turn the phone.
+- The first emoji search after the keyboard starts finds emoji again; it said "No emoji found" until
+  the pane was opened a second time.
+- Recently Used GIFs fills again, and "No GIFs found" goes away when you pick a category.
+- Emoji and GIF tabs, GIF tiles and page arrows have names and work with TalkBack, Switch Access and
+  a hardware keyboard.
+- Pinning a private clipboard entry, or adding it to To-do, keeps it private after an edit that left
+  a space at its start or end. A private copy that could not be stored says so.
+- With "Respect Sensitive Flag" on, a clip marked sensitive is refused without reading its content.
+- Link cleaning also removes the tracking from the target of a wrapped link (YouTube, Facebook,
+  Reddit and others), and an unusable custom rule is skipped; it crashed the cleaning.
+- A pack file that another app opens with CleverKeys or shares to it is imported only after you
+  confirm it.
+- Keys that start another app: text in a layout can no longer be taken for one, they cannot target
+  CleverKeys itself, and the layout editor asks before saving new ones. On Android 11 and later they
+  find apps that CleverKeys cannot see (they said "not installed").
+- A damaged layout or extra-keys list in a backup is refused, and one already saved no longer keeps
+  the keyboard from starting.
+- A backup password that this phone can no longer read can be replaced or removed.
+- After a restart, no CleverKeys screen opens before the first unlock, when its settings cannot be
+  read yet.
+- Autofill suggestions show with predictions turned off (#148), and never carry over from a password
+  field to the next field.
+- Emoji, GIF and clipboard panes keep their height limit in landscape after the keyboard was
+  minimized.
+- The back gesture no longer starts from the keyboard's edge keys: the protected area was in the
+  wrong place.
+- Ctrl and Shift shortcuts work in apps that follow the modifier keys themselves, such as remote
+  desktops.
+- Sliding off a repeating key no longer types its corner symbol or a word.
+- The command palette keeps a command's icon when you leave its label alone.
+- The short-swipe calibration screen opens before the keyboard has run once; it crashed.
+- The app's translations were read again by AI reviewers and corrected in all 21 languages. They
+  are still not reviewed by native speakers; see [TRANSLATING.md](TRANSLATING.md).
 - A long press on an image, video or file in the clipboard pane copies the file itself; it
   copied its file name as text. A private entry still asks first.
 - Deleting one clipboard entry deletes only that entry. Deleting a text entry that held an image's
@@ -752,6 +814,10 @@ editor that used to be listed here already ship in 2.0.)
 - With English and French both active, a typo of a contraction typed with its apostrophe is
   corrected again whichever language it belongs to: `dom't` becomes `don't` and `c'esst` becomes
   `c'est` (both had been left as typed since the fix above).
+- An accented word typed without its accents gets them back even when it has a doubled letter: French
+  `annee`, `donnees` and `idee` become `année`, `données` and `idée`; autocorrect dropped a letter
+  instead (`ide`). Fewer accented words are mistaken for typos in German, Spanish, Italian,
+  Portuguese and Swedish too.
 - German no longer offers `ber`, a fragment of `über` from broken web text.
 - A custom short swipe set to Home, End, an arrow, Backspace, Delete, Enter or another key now acts
   on the clipboard entry you are editing, like the keyboard's own keys; it moved the cursor of the

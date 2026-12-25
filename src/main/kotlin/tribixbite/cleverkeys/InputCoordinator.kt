@@ -729,6 +729,11 @@ class InputCoordinator(
      * Commits a decoded slate for swipe [sequence] in its turn ([commitOrder]). The field check
      * runs at commit time, since an earlier slow decode may have held this one back while the
      * field changed.
+     *
+     * [capture] is THIS swipe's ML trace ([beginSwipeCapture]). It becomes [currentSwipeData]
+     * only when the swipe commits (change audit 2026-12-18, finding 7): with two swipes queued
+     * (F11), the field written at dispatch held the second swipe's trace when the first word
+     * was stored, pairing word 1 with trace 2.
      */
     private fun deliverSlate(
         sequence: Long,
@@ -736,12 +741,18 @@ class InputCoordinator(
         ic: InputConnection?,
         editorInfo: EditorInfo?,
         engineName: String,
+        capture: SwipeMLData?,
         commit: () -> Unit,
     ) {
+        // A swipe SwipeCommitOrder already gave up on (its stale limit, or a clear) drops this
+        // delivery unrun; its control must still be acknowledged, or a continuous phrase waiting
+        // on it stalls (change audit 2026-12-18, finding 9).
+        if (!commitOrder().isPending(sequence)) { control?.complete(null); return }
         commitOrder().deliver(sequence) {
             if (closed || control?.isCurrent() == false) { control?.complete(null); return@deliver }
             val evidence = synchronized(swipeEvidence) { swipeEvidence.remove(sequence) }
             if (isReplayInputStillCurrent(ic, editorInfo)) {
+                currentSwipeData = capture
                 control?.prepareCommit()
                 committingSwipe = evidence
                 try {
@@ -767,7 +778,8 @@ class InputCoordinator(
 
     /**
      * Marks swipe state + prepares the ML trace capture shared by BOTH engines (WP9 step 8):
-     * sets `wasLastInputSwipe`, snapshots the raw path/timestamps into [currentSwipeData], and
+     * sets `wasLastInputSwipe`, snapshots the raw path/timestamps into the returned capture (which
+     * [deliverSlate] makes [currentSwipeData] when this swipe commits), and
      * records the gesture tracker's key sequence (ML data only — each engine recalculates keys
      * from the raw path independently).
      *
@@ -788,13 +800,13 @@ class InputCoordinator(
         resources: Resources,
         engine: String,
         rawTrace: RawSwipeTrace? = null,
-    ) {
+    ): SwipeMLData {
         // Mark that last input was a swipe for ML data collection
         contextTracker.setWasLastInputSwipe(true)
 
         // Prepare ML data (will be saved if user selects a prediction)
         val metrics = resources.displayMetrics
-        currentSwipeData = SwipeMLData(
+        val capture = SwipeMLData(
             "", "user_selection",
             metrics.widthPixels, metrics.heightPixels,
             keyboardView.height,
@@ -807,7 +819,7 @@ class InputCoordinator(
             swipePath.indices.forEach { i ->
                 val point = swipePath[i]
                 val timestamp = timestamps[i]
-                currentSwipeData?.addRawPoint(point.x, point.y, timestamp)
+                capture.addRawPoint(point.x, point.y, timestamp)
             }
         }
 
@@ -815,7 +827,7 @@ class InputCoordinator(
         // smoothed path above is not what CTC featurizes (typing audit, 2026-10-08).
         rawTrace?.let { trace ->
             for (i in trace.points.indices) {
-                currentSwipeData?.addRawTracePoint(trace.points[i].x, trace.points[i].y, trace.timestamps[i])
+                capture.addRawTracePoint(trace.points[i].x, trace.points[i].y, trace.timestamps[i])
             }
         }
 
@@ -823,7 +835,7 @@ class InputCoordinator(
         swipedKeys.forEach { key ->
             key.keys[0]?.let { kv ->
                 if (kv.getKind() == KeyValue.Kind.Char) {
-                    currentSwipeData?.addRegisteredKey(kv.getChar().toString())
+                    capture.addRegisteredKey(kv.getChar().toString())
                 }
             }
         }
@@ -838,7 +850,7 @@ class InputCoordinator(
         val kb = keyboardView.getKeyboard()
         val geomParams = keyboardView.geometryParams()
         if (kb != null && geomParams != null) {
-            currentSwipeData?.setKeyGeometry(
+            capture.setKeyGeometry(
                 tribixbite.cleverkeys.a11y.KeyboardGeometry.computeKeyRects(kb, geomParams)
                     .mapNotNull { kr ->
                         kr.kv.takeIf { it.getKind() == KeyValue.Kind.Char }?.let {
@@ -851,6 +863,7 @@ class InputCoordinator(
                     }
             )
         }
+        return capture
     }
 
     // ── WP9 R-1 steps 7-8: geometric engine path (non-QWERTY layouts) ──────────────────
@@ -924,7 +937,7 @@ class InputCoordinator(
         // Same swipe-state + ML-trace capture as the CTC path (D5 collection works
         // identically for geometric selections), tagged with the geometric engine + layout
         // so ML exports stay separable from QWERTY/CTC traces (audit n-2).
-        beginSwipeCapture(swipedKeys, swipePath, timestamps, resources, SwipeMLData.ENGINE_GEOMETRIC, rawTrace)
+        val capture = beginSwipeCapture(swipedKeys, swipePath, timestamps, resources, SwipeMLData.ENGINE_GEOMETRIC, rawTrace)
 
         val language = predictionCoordinator.getDictionaryManager()?.getCurrentLanguage()
             ?: config.primary_language
@@ -936,7 +949,7 @@ class InputCoordinator(
             // here may finish after a newer swipe; its word still goes first). The replayed
             // InputConnection/EditorInfo are checked at commit time (audit M-2): a decode can land
             // after the field changed (cold Tier-A build takes 150-400 ms).
-            deliverSlate(sequence, control, ic, editorInfo, "geometric") {
+            deliverSlate(sequence, control, ic, editorInfo, "geometric", capture) {
                 handlePredictionResults(
                     result.words, result.scores, ic, editorInfo, resources,
                     wasShiftActive, wasShiftLocked,
@@ -1061,7 +1074,7 @@ class InputCoordinator(
 
         // Same swipe-state + ML-trace capture as the geometric path, tagged with
         // the CTC engine + layout so ML exports stay separable per decoder (audit n-2).
-        beginSwipeCapture(swipedKeys, swipePath, timestamps, resources, SwipeMLData.ENGINE_CTC, ctcTrace)
+        val capture = beginSwipeCapture(swipedKeys, swipePath, timestamps, resources, SwipeMLData.ENGINE_CTC, ctcTrace)
 
         // The CTC encoder featurizes the unsmoothed trace (+ lift sample) when the gesture layer
         // supplied one; every geometric hand-off in this function keeps the smoothed swipePath.
@@ -1107,7 +1120,7 @@ class InputCoordinator(
             // time (audit M-2): the cold path builds the ONNX session + 98k-word trie, and a
             // same-field restart or an app switch replaces both handles.
             attachCtcEvidence(sequence, result.evidence)
-            deliverSlate(sequence, control, ic, editorInfo, "CTC") {
+            deliverSlate(sequence, control, ic, editorInfo, "CTC", capture) {
                 handlePredictionResults(
                     result.words, result.scores, ic, editorInfo, resources,
                     wasShiftActive, wasShiftLocked,

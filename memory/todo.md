@@ -1,6 +1,6 @@
 # Current work queue
 
-Updated: 2026-12-06. Push state: read `git status -sb` (a hash written here went stale twice).
+Updated: 2026-12-24. Push state: read `git status -sb` (a hash written here went stale twice).
 Pushes to origin/main are authorized (2026-10-07) and in use; tag, version
 bump, release, publish and GitHub posts still need explicit authorization. Reference state and
 rules: [HANDOFF.md](HANDOFF.md). Release readiness, item by item:
@@ -31,6 +31,21 @@ Owners: **device** = needs a test phone · **maintainer** = the maintainer's han
 **agent** = doable from this box · **RTX** = needs the ML training box.
 
 ## Open now
+
+**Status 2026-12-24: audit remediation, then rc.4** (maintainer: "finish everything, all 126 items,
+then prep rc.4"). Work list: [plan](../docs/plans/2026-12-24-v2.0-audit-remediation-plan.md) (ticked =
+done, with commit), from the [audit](../docs/audit/2026-12-24-v2.0-full-audit.md). The 41 pre-tag items
+(Phase A) are on `main`, with the third translation read and the nightly API 37.2 run; the 85 of
+Phases B and C go to `develop` only, so rc.4 holds the 41. Still owed before rc.4:
+- **device**: word delete with Ctrl in a terminal and other shortcut keys (H-10), back gesture at the
+  keyboard's edges (H-9), sliding off a repeating key (M-1), the pack import question (H-1), the layout
+  editor's intent question (H-2), dictation stop and field change (H-24, H-25), smoke test.
+- **maintainer**: may a test phone be rebooted for the check before the first unlock (H-6)? Go for the
+  rc.4 tag. Not blocking: Termux's RUN_COMMAND permission for the Termux presets (H-29; proposal: not in
+  2.0), a rebuilt Greek pack (H-16; the app already corrects the published one).
+- **agent**, small leftovers: with predictions off, a message over autofill chips leaves the strip open
+  until the field is left (H-8); importing a backup does not ask about layout intents (H-2); GIF category
+  names are English in every language (H-28); the new strings had no second read.
 
 **Status 2026-12-06.** v2.0.0 is code-complete and NOT tagged (versionCode 20000). What was
 verified at the candidate, the tag steps and the accepted gaps are one page:
@@ -68,15 +83,92 @@ installed over RC1 on the maintainer's phone (data kept, IME read back). M1 soak
 - Tab S11 full suite (API 37, develop app code `bdddb65c9`, run `SM-X730-192.168.0.68-20261214-1339`):
   1782/1783 in 50 min, memory budgets ok, 9 rotation tests skipped (landscape start). One flake:
   `BackupPasswordUiStateTest` "component is not displayed" after `performScrollTo()` in landscape;
-  rerun 1 fail (another method) then 3/3 OK. Likely the IME still closing (unconfirmed); fix idea:
-  wait for the IME to hide before asserting. `device-suite.sh`: two runs started in the same minute
-  share (and overwrite) one run dir; agent TODO.
+  rerun 1 fail (another method) then 3/3 OK. Fixed on develop 2026-12-16 (`10c5c85b3`): the test
+  waits for the IME inset to hide, then retries scroll-and-assert. Rerun on the tablet 2026-12-20
+  (APKs at `aa5c83e18`): 5 consecutive runs, 3/3 OK each (15/15), every setting read back identical.
+  Same-minute runs sharing one run dir: fixed (`353a0a848`, `new_run_dir` takes `-2`, `-3`).
 - Flick sessions: Note10+ done (`docs/eval/2026-12-14-flick-recording-note10plus.md`, no N block on
   QWERTY US). An N-block session needs the QWERTY (SwiftKey-style) LAYOUT active when the session
-  starts (the SwiftKey look alone adds no subkeys; its corner hints show only with Appearance →
+  starts (Layouts → Add → Predefined: unsorted, ~row 77, after "Julow QWERTY (US)" and "QWERTY
+  (Samsung-style)"; `latn_qwerty_us_swiftkey_style`; the SwiftKey look alone adds no subkeys; its corner hints show only with Appearance →
   "Show gesture hints on familiar looks").
-- FAQ clipboard string (below) is still false in RC2; develop now goes into the tag, so it can land
-  before 2.0.0 if the maintainer wants (22 locales).
+- FAQ clipboard string: corrected on develop 2026-12-16 (`3ad3947c5`, 22 locales, see below);
+  RC2/main still has the false text.
+
+**2026-12-16 (agent, develop `3ad3947c5`, CI 49757433580 + instrumented 49757433624 green):**
+- #156 Share gap: the text toolbar's Share on a PRIVATE entry being edited now asks first
+  ("Share private text?"), like Cut and Copy; ordinary entries keep the platform's Share.
+  `ClipboardEditCutFollowTest` (8). 3 new strings in 22 locales: the 21 translations are machine
+  (Opus), not native-reviewed (M2).
+- Not on main: RC2 lacks this fix and the FAQ string. RC3, or carry them into the tag with the
+  develop → main merge: maintainer.
+- December-build full suites at develop `8e3c50461`, API 37, both OK (1783 tests), only the 2 opt-in
+  skips, memory budgets ok, settings read back identical, IN rows written:
+  Pixel 11 Pro (`Pixel_11_Pro-192.168.0.168-20261216-0350`, 46 min; 0 "Unable to stat ashmem",
+  so the boot_id/ashmem fault is gone after its reboot, the 8 large-row clipboard tests pass) and
+  Pixel 8 Pro GrapheneOS (`Pixel_8_Pro-192.168.0.196-20261216-0318`, 150 min).
+- Pixel 11 Pro after its system update (CP4A.261205.008.B2, API 37), develop `0dd9361a6` (Minecraft
+  resize fix + GH #211): full device suite OK (1783 tests), 64 min, only the opt-in and voice-pack
+  skips, memory budgets ok, settings read back identical, IN row written
+  (`Pixel_11_Pro-192.168.0.168-20261219-1512`). CI and instrumented CI on `0dd9361a6`: success.
+
+**2026-12-18 (agent):** dead `GESTURE` modifier removed (`d5af9a56d`). Two Fable audits:
+- `docs/audit/2026-12-18-develop-change-audit.md` (range `e2a233a6d..d5af9a56d`): no high, three
+  medium. Fixed on develop (`ee6ccd7ea..7ecae80cd`): key repeat survives a small drift and stops
+  on a deliberate slide (1); memory-suite exits non-zero on abort (2); script test green and run
+  by CI's new "Device script tests" job (3); bar messages end on typing (5); one touch clock (6);
+  queued swipes keep their own trace (7); bad setting reads refused before any write, both
+  suites (8); stale swipes acknowledge (9); infinite budgets rejected; release comment corrected.
+  Open: (4) the `release` environment's deployment branch/tag policy (`main`, `v*`) is a
+  maintainer setting; (10) the release-candidate and tag paths have not run since the split.
+  Device check owed for (1) and (5) on a phone. CI green at `87c93c83a` (all jobs incl. the new
+  "Device script tests"); instrumented green at `7ecae80cd`. Also 2026-12-19: site/bun.lock vite
+  CVE-2026-140097 (CRITICAL) fixed on develop (`87c93c83a`); main/RC2 still carries vite 7.3.7, so
+  main's security gate (CI, release dry run) fails until the fix is merged there (maintainer). #156: text-classifier actions,
+  PROCESS_TEXT items and drag-out of a private entry's selection now guarded (`7f93675ba`,
+  `ClipboardEditField.guardsPrivateText`; mock tests 17/17, 5 red without the fix; instrumented
+  `ClipboardPrivateTextGuardFieldTest` OK on Pixel 11 Pro and Note10+). Still a HUMAN check owed on
+  a phone: the toolbar + overflow on a private entry show no Translate/search/Call/Open, a long
+  press inside the selection starts no drag; an ordinary entry keeps them. Not covered:
+  accessibility services' process-text actions.
+- `docs/audit/2026-12-18-pinyin-pr183-integration-audit.md` (#177/#183, maintainer decision):
+  recommends in-house with reuse (keep the PR's pack schema, seams and tests; rewrite the
+  controller, CKPY format and candidate engine), develop-only, not 2.0. Trial merge on
+  `agent/pinyin-audit` (`681d53b2c`): 11 files conflict, compiles after ports. P0s: candidate bar
+  cleared by the cursor-sync echo (mock repro), committed-text fallback can never fire (IC results
+  are IPC success), composing region in blind/terminal fields. No pack data yet.
+
+**2026-12-20 (agent, develop `aa5c83e18`):**
+- Opt-in and skipped tests run on Pixel 11 Pro (API 37, test APK with -PtestModels): OK (20) —
+  voice input/release/benchmark (tiny en: 14/353 word errors, median 139 ms, load 166 ms), the
+  look showcase, `CtcOnnxLatencyBenchmarkTest` (ch128 XNNPACK p50 1.17 ms; decode path TOTAL p50
+  29 ms), the Chrome diagnostic (flags and debug-app cleared after). `device-suite.sh --arg K=V`
+  passes the opt-in `-e` flags (`ddaa056bd`).
+- 12-18 audit gaps closed (`f2852c3e7..0210fd69b`): gesture-trace fence and F10 wiring pinned
+  (`GestureTraceFenceTest`, `PasswordFieldSwipeWiringTest`), B3/A2 memory workloads require half
+  their swipes to commit (Pixel 11 Pro: 60/60, 30/30), Swipe Debug late decodes / trace cap 4000
+  / empty session, v7a size gate 39 MiB, version-card TalkBack long-press label (21 locales,
+  machine). Residual: a timed-out swipe that never decodes drops the next decode within 10 s.
+- 12-18 audit device check (1) DONE 2026-12-20 on Saga .83, debug app develop `a081a63fc` (has the
+  fix `86f4adc6c`), portrait: a running key repeat survives a drift past the 8 dp hold radius.
+  Custom layout (prefs `layouts` = QWERTY plus a row of two width-5 `left`/`right` keys, no subkeys),
+  LauncherActivity test field with 300 chars; `input motionevent` DOWN / sleep / UP in one phone
+  shell script (78 ms per call), drift = 4 MOVE steps at 1.0-1.3 s, UP at ~2.65 s; cursor moves read
+  by typing a marker X and its index in `uiautomator dump`. Left arrow, 3 runs each: held still
+  76/77/77, drift 39 px (15 dp) 78/78/76, 52 px (20 dp) 77/78/77, 66 px (25 dp) 78/78/77; control
+  slide 200 px (76 dp, past the short-swipe stop) 21/22/21, so a stop at the drift would show.
+  Letter `k` with key repeat for all keys and the subkey popover off (with it on, a held letter
+  opens the popover, no repeat): still 64/68/69, drift 34 px (13 dp) 71/72/73 chars. Prefs, IMEs
+  and rotation restored and read back. Trap: `am force-stop` of the SELECTED debug IME makes
+  Android fall back to Gboard (default_input_method changed): re-`ime set` after a force-stop.
+- 12-18 audit device check (5), Saga .202: NOT reachable over adb; the no-word message needs both
+  engines to return nothing, which adb swipes never produced. The unit test stands.
+- Tab S11 (192.168.0.68, wireless port 46649): unlocked by the user; `BackupPasswordUiStateTest`
+  5 runs, 15/15 OK (fix `10c5c85b3` holds on the device). CI instrumented on `aa5c83e18`: 1790 OK
+  over 4 API 34 shards, incl. A14 (7) and `ClipboardCaptureGateInstrumentedTest` (4, sensitive case ran).
+- Saga .202 debug app updated to `ddaa056bd`: Play Protect BLOCKED the plain `adb install`
+  ("Harmful app blocked"); installs need `verifier_verify_adb_installs 0` for the install only,
+  as `device-suite.sh` does. Note10+ debug app updated to `0210fd69b` (data kept; still default).
 
 **Done 2026-12-05/06** (lanes landed on main, docs/scripts/tests only):
 - Device benchmarks v1.5.0 → pre-memory (220a5c0d1; the 36e6973a2 dry run failed the Italian
@@ -274,6 +366,16 @@ installed over RC1 on the maintainer's phone (data kept, IME read back). M1 soak
   strings added after the 2026-11-22 export are not in the sheets
   ([lists](../docs/history/todo-status-2026-10-31-to-12-01.md#status-2026-11-28-evening)). Minor
   carried style items: quote style, KB/MB spelling. Not decided.
+  2026-12-20 machine review of all 21 locales
+  ([record](../docs/audit/2026-12-20-llm-translation-review.md)): 424 fixes on `develop` in two
+  passes; every string in all 21 locales was read blind by two models of different families,
+  and `settings_version_long_click_label` was checked against TalkBack's own template (de, ja,
+  ro, tr changed; cs, in, nl open). Open leads and glossary questions: its §6, §8, §11. Still not
+  a native review; M2 stays not decided.
+  2026-12-23: the second pass's 236 corrections are on `main` too (`50bc21c0d`, maintainer: yes).
+  2026-12-23 third round (record §12): no newer model is measurably better at our languages, but
+  mixing vendors helps, so cs de hu pl zh-rCN got the Gemini 4 Neon read the other 16 had: 91 fixes
+  plus 6 matching strings; on `main` too since 2026-12-24 (maintainer: yes).
 - **M4** maintainer + agent: the tag sequence, checklist §3. The RC1 run (47578415267) exercised
   every job of `release.yml`, `setup-android` (`1d6d46c1e`) and the `runMockTests` gate included;
   only the tag-only branches are unexercised (tag-vs-`build.gradle` check, the `FROM=HEAD^`
@@ -288,9 +390,67 @@ installed over RC1 on the maintainer's phone (data kept, IME read back). M1 soak
   `docs/eval/2026-12-02-correction-origins.tsv` and `TODO(maintainer review)` in
   `scripts/build_correction_origins.py`; held-back blocklist words en `jai`, sv `nt`; fr `T'EN`,
   it `piú`, de `br` ([history](../docs/history/todo-status-2026-12-01-to-12-02.md)).
+- **M7** maintainer, from the rc.3 release-flow audit (2026-12-20, develop `f42d6eb3d`; dry run
+  50617454781 green; local arm64 build byte-identical to CI's unsigned APK, details in
+  `.claude/skills/release-process.md` "Local reproducibility check"): (a) the four signing secrets
+  are still REPOSITORY secrets (the `release` environment has the reviewer, no secret and no
+  branch policy: M5/H19 half done); (b) reproducibility depends on CI and F-Droid both lacking NDK
+  27.0.12077973 (with it AGP strips the two onnxruntime libs): decide on
+  `packaging.jniLibs.keepDebugSymbols`; (c) CHANGELOG 2.0.0 and `docs/RELEASE_RECORD.md` were last
+  touched before rc.2: fold in the fixes since (#211 capture gate, #156 private selection guard,
+  Minecraft landscape resize, key repeat drift, "No word found", A14) before the final tag;
+  (d) `release.yml` jobs all get `contents: write` (only `publish` needs it) and its sign step
+  comments still name `inplace-fix.py`; (e) `release-candidate.yml` has never run (rc.1/rc.2 used
+  the old `release.yml` dispatch): rc.3 is the first run of the `workflow_call` publish path.
 
 ### Agent and device work open now
 
+- **Bench pilot swipe misses (2026-12-20, agent):** every CleverKeys miss of the Note10+ pilot
+  replayed on the JVM ([doc](../docs/eval/2026-12-20-bench-pilot-swipe-misses.md),
+  `KbBenchPilotReplayTest`). FIXED: replayed `I've` committed nothing because its DOWN fell in the
+  3 dp `margin_top` band, which had no key (`KeyboardGeometry` now gives it to the first row).
+  Synthetic `very`/`good`/`there` (and the `call`/`food` near ties) are the harness's constant-speed
+  paths: a 20 ms hold per key fixes them; recommendations sent to the bench owner in the doc. OPEN
+  (agent, needs a pre-registered held-out gate before any ranking change): `noon`→`non` (`non` 209 >
+  `noon` 187 in `en_enhanced.json`), `you're`→`your` and `I've`→`one` on human traces too; the same
+  dead strip left of rows without `a` (`tx < marginLeft` → no key).
+
+- **Minecraft landscape resize (2026-12-19, FIXED `18861deb3`, verified on `.83`):** the
+  maintainer's video of the rooted Saga (Android 13, landscape, 118 px camera cutout on the right).
+  Root cause from `CkResize` logging (throwaway branch `agent/resize-diag`, never merged): Minecraft
+  re-shows the keyboard after every character; each `onWindowShown` ran
+  `setWindowHeightBeforeShow`, which measured the input column at `displayMetrics.widthPixels`
+  (2282 px, cutout left out) although the IME window is 2400 px. `Keyboard2View` keeps the key
+  width of its last measure and no layout followed, so the keys sat at 204.2 px (118 px short of
+  the window) at rest and at the correct 216.0 px for ~5 frames after each restart's real layout:
+  the blink. Fix: that measure only after a configuration change made while hidden (its only use,
+  `WindowHeightRefit.wantsHeightBeforeShow`), followed by a `requestLayout`. A/B on `.83` with the
+  fixed diagnostic build: 1264 frames, one key-row state, every measure 2400, every draw 216.0
+  (before: blink after every character in 1257/1263/1268/1267-frame runs). Earlier attempts
+  `201c2dccf` (removed again) and `a97765e1f` (kept: `setKeyboard` uses the laid-out width) did
+  not fix it. The Pixel 8 Pro never showed it (its view and display widths agree).
+  Craftmatic agent (2026-12-19): types chat with one `input text '<c>'` per character, 150 ms
+  apart, because bulk `input text` "dropped and reordered characters on the Saga". UNCONFIRMED for
+  CleverKeys: recorded once, 2026-10-05 (craftmatic `a116cdf6`, `354cb7b2`), Saga unknown (likely
+  O1N1XT412200373 on the old network), IME never read back (notes say Gboard), no log. The same
+  note: typing within ~5 s of a 512-key DEL burst lost its first characters ("function" -> "on"),
+  which looks like a key-queue backlog. To settle: one whole-string `input text` in Minecraft
+  chat with CleverKeys selected, after an idle field.
+  Saga slip: world 925 (claude-453fb325's) was opened once by mistake (list reorders by last
+  played); two in-game taps, Save & Quit; logged in `/sdcard/agent-sharing.md`.
+- **GH #211 clipboard History on HyperOS (2026-12-19, fix pushed, needs the reporter's device):**
+  POCO HyperOS 3 / SDK 37 returns LatinIME for the app's `DEFAULT_INPUT_METHOD` read while
+  CleverKeys is selected, so the listener gate never passed. Fix `774308e69`:
+  `IMEStatusHelper.isDefaultIME` also accepts `InputMethodManager.getCurrentInputMethodInfo()`
+  (API 34+) and our running IME service; used by the clipboard gate, the reminder toast, the QS
+  tile and the launcher card. Host tests: `ImeDefaultDetectionTest` (+6), `ClipboardCatchUpTest`
+  (+4: masked setting registers and records; another keyboard registers and reads nothing; debug
+  build's selection refused). Stock-phone check DONE 2026-12-20 as an instrumented test,
+  `ClipboardCaptureGateInstrumentedTest` (`ddaa056bd`; copies with no app activity in front, so
+  only the default-IME path delivers): one row per copy and none added by a keyboard show; nothing
+  with History off, IS_SENSITIVE (API 33+) or another keyboard selected; each negative has an
+  ordinary control after it. Pixel 11 Pro OK (4), Note10+ (API 31) OK. Still owed: a build on the
+  reporter's POCO (they offered; a GitHub reply is the maintainer's call).
 - **A3** device: the rotation guard's end-of-guard word drop (`b33f94c16`) never ran on a phone
   (0 Chrome blurs in 35 r44 trials); `RotationShowGuardTest` only. Check it at the next blur a
   round produces. [r44](../docs/history/todo-status-2026-10-31-to-12-01.md#status-2026-12-01-r44)
@@ -330,8 +490,11 @@ installed over RC1 on the maintainer's phone (data kept, IME read back). M1 soak
   `DefaultDispatcher` worker through `TestMonotonicFrameClock.performFrame`. The app code
   (`LearnedBrowseDialog`: `withContext(Dispatchers.Default)` in a `LaunchedEffect`, a
   `scope.launch(Dispatchers.IO)` delete) is correct on the main dispatcher; the v1 ui-test API of
-  Compose 1.6 (BOM 2024.06.00) resumes effects unconfined. Unconfirmed (PAL out of credits);
-  likely fixed by the Compose BOM bump (H17, after the tag). Red again = investigate the test.
+  Compose 1.6 (BOM 2024.06.00) resumes effects unconfined. Third red 2026-12-20 (run
+  50582930760, `forgetWordsDelete…`): FIXED `aa5c83e18`, the four state-writing effects return to
+  `Dispatchers.Main.immediate` (`offMainThenMain`, a no-op in the app). Pixel 11 Pro OK (7) x3. A
+  test-side `effectContext = StandardTestDispatcher()` left the activity's first composition
+  unadvanced (7/7 red). Red again = the fix did not hold.
 - **A15** agent, local only: `ForcedSdkInt.set(34)` once read back 0 on this box
   (`ClipboardCatchUpTest#differentTextInsideTheWindow_andSameTextAfterIt_areEachCaptured`, run
   with WindowLayoutUtilsTest and KeyboardReceiverEventRoutingTest); green on CI. Watch.
@@ -402,17 +565,16 @@ installed over RC1 on the maintainer's phone (data kept, IME read back). M1 soak
   the repo copies were rebuilt since (`f3b74626f` dropped `im`/`nt`/`ive` from six lists,
   `b2a181bd6` German `ber`, Italian clitics) and their sha256 differ from the release assets.
   Re-uploading them is a publish (checklist §3).
-- **In-app FAQ clipboard answer is false** maintainer, post-tag or RC2: `settings_faq_clipboard_a`
-  (`res/values/strings.xml`) says re-copying text already in history won't reorder it, but a
-  duplicate moves to the top (`ClipboardDatabase.addClipboardEntry`, #108), and "move to pinned"
-  is a copy (schema V5). An app string change in 22 locales, so not under the freeze.
+- **In-app FAQ clipboard answer** maintainer: corrected on develop `3ad3947c5` (a duplicate moves
+  to the top, #108; pinning is a copy, schema V5; 22 locales, 21 machine-translated). Still false
+  on main/RC2 until the develop → main merge or an RC3.
 - **PR #206** maintainer: Italian 300k-word vocabulary and elision-safe contractions (opened
   2026-12-03, not reviewed). Needs a call: pack size against the 100,000-word import cap (#184)
   and the contraction changes. [tracker](../docs/audit/gh-issue-resolution.md)
 - **Benchmark "to look at" notes** (Done 2026-12-05/06 above: "adn" not corrected with a Spanish
   secondary, Pixel janky frames 0.7 % → 1.5 %, packs lost on uninstall): no owner yet; the
   maintainer assigns or drops each.
-- **Code TODOs** (53 on 2026-12-03): `scripts/code-todos.sh` lists them by tag. They are the
+- **Code TODOs** (56 on 2026-12-16; #156 Share removed one): `scripts/code-todos.sh` lists them by tag. They are the
   record of deliberately deferred code work; this file does not copy them.
 
 ### Numbered items (1–42)
@@ -574,9 +736,9 @@ did not carry; they were NOT re-checked, so read the linked block before startin
 ### Test phones
 
 Addresses verified 2026-12-03 (`adb -P 5038 devices`: all five attached; DHCP leases; rediscover with `nmap -sn` and `getprop ro.product.model`).
-EVERY phone answers on `:5555`: Pixel 8 Pro `192.168.0.105` (GrapheneOS since 2026-12-08, Android 17,
-sandboxed Play; `.188` and `.149` earlier, `.216` its stock-Android lease; on the default adb server too), Pixel 11 Pro `192.168.0.168` (new 2026-12-08;
-paired with this box, NO :5555: wireless-debugging port only, `37595` on 2026-12-11, rotates; `adb -P 5038 connect`), Galaxy Note10+ `192.168.0.55`, Sagas
+EVERY phone answers on `:5555`: Pixel 8 Pro `192.168.0.196` (2026-12-16; GrapheneOS since 2026-12-08, Android 17,
+sandboxed Play; `.105`, `.188` and `.149` earlier, `.216` its stock-Android lease; on the default adb server too), Pixel 11 Pro `192.168.0.168` (new 2026-12-08;
+paired with this box, NO :5555: wireless-debugging port only, `37595` on 2026-12-11, `38423` on 2026-12-16, rotates; `adb -P 5038 connect`), Galaxy Note10+ `192.168.0.55`, Sagas
 `192.168.0.83` (ROOTED, `persist.adb.tcp.port=5555`), `192.168.0.224` (was `.144` until 2026-12-04; same phone, its agent-sharing log continues) and `192.168.1.130`. From
 this box use the second adb server: `adb -P 5038 -s <ip>:5555`. Unrooted phones keep 5555 until a
 reboot; the host cron `~/git/termux-tools/tools/adb-pin-5555.sh` (list

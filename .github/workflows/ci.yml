@@ -2,7 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [ main, develop ]
+    # verify/**: throwaway branches that run a change here before it lands (deleted afterwards);
+    # one phone has one build slot, GitHub has many. See docs/specs/testing-procedure.md §2.
+    branches: [ main, develop, 'verify/**' ]
     tags-ignore:
       - '**'  # Don't run on tag pushes - release.yml handles those
   pull_request:
@@ -203,6 +205,35 @@ jobs:
     - name: Dependency analysis
       run: ./gradlew dependencies --stacktrace
 
+  # memory-suite.sh, memory-limiter-probe.sh and device-suite.sh against scripts/testing/stub-adb,
+  # a fake phone: exit codes, restore and read-back, refusals before any write (audit 2026-12-18
+  # findings 2, 3, 8: the test was red for days because nothing ran it). No JDK, no Gradle; it
+  # fetches the two pinned test-runner APKs (sha256 checked) the scripts install.
+  script-tests:
+    name: Device script tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+    # The scripts use rg; the runner image has bash, awk, curl, unzip and sha256sum already.
+    - name: Install ripgrep
+      run: |
+        for attempt in 1 2 3; do
+          if sudo apt-get update -o Acquire::Retries=3 \
+             && sudo apt-get install -y -o Acquire::Retries=3 ripgrep; then
+            rg --version | head -1; exit 0
+          fi
+          echo "apt attempt $attempt failed"
+          [ $attempt -lt 3 ] && sleep $((attempt * 30))
+        done
+        exit 1
+
+    - name: Run the device script tests
+      run: bash scripts/testing/memory-scripts-test.sh
+
   security:
     name: Security Scan
     runs-on: ubuntu-latest
@@ -299,9 +330,13 @@ jobs:
             MAX_SIZE=40
           elif [[ "$APK_FILE" == *"armeabi"* ]] || [[ "$APK_FILE" == *"armv7"* ]]; then
             ABI="armeabi-v7a"
-            # 40 like arm64 (2026-12-13): this DEBUG APK sat at 35.99 MiB against 35 and the
-            # Swipe Debug recording session (+64 KB) crossed it; arm64 is 36.7 MiB, x86_64 38.1.
-            MAX_SIZE=40
+            # 39 (2026-12-19, change audit 2026-12-18): the arm64 gate's headroom ratio. CI's
+            # debug APKs that day: arm64-v8a 38527373 B (36.74 MiB), armeabi-v7a 37817517 B
+            # (36.07 MiB). The check fails when the floored MiB exceeds MAX_SIZE, i.e. at
+            # MAX_SIZE + 1 MiB: arm64 fails at 41 MiB = 1.116 x 36.74; 1.116 x 36.07 = 40.3 MiB,
+            # so v7a fails at 40 MiB (MAX_SIZE 39). 40 (from 2026-12-13, when 35 was crossed at
+            # 35.99) gave v7a more room than arm64 has.
+            MAX_SIZE=39
           elif [[ "$APK_FILE" == *"x86_64"* ]]; then
             ABI="x86_64"
             MAX_SIZE=40

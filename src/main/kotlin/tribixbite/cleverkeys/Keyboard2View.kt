@@ -248,10 +248,27 @@ class Keyboard2View @JvmOverloads constructor(
     private var touchEventTimeMs: Long = -1L
 
     /**
-     * The time on the recognizer's wall clock of the sample being dispatched when it is a
-     * HISTORICAL one (F13), else -1. Read by [onSwipeMove] like [touchEventTimeMs].
+     * The sample being dispatched on the recognizer's wall clock: its own event time plus
+     * [wallMinusUptimeMs], for the current sample and HISTORICAL ones (F13) alike; -1 before the
+     * first touch. Read by [onSwipeMove] like [touchEventTimeMs], and by Pointers for the swipe's
+     * start and lift ([touchPathTimeMs]). One mapping for every sample keeps the path in order
+     * (change audit 2026-12-18, finding 6: historical samples stamped "handling time minus their
+     * age" fell before the previous event's "handling time" after a late event and were dropped).
      */
     private var touchPathTimeMs: Long = -1L
+
+    /**
+     * Wall clock minus uptime, fixed at each first touch-down: maps a `MotionEvent` time (uptime
+     * ms) onto the recognizer's wall clock. Fixed per gesture so two reads of the two clocks
+     * cannot reorder a gesture's samples by a millisecond.
+     */
+    private var wallMinusUptimeMs: Long? = null
+
+    private fun pathTimeOf(eventTimeMs: Long): Long {
+        val offset = wallMinusUptimeMs
+            ?: (System.currentTimeMillis() - android.os.SystemClock.uptimeMillis()).also { wallMinusUptimeMs = it }
+        return eventTimeMs + offset
+    }
     private val continuousGate = tribixbite.cleverkeys.gesture.ContinuousSelectionGate()
     private var continuousSpaceBounds: KeyboardGeometry.KeyBounds? = null
     private var continuousInsideSpace = false
@@ -606,7 +623,7 @@ class Keyboard2View @JvmOverloads constructor(
             // filed (and later served) under the previous generation's key.
             val snap = _config.snapshot
             val dm = resources.displayMetrics
-            val screenWidth = dm.widthPixels
+            val screenWidth = keyGeometryWidth(width, dm.widthPixels)
             val marginLeft = maxOf(snap.margin_left, _insets_left.toFloat())
             val marginRight = maxOf(snap.margin_right, _insets_right.toFloat())
             _keyWidth = (screenWidth - marginLeft - marginRight) / kw.keysWidth
@@ -1045,7 +1062,7 @@ class Keyboard2View @JvmOverloads constructor(
             // Scales the spacebar-transit trim (SpacebarTransit): samples are view px, as is this.
             keyWidthPx = _keyWidth,
         )
-        continuousSegmenter?.sample(x, y, System.currentTimeMillis(), android.os.SystemClock.uptimeMillis(), key.takeIf { tribixbite.cleverkeys.swipe.KeyLetter.centreLetterOf(it.keys[0]) != null }, false)
+        continuousSegmenter?.sample(x, y, sampleWallMs(), sampleUptimeMs(), key.takeIf { tribixbite.cleverkeys.swipe.KeyLetter.centreLetterOf(it.keys[0]) != null }, false)
     }
 
     /** Silent fallback: this gesture is an ordinary single swipe (no phrase, nothing lost). */
@@ -1058,6 +1075,18 @@ class Keyboard2View @JvmOverloads constructor(
         continuousGate.reset()
     }
 
+    /**
+     * The dispatched sample's own time on the path's wall clock ([touchPathTimeMs]). The down and
+     * every later sample must read the same clock: with the down stamped at its HANDLING time, one
+     * handled late lay after the first moves, which the segmenter then dropped as out of order
+     * (audit 2026-12-24, H-17).
+     */
+    private fun sampleWallMs(): Long = touchPathTimeMs.takeIf { it >= 0L } ?: System.currentTimeMillis()
+
+    /** The same sample's time on the uptime clock, which the spacebar dwell is measured on. */
+    private fun sampleUptimeMs(): Long =
+        if (touchPathTimeMs >= 0L) touchEventTimeMs else android.os.SystemClock.uptimeMillis()
+
     private fun sampleContinuousSwipe(x: Float, y: Float, key: KeyboardData.Key?) {
         val segmenter = continuousSegmenter ?: return
         val bounds = continuousSpaceBounds ?: return
@@ -1068,10 +1097,8 @@ class Keyboard2View @JvmOverloads constructor(
         val physicalSpace = x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom
         val wasInside = continuousInsideSpace
         continuousInsideSpace = inside
-        // A historical sample (F13) carries its own wall and uptime; the current one is "now".
-        val wallMs = touchPathTimeMs.takeIf { it >= 0L } ?: System.currentTimeMillis()
-        val uptimeMs = if (touchPathTimeMs >= 0L) touchEventTimeMs else android.os.SystemClock.uptimeMillis()
-        segmenter.sample(x, y, wallMs, uptimeMs, key?.takeIf { tribixbite.cleverkeys.swipe.KeyLetter.centreLetterOf(it.keys[0]) != null }, physicalSpace, inside)
+        // Every sample (current or historical, F13) carries its own wall and uptime.
+        segmenter.sample(x, y, sampleWallMs(), sampleUptimeMs(), key?.takeIf { tribixbite.cleverkeys.swipe.KeyLetter.centreLetterOf(it.keys[0]) != null }, physicalSpace, inside)
         if (!inside) {
             continuousDwell?.let { continuousTimer.removeCallbacks(it) }; continuousDwell = null
         } else if (!wasInside) {
@@ -1297,6 +1324,8 @@ class Keyboard2View @JvmOverloads constructor(
     override fun gestureTraceActive(): Boolean = _keyboard2?.isGestureTraceRecording() == true
 
     override fun touchEventTimeMs(): Long = touchEventTimeMs
+
+    override fun touchPathTimeMs(): Long = touchPathTimeMs
 
     /**
      * Add what only this view knows (density, keyboard height setting, orientation, layout) and
@@ -1728,6 +1757,10 @@ class Keyboard2View @JvmOverloads constructor(
         if (event == null) return false
         // Read by onSwipeMove, which Pointers calls from inside this dispatch.
         touchEventTimeMs = event.eventTime
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            wallMinusUptimeMs = System.currentTimeMillis() - android.os.SystemClock.uptimeMillis()
+        }
+        touchPathTimeMs = pathTimeOf(event.eventTime)
 
         val action = event.actionMasked
         // Typing (a key press, or a finger tracing a swipe) holds a moving backdrop still; it
@@ -1771,23 +1804,22 @@ class Keyboard2View @JvmOverloads constructor(
             MotionEvent.ACTION_MOVE -> {
                 // F13 (robustness audit 2026-12-10): the samples Android batched into this event
                 // (a panel faster than the display, or a main-thread stall) feed the swipe path,
-                // oldest first, each with its own event time and its time on the path's wall
-                // clock (handling time minus the sample's age), then the current sample as before.
+                // oldest first, each with its own event time and that time on the path's clock
+                // ([pathTimeOf]), then the current sample as before.
                 val history = event.historySize
                 if (history > 0) {
-                    val handledAtWall = System.currentTimeMillis()
                     val latest = event.eventTime
                     try {
                         for (h in 0 until history) {
                             val t = event.getHistoricalEventTime(h)
                             touchEventTimeMs = t
-                            touchPathTimeMs = handledAtWall - (latest - t)
+                            touchPathTimeMs = pathTimeOf(t)
                             for (p in 0 until event.pointerCount)
                                 _pointers.onTouchMoveHistorical(event.getHistoricalX(p, h), event.getHistoricalY(p, h), event.getPointerId(p))
                         }
                     } finally {
                         touchEventTimeMs = latest
-                        touchPathTimeMs = -1L
+                        touchPathTimeMs = pathTimeOf(latest)
                     }
                 }
                 for (p in 0 until event.pointerCount)
@@ -2083,12 +2115,16 @@ class Keyboard2View @JvmOverloads constructor(
             return
         if (VERSION.SDK_INT >= 29) {
             // Disable the back-gesture on the keyboard area (reused Rect — onLayout
-            // is a layout op, lint DrawAllocation applies)
+            // is a layout op, lint DrawAllocation applies). In the view's OWN coordinates, not
+            // its position in the parent: under the suggestion strip or a pane the difference is
+            // that strip's or pane's height (audit 2026-12-24, H-9).
+            val excludedLeft = _marginLeft.toInt()
+            val excludedTop = _config.snapshot.marginTop.toInt()
             _gestureExclusionRect.set(
-                left + _marginLeft.toInt(),
-                top + _config.snapshot.marginTop.toInt(),
-                right - _marginRight.toInt(),
-                bottom - _marginBottom.toInt()
+                excludedLeft,
+                excludedTop,
+                (right - left - _marginRight.toInt()).coerceAtLeast(excludedLeft),
+                (bottom - top - _marginBottom.toInt()).coerceAtLeast(excludedTop)
             )
             systemGestureExclusionRects = listOf(_gestureExclusionRect)
         }
@@ -2517,6 +2553,8 @@ class Keyboard2View @JvmOverloads constructor(
         // startup load doesn't leak an uncancelled scope when this view is detached or
         // replaced (theme change re-creates the whole Keyboard2View via
         // CleverKeysService.onThemeChanged / stale-theme rebuild in onStartInputView).
+        // It also drops the presses in progress and their timers. Latched and locked modifiers
+        // stay: an ordinary setInputView and a minimize detach this same view and attach it again.
         // A Keyboard2View is never re-attached after its replacement; the mappings are
         // held in the ShortSwipeCustomizationManager singleton, so cancelling the (idempotent,
         // already-guarded) load here loses nothing.
@@ -3008,6 +3046,21 @@ class Keyboard2View @JvmOverloads constructor(
     // Pinned by DeadPlumbingDriftTest.
 
     companion object {
+        /**
+         * The width [setKeyboard] pre-computes the key width from: the view's own width once it
+         * has been laid out, the display's only before the first layout.
+         *
+         * Minecraft landscape resize (Saga .83, 2026-12-19): Minecraft Bedrock's chat restarts
+         * input on every character, and every restart calls [setKeyboard]. It used the display
+         * width (2400 px) while [onMeasure] uses the view's (the Saga's landscape IME window
+         * leaves out its 118 px camera cutout), and its [reset] draws at once while the layout
+         * it requests lands a few frames later: for ~5 frames per character the key rows were
+         * 118 px wider, left edge fixed, then snapped back. Where the view spans the display
+         * (Pixel 8 Pro, cutout mode ALWAYS on API 35+) the two widths agree and nothing moved.
+         */
+        internal fun keyGeometryWidth(viewWidth: Int, displayWidth: Int): Int =
+            if (viewWidth > 0) viewWidth else displayWidth
+
         private var _currentWhat = 0
         private val _tmpRect = RectF()
         /** Key-press preview paints (a look's), allocated once. */

@@ -131,6 +131,9 @@
     <string name="private_copy_expose_dialog_message">Questa voce è stata copiata in privato. Copiandola negli appunti di sistema il testo viene esposto all\'app in primo piano e ad altri gestori degli appunti. Copiare comunque?</string>
     <string name="private_copy_expose_dialog_confirm">Copia comunque</string>
     <string name="private_copy_expose_dialog_cancel">Annulla</string>
+    <string name="private_share_expose_dialog_title">Condividere il testo privato?</string>
+    <string name="private_share_expose_dialog_message">Questa voce è stata copiata in privato. Condividendola, il testo selezionato viene passato all\'app che scegli. Condividere comunque?</string>
+    <string name="private_share_expose_dialog_confirm">Condividi comunque</string>
     <string name="private_copy_too_large">Elemento degli appunti troppo grande (%1$d KB). Il limite è %2$d KB.</string>
     <!-- #156 Private-only filter -->
     <string name="clipboard_filter_private_only">Solo privati</string>
@@ -254,9 +257,9 @@
     <string name="clipboard_entry_expand_descr">Espandi o comprimi la voce</string>
     <string name="clipboard_entry_edit_descr">Modifica voce</string>
     <string name="clipboard_entry_pin_descr">Fissa voce</string>
-    <string name="clipboard_entry_unpin_descr">Sblocca voce</string>
+    <string name="clipboard_entry_unpin_descr">Rimuovi dagli elementi fissati</string>
     <string name="clipboard_entry_todo_descr">Aggiungi alle attività</string>
-    <string name="clipboard_entry_done_descr">Attiva/disattiva completata</string>
+    <string name="clipboard_entry_done_descr">Attiva/disattiva stato completato</string>
     <string name="clipboard_entry_status_descr">Cambia stato attività</string>
     <string name="clipboard_entry_tags_descr">Modifica tag</string>
 
@@ -274,6 +277,18 @@
     <!-- Emoji picker -->
     <string name="emoji_search_hint">Cerca emoji…</string>
     <string name="emoji_close">Chiudi selettore emoji</string>
+    <string name="emoji_tab_recent">Usate di recente</string>
+    <string name="emoji_tab_smileys">Faccine</string>
+    <string name="emoji_tab_people">Persone</string>
+    <string name="emoji_tab_animals">Animali e natura</string>
+    <string name="emoji_tab_food">Cibo e bevande</string>
+    <string name="emoji_tab_travel">Viaggi e luoghi</string>
+    <string name="emoji_tab_activities">Attività</string>
+    <string name="emoji_tab_objects">Oggetti</string>
+    <string name="emoji_tab_symbols">Simboli</string>
+    <string name="emoji_tab_flags">Bandiere</string>
+    <string name="emoji_tab_new">Nuove emoji</string>
+    <string name="emoji_tab_emoticons">Emoticon</string>
     <string name="emoji_no_results_query">Nessuna emoji trovata per «%1$s»</string>
 
     <!-- GIF picker -->
@@ -357,6 +372,7 @@
     <string name="settings_search_words_hint">Cerca parole…</string>
     <string name="settings_perf_stats_title">Statistiche delle prestazioni</string>
     <string name="settings_copy_version_desc">Copia informazioni versione</string>
+    <string name="settings_version_long_click_label">copiare le informazioni sulla versione</string>
 
     <!-- Schede attività -->
     <string name="activities_section_title">📱 Attività</string>
@@ -369,7 +385,7 @@
     <string name="activities_layout_title">Gestione layout</string>
     <string name="activities_layout_desc">QWERTY, Dvorak, Colemak &amp; altro</string>
     <string name="activities_calibration_title">Calibrazione scorrimenti brevi</string>
-    <string name="activities_calibration_desc">Esercita e regola la sensibilità dei gesti</string>
+    <string name="activities_calibration_desc">Esercitati e regola la sensibilità dei gesti</string>
     <string name="activities_whats_new_title">Novità</string>
     <string name="activities_whats_new_desc">Scopri le ultime funzionalità e il registro delle modifiche</string>
 
@@ -487,7 +503,7 @@
     <string name="autocorrect_enable_title">Abilita correzione automatica</string>
     <string name="autocorrect_enable_desc">Correggi automaticamente le parole errate</string>
     <string name="autocorrect_backspace_undo_title">Annulla autocorrezione con Backspace</string>
-    <string name="autocorrect_backspace_undo_desc">Premendo Backspace subito dopo un\'autocorrezione ripristina la parola originale</string>
+    <string name="autocorrect_backspace_undo_desc">Premere Backspace subito dopo un\'autocorrezione ripristina la parola originale</string>
     <string name="autocorrect_min_word_length_title">Lunghezza minima parola</string>
     <string name="autocorrect_min_word_length_desc">Non correggere le parole più corte di questa lunghezza (2–5 lettere)</string>
     <string name="autocorrect_char_match_threshold_title">Soglia corrispondenza caratteri</string>
@@ -547,7 +563,7 @@
     <string name="clipboard_sanitize_links_title">Sanifica parametri di tracciamento</string>
     <string name="clipboard_sanitize_links_desc">Rimuovi utm_*, fbclid, ecc. dagli URL copiati. Basato su ClearURLs.</string>
     <string name="clipboard_sanitize_system_title">Pulisci anche gli appunti di sistema</string>
-    <string name="clipboard_sanitize_system_desc">Quando un URL copiato viene pulito, sovrascrive anche gli appunti di sistema, così le incollate in qualsiasi app risultano sanificate, non solo nel pannello CleverKeys.</string>
+    <string name="clipboard_sanitize_system_desc">Quando un URL copiato viene pulito, sovrascrive anche gli appunti di sistema, così il testo incollato in qualsiasi app risulta sanificato, non solo nel pannello CleverKeys.</string>
     <string name="clipboard_embed_enrich_title">Arricchisci embed per la condivisione</string>
     <string name="clipboard_embed_enrich_desc">Riscrive x.com → fxtwitter.com, reddit.com → rxddit.com, ecc.</string>
     <string name="clipboard_custom_rules_title">Usa regole personalizzate</string>
@@ -739,15 +755,15 @@
     <string name="dict_word_too_long_for_swipe_title">Aggiunta, ma troppo lunga per lo scorrimento</string>
     <plurals name="dict_word_too_long_for_swipe_msg"><item quantity="one">\"%1$s\" è stata aggiunta per la digitazione, ma CTC richiede %2$d passaggi e può decodificarne solo %3$d. Lo scorrimento non la proporrà.</item><item quantity="many">\"%1$s\" è stata aggiunta per la digitazione, ma CTC richiede %2$d passaggi e può decodificarne solo %3$d. Lo scorrimento non la proporrà.</item><item quantity="other">\"%1$s\" è stata aggiunta per la digitazione, ma CTC richiede %2$d passaggi e può decodificarne solo %3$d. Lo scorrimento non la proporrà.</item></plurals>
     <string name="gesture_finger_occlusion_title">Correzione offset tocco</string>
-    <string name="gesture_finger_occlusion_desc">Sposta la lettura del gesto rispetto al polpastrello, in percentuale di una fila di tasti. Positivo se i gesti risultano sopra i tasti, negativo se sotto. Disattivato per impostazione predefinita.</string>
+    <string name="gesture_finger_occlusion_desc">Sposta la lettura dello scorrimento rispetto al polpastrello, in percentuale di una fila di tasti. Positivo se gli scorrimenti risultano sopra i tasti a cui miri, negativo se sotto. Disattivato per impostazione predefinita.</string>
     <string name="gesture_touch_smoothing_title">Smussamento del tocco</string>
     <string name="gesture_touch_smoothing_desc">Punti usati per la media mobile del percorso. 1 = input grezzo, 3 = consigliato. Usato dal motore geometrico e dalla scia di scorrimento; il motore CTC predefinito legge il percorso grezzo.</string>
     <string name="swipe_engine_fallback_title">Verrà usato il motore geometrico</string>
     <string name="swipe_engine_fallback_desc">CTC non dispone di un dizionario per %1$s; i gesti saranno quindi decodificati dal motore geometrico. CTC supporta: %2$s.</string>
     <string name="collision_warning_title">Trovati conflitti nelle contrazioni</string>
-    <plurals name="collision_warning_body"><item quantity="one">%1$d scorciatoia di un pacchetto importato avrebbe sostituito una parola reale nell’altra lingua attiva (%2$s). Ora è un suggerimento facoltativo.</item><item quantity="many">%1$d scorciatoie di un pacchetto importato avrebbero sostituito parole reali nell’altra lingua attiva (%2$s). Ora sono suggerimenti facoltativi.</item><item quantity="other">%1$d scorciatoie di un pacchetto importato avrebbero sostituito parole reali nell’altra lingua attiva (%2$s). Ora sono suggerimenti facoltativi.</item></plurals>
+    <plurals name="collision_warning_body"><item quantity="one">%1$d scorciatoia di un pacchetto lingua importato avrebbe sostituito una parola reale nell’altra lingua attiva (%2$s). Ora è un suggerimento facoltativo, quindi entrambe le grafie restano disponibili.</item><item quantity="many">%1$d scorciatoie di un pacchetto lingua importato avrebbero sostituito parole reali nell’altra lingua attiva (%2$s). Ora sono suggerimenti facoltativi, quindi entrambe le grafie restano disponibili.</item><item quantity="other">%1$d scorciatoie di un pacchetto lingua importato avrebbero sostituito parole reali nell’altra lingua attiva (%2$s). Ora sono suggerimenti facoltativi, quindi entrambe le grafie restano disponibili.</item></plurals>
     <string name="collision_warning_examples">Scorciatoie interessate:</string>
-    <string name="swipe_context_rescoring_title">Usa il contesto per ordinare</string>
+    <string name="swipe_context_rescoring_title">Usa il contesto per ordinare gli scorrimenti</string>
     <string name="swipe_context_rescoring_desc">Riordina i suggerimenti di scorrimento usando le coppie di parole che hai già digitato su questo dispositivo. Interviene solo sui risultati quasi alla pari: un gesto riconosciuto con chiarezza non viene mai scavalcato. Non ha effetto finché la tastiera non ha imparato dalla tua digitazione, il che richiede l’apprendimento sul dispositivo attivo.</string>
 
     <!-- ARC-067 batch (2026-09-01): machine translations pending native review -->
@@ -844,6 +860,7 @@
     <string name="backup_password_change_dialog_title">Cambia password di backup</string>
     <string name="backup_password_remove_dialog_title">Rimuovi password di backup</string>
     <string name="backup_password_remove_dialog_body">Il backup/ripristino tramite automazione smetterà di funzionare e le nuove esportazioni saranno non cifrate solo tramite l\'esclusione manuale. Inserisci la password attuale per confermare.</string>
+    <string name="backup_password_remove_unreadable_body">La password salvata non è più leggibile su questo dispositivo, quindi non viene richiesta. Senza password il backup/ripristino tramite automazione smette di funzionare e le nuove esportazioni non sono cifrate. I backup creati con la vecchia password la richiedono ancora.</string>
     <string name="backup_password_current_label">Password attuale</string>
     <string name="backup_password_new_label">Nuova password</string>
     <string name="backup_password_confirm_label">Conferma password</string>
@@ -1085,6 +1102,9 @@
     <string name="layout_manager_custom_desc">Crea un layout di tastiera personalizzato in formato XML</string>
     <string name="layout_manager_create_custom">Crea layout personalizzato</string>
     <string name="layout_manager_editor_title">Editor layout personalizzato</string>
+    <string name="layout_manager_intents_title">Tasti che avviano altre app</string>
+    <string name="layout_manager_intents_message">Premendo questi tasti si avviano i seguenti Intent. Salva solo se ti fidi della provenienza di questo layout.</string>
+    <string name="layout_manager_intents_save">Salva comunque</string>
     <string name="layout_manager_xml_label">XML del layout</string>
     <string name="layout_manager_import_xml">Importa XML</string>
     <string name="layout_manager_export_xml">Esporta XML</string>
@@ -1194,7 +1214,7 @@
     <string name="privacy_learned_source_swipe_corrections">Correzioni dello scorrimento</string>
     <string name="privacy_learned_source_selections">Suggerimenti scelti</string>
     <string name="privacy_learned_manage">Fonti di apprendimento</string>
-    <string name="privacy_learned_forget">Dimentica appreso</string>
+    <string name="privacy_learned_forget">Dimentica dati appresi</string>
     <string name="privacy_learned_forget_body">Elimina tutte le coppie e le terne di parole apprese, i conteggi d\'uso delle parole, la cronologia di selezione dei suggerimenti e le correzioni dello scorrimento. Dizionari e impostazioni non vengono toccati.</string>
     <string name="privacy_delete_data_title">Elimina dati raccolti</string>
     <string name="privacy_delete_data_body">Tutti i dati di scorrimento raccolti verranno eliminati definitivamente.\n\nL\'azione non può essere annullata.</string>
@@ -1264,7 +1284,7 @@
     <string name="settings_sensitivity_preset_low">Bassa</string>
     <string name="settings_sensitivity_preset_medium">Media</string>
     <string name="settings_sensitivity_preset_high">Alta</string>
-    <string name="settings_sensitivity_preset_custom">Personalizzato</string>
+    <string name="settings_sensitivity_preset_custom">Personalizzata</string>
     <string name="settings_swipe_data_refresh">Aggiorna</string>
     <string name="settings_swipe_data_no_results">Nessun risultato per \"%1$s\"</string>
     <string name="settings_swipe_data_empty">Nessun dato ancora raccolto.</string>
@@ -1282,7 +1302,7 @@
     <string name="settings_faq_emoji_q">Come accedo alle emoji?</string>
     <string name="settings_faq_emoji_a">Scorri verso SUD-OVEST sul tasto Fn per aprire il selettore emoji. La ricerca viene precompilata con il testo vicino. Il selettore include categorie, emoji recenti, ricerca e 119 emoticon testuali (kaomoji). Puoi cercare per parola chiave o per nome dell\'emoji.</string>
     <string name="settings_faq_clipboard_q">Come uso gli appunti?</string>
-    <string name="settings_faq_clipboard_a">Scorri verso SUD-OVEST sul tasto Ctrl per aprire la cronologia degli appunti. Il pannello ha le schede Cronologia, Elementi fissati ed Elementi To-do. Tocca il contenuto di un elemento per espanderlo; usa i pulsanti a icona per incollare, spostare tra gli elementi fissati o copiare come To-do. Nota: copiare di nuovo un testo già presente nella cronologia non lo duplica né lo riordina (suggerimento: usa invece la ricerca). I ritagli dei gestori di password e quelli contrassegnati come \"sensibili\" sono esclusi per impostazione predefinita.</string>
+    <string name="settings_faq_clipboard_a">Scorri verso SUD-OVEST sul tasto Ctrl per aprire la cronologia degli appunti. Il pannello ha le schede Cronologia, Elementi fissati ed Elementi To-do. Tocca il contenuto di un elemento per espanderlo; usa i pulsanti a icona per incollare, fissare (come copia: resta anche nella Cronologia) o copiare come To-do. Copiare un testo già presente nella Cronologia sposta quella voce in cima invece di aggiungere un duplicato. I ritagli dei gestori di password e quelli contrassegnati come \"sensibili\" sono esclusi per impostazione predefinita.</string>
     <string name="settings_faq_swipe_typing_q">Come funziona la digitazione a scorrimento?</string>
     <string name="settings_faq_swipe_typing_a">Tocca la prima lettera della parola, fai scorrere il dito su ogni lettera senza sollevarlo, poi rilascia sull\'ultima lettera. Un gesto più veloce può dare risultati migliori. Per scegliere il decodificatore, vai in Impostazioni → Digitazione a scorrimento → Motore di previsione: CTC per le lingue e i layout che supporta, oppure Geometrico, che funziona con qualsiasi layout.</string>
     <string name="settings_faq_other_languages_q">Posso usare lo scorrimento in altre lingue?</string>
@@ -1303,7 +1323,7 @@
     <string name="autocorrect_ranking_band">Fascia di punteggio, poi frequenza</string>
     <string name="autocorrect_ranking_channel">Costo delle modifiche più frequenza</string>
     <string name="autocorrect_band_gap_title">Ampiezza della fascia di punteggio</string>
-    <string name="autocorrect_band_gap_desc">Le parole i cui punteggi differiscono meno di questo valore sono a pari merito e vince la più comune. Un valore più alto lascia prevalere la frequenza su più errori.</string>
+    <string name="autocorrect_band_gap_desc">Le parole i cui punteggi differiscono per meno di questo valore sono a pari merito e vince la più comune. Un valore più alto lascia prevalere la frequenza su più errori.</string>
     <string name="autocorrect_transposition_penalty_title">Penalità per lettere scambiate</string>
     <string name="autocorrect_transposition_penalty_desc">Punteggio perso da una parola ottenuta scambiando due lettere vicine (teh → the), diviso per la lunghezza della parola</string>
     <string name="autocorrect_dropped_double_title">Ripristina doppia mancante</string>
@@ -1536,6 +1556,12 @@
     <string name="gif_replace_dialog_title">Pacchetto già installato</string>
     <string name="gif_replace_dialog_body">\"%1$s\" è già installato. Sostituirlo con il file selezionato? (Reimportare un pacchetto ricostruito ne aggiorna le GIF.)</string>
     <string name="gif_replace_dialog_confirm">Sostituisci</string>
+    <string name="pack_share_confirm_title">Importare questo pacchetto?</string>
+    <string name="pack_share_confirm_body_language">Un\'altra app ha inviato un pacchetto lingua a CleverKeys: %1$s. Importalo solo se ti fidi della sua provenienza.</string>
+    <string name="pack_share_confirm_body_voice">Un\'altra app ha inviato un pacchetto vocale a CleverKeys: %1$s. Importalo solo se ti fidi della sua provenienza.</string>
+    <string name="pack_share_confirm_body_gif">Un\'altra app ha inviato un pacchetto GIF a CleverKeys: %1$s. Importalo solo se ti fidi della sua provenienza.</string>
+    <string name="pack_share_confirm_replaces">Sostituisce il pacchetto installato %1$s.</string>
+    <string name="pack_share_confirm_import">Importa</string>
     <string name="gif_toast_pack_removed">Pacchetto GIF rimosso</string>
     <string name="gif_toast_all_removed">Tutti i dati GIF rimossi</string>
     <string name="privacy_error_loading_data">Errore durante il caricamento dei dati: %1$s</string>
@@ -1546,13 +1572,7 @@
     <string name="backup_headless_throttled">Azione di backup limitata — riprova tra un momento</string>
     <string name="backup_headless_plaintext_rejected">Importazione non riuscita: i backup non cifrati non sono accettati tramite automazione — usa il pulsante Importa dell\'app</string>
     <string name="backup_headless_invalid_base64">Dati base64 non validi: %1$s</string>
-    <string name="backup_headless_failure_label">%1$s (%2$s)</string>
-    <string name="backup_headless_reason_malformed">dati di backup non validi</string>
     <string name="backup_headless_reason_unreadable">file non leggibile</string>
-    <string name="backup_headless_reason_access_denied">accesso negato</string>
-    <string name="backup_headless_reason_io">errore di I/O</string>
-    <string name="backup_headless_reason_invalid_input">input non valido</string>
-    <string name="backup_headless_reason_see_logcat">vedi logcat</string>
     <string name="backup_headless_result_with_path">%1$s: %2$s</string>
     <string name="backup_headless_dict_exported">Dizionari esportati: %1$d parole personalizzate + %2$d disabilitate</string>
     <string name="backup_headless_dict_export_failed">Esportazione dizionario non riuscita: %1$s</string>
@@ -1883,7 +1903,7 @@
     <string name="short_swipe_intent_app_not_found">App non trovata per l\'Intent</string>
     <string name="short_swipe_intent_permission_denied">Autorizzazione negata per l\'Intent</string>
     <string name="short_swipe_intent_missing_target">L\'Intent deve avere un\'azione o un nome pacchetto</string>
-    <string name="short_swipe_intent_package_missing">Pacchetto non installato: %1$s</string>
+    <string name="short_swipe_intent_own_app">Un Intent non può aprire CleverKeys né le sue azioni interne. Assegna invece il comando corrispondente.</string>
     <string name="short_swipe_intent_uri_no_scheme">URI non valido (schema mancante): %1$s</string>
     <string name="short_swipe_pinned_read_failed">Impossibile leggere l\'elemento fissato</string>
     <string name="intent_preset_open_browser">Apri browser</string>
@@ -2772,7 +2792,7 @@
     <string name="theme_pill_enter">Invio a pillola</string>
     <string name="theme_pill_action">Tasto azione a pillola</string>
     <string name="theme_pill_numbers">Tasto 123 a pillola</string>
-    <string name="theme_letter_emoji">Tasto emoji disegnato come una lettera</string>
+    <string name="theme_letter_emoji">Tasto emoji disegnato come un tasto con una lettera</string>
     <string name="theme_function_chars">Caratteri disegnati come tasti funzione</string>
     <string name="theme_dynamic_color">Segui i colori dello sfondo (Android 12+)</string>
     <string name="theme_shape_function_label_scale">Dimensione testo tasti funzione</string>

@@ -3,14 +3,21 @@ package tribixbite.cleverkeys.clipboard
 import android.util.Log
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import io.mockk.Runs
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
+import io.mockk.verify
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import tribixbite.cleverkeys.ClipboardHistoryView
+import tribixbite.cleverkeys.TextActionLauncher
 import tribixbite.cleverkeys.clipboard.ClipboardEditorRowFixture.Companion.entry
+import tribixbite.cleverkeys.clipboard.ClipboardEditorRowFixture.Companion.setField
 
 /**
  * What a cut or copy INSIDE the clipboard editor leaves on Android's clipboard after Save.
@@ -53,16 +60,26 @@ class ClipboardEditCutFollowTest {
         unmockkAll()
     }
 
-    /** Replace the row fixture's field with a [ClipboardEditField] mock; returns its toolbar handler. */
-    private fun withEditFieldMock(): () -> ((Int) -> Boolean)? {
+    /**
+     * Replace the row fixture's field with a [ClipboardEditField] mock over a row that is
+     * [private] or not; returns its toolbar handler.
+     */
+    private fun withEditFieldMock(private: Boolean = false): () -> ((Int) -> Boolean)? {
         var handler: ((Int) -> Boolean)? = null
         val field = mockk<ClipboardEditField>(relaxed = true)
         every { field.textMenuHandler = any() } answers { handler = firstArg() }
         every { field.textMenuHandler } answers { handler }
+        guardWrites.clear()
+        every { field.guardsPrivateText = any() } answers { guardWrites += firstArg<Boolean>() }
         rowFixture.clear()
-        rowFixture = ClipboardEditorRowFixture(listOf(entry(url)), service = services.service, field = field, context = services.context)
+        rowFixture = ClipboardEditorRowFixture(
+            listOf(entry(url, isPrivate = private)), service = services.service, field = field, context = services.context,
+        )
         return { handler }
     }
+
+    /** Every value the list wrote to the field's [ClipboardEditField.guardsPrivateText], in order. */
+    private val guardWrites = mutableListOf<Boolean>()
 
     /** Open the URL row; select the first `rustdesk` (the org segment). */
     private fun openAndSelectTheOrg() {
@@ -156,7 +173,116 @@ class ClipboardEditCutFollowTest {
         openAndSelectTheOrg()
 
         assertWithMessage("select all is the platform's").that(handler()?.invoke(android.R.id.selectAll)).isFalse()
-        assertWithMessage("share is the platform's").that(handler()?.invoke(android.R.id.shareText)).isFalse()
+        assertWithMessage("share on an ordinary entry is the platform's").that(handler()?.invoke(android.R.id.shareText)).isFalse()
+    }
+
+    /**
+     * #156: the toolbar's Share on a PRIVATE entry asks first. Before the fix the platform's Share
+     * ran (the handler returned false) and the selection reached the share sheet unasked. The
+     * confirmation dialog itself is stood in for (Android's AlertDialog is a stub on the JVM).
+     */
+    @Test
+    fun theTextToolbarsShareOnAPrivateEntryAsksFirst() {
+        val handler = withEditFieldMock(private = true)
+        mockkObject(TextActionLauncher)
+        every { TextActionLauncher.share(any(), any(), any()) } just Runs
+        every { rowFixture.view.confirmPrivateShare(any()) } just Runs
+        services.systemClip = "meet at 5"
+        openAndSelectTheOrg()
+
+        assertWithMessage("the editor takes the toolbar's Share on a private entry, so the platform's never runs")
+            .that(handler()?.invoke(android.R.id.shareText)).isTrue()
+        verify(exactly = 1) { rowFixture.view.confirmPrivateShare("rustdesk") }
+        verify(exactly = 0) { TextActionLauncher.share(any(), any(), any()) }
+        assertWithMessage("sharing never touches Android's clipboard").that(services.systemClip).isEqualTo("meet at 5")
+    }
+
+    /**
+     * #156: the field of a PRIVATE entry being edited is told to guard its text (no text
+     * classifier, no other app's toolbar action, no drag out: ClipboardEditField.guardsPrivateText),
+     * and stops guarding when the row is bound outside the edit again. Before the fix the list
+     * never told it, so the classifier's actions, PROCESS_TEXT items and a drag carried the
+     * selection out without the confirmation Cut, Copy and Share ask for.
+     */
+    @Test
+    fun aPrivateEntrysEditFieldGuardsItsTextUntilTheEditEnds() {
+        withEditFieldMock(private = true)
+        openAndSelectTheOrg()
+        assertWithMessage("the edited private row's field guards its text").that(guardWrites.lastOrNull()).isTrue()
+
+        rowFixture.view.cancelEdit()
+        rowFixture.render()
+        assertWithMessage("bound outside the edit, the recycled field guards nothing").that(guardWrites.lastOrNull()).isFalse()
+    }
+
+    /**
+     * #156: after ✕ the field stays on screen, its toolbar maybe open, until the row is bound
+     * again. The edit is over then, so the handler left the toolbar's Copy, Cut and Share to the
+     * platform, which asks nothing.
+     */
+    @Test
+    fun aPrivateFieldStillOnScreenAfterTheEditEndedGivesNothingAway() {
+        val outbound = listOf(android.R.id.copy, android.R.id.cut, android.R.id.shareText, PrivateTextGuard.TEXT_ASSIST_ID)
+        for (end in listOf<(ClipboardHistoryView) -> Unit>({ it.cancelEdit() }, { it.suspendEdit() })) {
+            val handler = withEditFieldMock(private = true)
+            services.systemClip = "meet at 5"
+            openAndSelectTheOrg()
+            end(rowFixture.view)  // the row is not bound again yet
+
+            for (id in outbound) {
+                assertWithMessage("action $id is taken from the platform").that(handler()?.invoke(id)).isTrue()
+            }
+            assertWithMessage("nothing reached Android's clipboard").that(services.systemClip).isEqualTo("meet at 5")
+            assertWithMessage("no selection is left for the toolbar").that(rowFixture.selectionStart).isEqualTo(rowFixture.selectionEnd)
+            assertWithMessage("the field still guards its text").that(guardWrites.last()).isTrue()
+        }
+    }
+
+    /** The same when another, ordinary row's edit has begun before the private field was bound again. */
+    @Test
+    fun aPrivateFieldIsStillGuardedOnceAnOrdinaryRowIsEdited() {
+        val handler = withEditFieldMock(private = true)
+        openAndSelectTheOrg()
+        rowFixture.view.cancelEdit()
+        rowFixture.view.setField("paginatedHistory", listOf(entry("ordinary")))
+        rowFixture.view.edit_entry(0)
+
+        assertThat(handler()?.invoke(android.R.id.shareText)).isTrue()
+    }
+
+    /** ✕ puts the row back at once, not when the reload lands; Save waits for the reload's new text. */
+    @Test
+    fun cancelBindsTheRowAgainWithoutWaitingForTheReload() {
+        rowFixture.view.edit_entry(0)
+        rowFixture.render()
+        val before = rowFixture.dataChanges
+        rowFixture.view.cancelEdit()
+        assertThat(rowFixture.dataChanges).isEqualTo(before + 1)
+    }
+
+    @Test
+    fun anOrdinaryEntrysEditFieldKeepsThePlatformsBehaviour() {
+        withEditFieldMock(private = false)
+        openAndSelectTheOrg()
+        assertWithMessage("an ordinary entry's field is never guarded").that(guardWrites).doesNotContain(true)
+    }
+
+    /**
+     * #156: the text classifier's assist item (Call, Open, Translate) reaches the toolbar handler
+     * on API 26–27; on a PRIVATE entry the editor swallows it, on an ordinary one it stays the
+     * platform's.
+     */
+    @Test
+    fun theClassifiersAssistItemOnAPrivateEntryIsSwallowed() {
+        val handler = withEditFieldMock(private = true)
+        openAndSelectTheOrg()
+        assertWithMessage("a private entry's assist item never runs")
+            .that(handler()?.invoke(PrivateTextGuard.TEXT_ASSIST_ID)).isTrue()
+
+        val ordinary = withEditFieldMock(private = false)
+        openAndSelectTheOrg()
+        assertWithMessage("an ordinary entry's assist item is the platform's")
+            .that(ordinary()?.invoke(PrivateTextGuard.TEXT_ASSIST_ID)).isFalse()
     }
 
     @Test

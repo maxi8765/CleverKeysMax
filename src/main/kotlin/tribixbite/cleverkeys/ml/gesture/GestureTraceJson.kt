@@ -8,7 +8,7 @@ import kotlin.math.roundToInt
 
 /**
  * Wire format of one [GestureTrace] (schema [VERSION]), broadcast by the IME to the Swipe Debug
- * screen and embedded verbatim in a session export ([FlickSessionExport]). org.json only, so the
+ * screen and embedded verbatim in a session export ([GestureSessionExport]). org.json only, so the
  * schema is pinned by pure JVM tests (`GestureTraceJsonTest`).
  *
  * Coordinates are keyboard-view px rounded to 0.1; times are ms since touch-down. Distances in dp
@@ -71,6 +71,8 @@ object GestureTraceJson {
                     put(JSONArray().put(r1(trace.x(i))).put(r1(trace.y(i))).put(trace.t(i).roundToInt()))
                 }
             })
+            // Only when the trace hit GestureTrace.MAX_POINTS: samples replaced by newer ones.
+            if (trace.droppedPoints > 0) put("points_dropped", trace.droppedPoints)
             put("release", JSONObject().apply {
                 put("x", r1(trace.releaseX)); put("y", r1(trace.releaseY))
                 put("dx", r1(dx)); put("dy", r1(dy))

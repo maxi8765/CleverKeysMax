@@ -107,6 +107,9 @@
     <string name="private_copy_expose_dialog_message">この項目はプライベートにコピーされています。システムのクリップボードにコピーすると、前面のアプリや他のクリップボードマネージャーにテキストが公開されます。それでもコピーしますか?</string>
     <string name="private_copy_expose_dialog_confirm">コピーする</string>
     <string name="private_copy_expose_dialog_cancel">キャンセル</string>
+    <string name="private_share_expose_dialog_title">プライベートなテキストを共有しますか?</string>
+    <string name="private_share_expose_dialog_message">この項目はプライベートにコピーされています。共有すると、選択したテキストが選んだアプリに渡されます。それでも共有しますか?</string>
+    <string name="private_share_expose_dialog_confirm">それでも共有する</string>
     <string name="private_copy_too_large">クリップボードの項目が大きすぎます(%1$d KB)。上限は %2$d KB です。</string>
     <!-- #156 Private-only filter -->
     <string name="clipboard_filter_private_only">プライベートのみ</string>
@@ -131,7 +134,7 @@
 
     <!-- Accessibility Section -->
     <string name="settings_section_accessibility">♿ ユーザー補助</string>
-    <string name="settings_screen_reader_note">✓ スクリーンリーダー(TalkBack)は常に有効です</string>
+    <string name="settings_screen_reader_note">✓ スクリーンリーダー(TalkBack)への対応は常に有効です</string>
 
     <!-- Advanced Section -->
     <string name="settings_section_advanced">🔧 詳細設定</string>
@@ -246,6 +249,18 @@
     <!-- Emoji Picker -->
     <string name="emoji_search_hint">絵文字を検索…</string>
     <string name="emoji_close">絵文字ピッカーを閉じる</string>
+    <string name="emoji_tab_recent">最近使用した絵文字</string>
+    <string name="emoji_tab_smileys">スマイリー</string>
+    <string name="emoji_tab_people">人</string>
+    <string name="emoji_tab_animals">動物と自然</string>
+    <string name="emoji_tab_food">食べ物と飲み物</string>
+    <string name="emoji_tab_travel">旅行と場所</string>
+    <string name="emoji_tab_activities">アクティビティ</string>
+    <string name="emoji_tab_objects">物</string>
+    <string name="emoji_tab_symbols">記号</string>
+    <string name="emoji_tab_flags">旗</string>
+    <string name="emoji_tab_new">新しい絵文字</string>
+    <string name="emoji_tab_emoticons">顔文字</string>
     <string name="emoji_no_results_query">\"%1$s\" に一致する絵文字が見つかりません</string>
 
     <!-- GIF Picker -->
@@ -318,6 +333,7 @@
     <string name="settings_search_words_hint">単語を検索…</string>
     <string name="settings_perf_stats_title">パフォーマンス統計</string>
     <string name="settings_copy_version_desc">バージョン情報をコピー</string>
+    <string name="settings_version_long_click_label">バージョン情報をコピーする</string>
     <string name="activities_section_title">📱 アクティビティ</string>
     <string name="activities_dictionary_title">辞書マネージャー</string>
     <string name="activities_dictionary_desc">カスタム単語、無効化単語、語彙</string>
@@ -701,8 +717,8 @@
     <string name="swipe_engine_fallback_title">幾何エンジンを使用します</string>
     <string name="swipe_engine_fallback_desc">CTC には %1$s の辞書がないため、幾何エンジンでスワイプを解析します。CTC の対応言語: %2$s。</string>
     <string name="collision_warning_title">短縮形の競合が見つかりました</string>
-    <plurals name="collision_warning_body"><item quantity="other">インポートした言語パックの %1$d 件のショートカットが、別の有効な言語 (%2$s) の実在語を書き換える可能性がありました。現在は任意候補です。</item></plurals>
-    <string name="collision_warning_examples">影響するショートカット:</string>
+    <plurals name="collision_warning_body"><item quantity="other">インポートした言語パックの %1$d 件のショートカットが、別の有効な言語 (%2$s) の実在語を書き換えてしまうところでした。現在は候補として表示するだけなので、どちらのつづりも引き続き使えます。</item></plurals>
+    <string name="collision_warning_examples">影響を受けるショートカット:</string>
     <string name="swipe_context_rescoring_title">文脈でスワイプ候補を並べ替える</string>
     <string name="swipe_context_rescoring_desc">この端末で入力済みの単語ペアを使ってスワイプ候補を並べ替えます。僅差のときだけ順位を決め、明確に認識されたスワイプは変更しません。キーボードが入力内容から学習するまでは効果がなく、学習には端末内学習を有効にする必要があります。</string>
     <!-- ARC-067 batch (2026-09-01): machine translations pending native review -->
@@ -799,6 +815,7 @@
     <string name="backup_password_change_dialog_title">バックアップパスワードを変更</string>
     <string name="backup_password_remove_dialog_title">バックアップパスワードを削除</string>
     <string name="backup_password_remove_dialog_body">自動化バックアップ/復元は動作しなくなり、新しいエクスポートは手動のオプトアウトによる非暗号化のみになります。確認のため現在のパスワードを入力してください。</string>
+    <string name="backup_password_remove_unreadable_body">保存されたパスワードはこの端末で読み取れなくなったため、入力は求められません。パスワードがないと自動化バックアップ/復元は動作せず、新しいエクスポートは暗号化されません。以前のパスワードで作成したバックアップには、引き続きそのパスワードが必要です。</string>
     <string name="backup_password_current_label">現在のパスワード</string>
     <string name="backup_password_new_label">新しいパスワード</string>
     <string name="backup_password_confirm_label">パスワードの確認</string>
@@ -1040,6 +1057,9 @@
     <string name="layout_manager_custom_desc">XML 形式でカスタムキーボードレイアウトを作成</string>
     <string name="layout_manager_create_custom">カスタムレイアウトを作成</string>
     <string name="layout_manager_editor_title">カスタムレイアウトエディター</string>
+    <string name="layout_manager_intents_title">他のアプリを起動するキー</string>
+    <string name="layout_manager_intents_message">これらのキーを押すと次のインテントが起動します。このレイアウトの入手元を信頼できる場合のみ保存してください。</string>
+    <string name="layout_manager_intents_save">このまま保存</string>
     <string name="layout_manager_xml_label">レイアウト XML</string>
     <string name="layout_manager_import_xml">XML をインポート</string>
     <string name="layout_manager_export_xml">XML をエクスポート</string>
@@ -1235,7 +1255,7 @@
     <string name="settings_faq_emoji_q">絵文字はどうやって使いますか？</string>
     <string name="settings_faq_emoji_a">Fn キーで「南西」にスワイプすると、絵文字ピッカーが開きます。検索欄には近くのテキストが自動的に入力されます。ピッカーには、カテゴリ、最近使用したもの、検索、119 個の顔文字が含まれます。キーワードや絵文字の名前で検索できます。</string>
     <string name="settings_faq_clipboard_q">クリップボードはどうやって使いますか？</string>
-    <string name="settings_faq_clipboard_a">Ctrl キーで「南西」にスワイプすると、クリップボード履歴が開きます。パネルには「履歴」「ピン留め」「Todo」のタブがあります。項目の内容をタップすると展開されます。アイコンボタンで、貼り付け、ピン留めへの移動、Todo としてのコピーができます。注: 履歴にすでにあるテキストをもう一度コピーしても、重複したり並び順が変わったりしません(ヒント: 代わりに検索を使用してください)。パスワードマネージャーのクリップと、「機密」フラグが付いたクリップは、デフォルトで除外されます。</string>
+    <string name="settings_faq_clipboard_a">Ctrl キーで「南西」にスワイプすると、クリップボード履歴が開きます。パネルには「履歴」「ピン留め」「Todo」のタブがあります。項目の内容をタップすると展開されます。アイコンボタンで、貼り付け、ピン留め(コピーが作成され、「履歴」にも残ります)、Todo としてのコピーができます。「履歴」にすでにあるテキストをコピーすると、重複して追加されるのではなく、その項目が先頭に移動します。パスワードマネージャーのクリップと、「機密」フラグが付いたクリップは、デフォルトで除外されます。</string>
     <string name="settings_faq_swipe_typing_q">スワイプ入力はどのように機能しますか？</string>
     <string name="settings_faq_swipe_typing_a">単語の最初の文字に触れ、指を離さずに各文字の上を通るように滑らせて、最後の文字で指を離します。速く動かすほうが良い結果になる場合があります。デコーダーは 設定 → スワイプ入力 → 予測エンジン で選べます。CTC は対応している言語とレイアウトで使え、幾何 はすべてのレイアウトで動作します。</string>
     <string name="settings_faq_other_languages_q">他の言語でもスワイプできますか？</string>
@@ -1256,7 +1276,7 @@
     <string name="autocorrect_ranking_band">スコア帯、次に頻度</string>
     <string name="autocorrect_ranking_channel">編集コスト＋頻度</string>
     <string name="autocorrect_band_gap_title">スコア帯の幅</string>
-    <string name="autocorrect_band_gap_desc">スコアの差がこの値未満の単語は同点とみなし、より一般的な単語を選びます。大きくすると、頻度がより多くの誤りを上回ります。</string>
+    <string name="autocorrect_band_gap_desc">スコアの差がこの値未満の単語は同点とみなし、より一般的な単語を選びます。大きくすると、より多くの誤りがあっても頻度が優先されます。</string>
     <string name="autocorrect_transposition_penalty_title">入れ替わり文字のペナルティ</string>
     <string name="autocorrect_transposition_penalty_desc">隣り合う2文字を入れ替えて得られる単語が失うスコア（teh → the）を単語の長さで割った値</string>
     <string name="autocorrect_dropped_double_title">抜けた重ね文字を補う</string>
@@ -1300,7 +1320,7 @@
     <string name="autocorrect_unfinished_word_mode_off_desc">スペースは tomorr を通常の入力ミスとして扱い、別の単語（timor）に変えることがあります。</string>
     <string name="autocorrect_max_correction_cost_off">オフ</string>
     <string name="autocorrect_short_deletion_scope_title">削除コストの適用範囲</string>
-    <string name="autocorrect_short_deletion_scope_desc">ヘブライ語の1文字の接頭辞にはこのコストが役立ちます。英語では2文字の単語の横の余分な文字(tpo → to)は本当の打ち間違いなので、他の文字では既定でオフです。</string>
+    <string name="autocorrect_short_deletion_scope_desc">ヘブライ語の1文字の接頭辞にはこのコストが役立ちます。英語では2文字の単語の横の余分な文字(tpo → to)は本当の打ち間違いなので、他の文字体系では既定でオフです。</string>
     <string name="autocorrect_short_deletion_scope_hebrew">ヘブライ文字のみ</string>
     <string name="autocorrect_short_deletion_scope_all">すべての言語</string>
     <string name="autocorrect_frequency_ignored">頻度は無視され、編集だけで決まります。</string>
@@ -1423,7 +1443,7 @@
     <string name="backup_section_label_clipboard_media">クリップボードのメディアファイル</string>
     <string name="backup_section_label_learned_data">学習した言語データ</string>
     <string name="backup_result_oversized_excluded">• 大きすぎて読み取れず、このバックアップに含まれていないクリップボード項目: %1$d</string>
-    <string name="backup_result_source_oversized">• このバックアップが大きすぎて読み取れないとして除外したクリップボード項目: %1$d</string>
+    <string name="backup_result_source_oversized">• 大きすぎて読み取れないため、このバックアップから除外されたクリップボード項目: %1$d</string>
     <string name="backup_headless_private_target_refused">拒否しました: その場所は CleverKeys の非公開ストレージ内です。/sdcard/Download などの共有フォルダを使ってください。</string>
     <string name="backup_result_full_clipboard_imported">• インポートしたクリップボード項目: %1$d</string>
     <string name="backup_result_full_clipboard_skipped">• スキップしたクリップボード項目: %1$d(重複)</string>
@@ -1469,6 +1489,12 @@
     <string name="gif_replace_dialog_title">パックはインストール済みです</string>
     <string name="gif_replace_dialog_body">「%1$s」はすでにインストールされています。選択したファイルで置き換えますか？(再構築したパックを再インポートすると、その GIF が更新されます。)</string>
     <string name="gif_replace_dialog_confirm">置き換え</string>
+    <string name="pack_share_confirm_title">このパックをインポートしますか？</string>
+    <string name="pack_share_confirm_body_language">別のアプリから CleverKeys に言語パックが送られました: %1$s。入手元を信頼できる場合にのみインポートしてください。</string>
+    <string name="pack_share_confirm_body_voice">別のアプリから CleverKeys に音声パックが送られました: %1$s。入手元を信頼できる場合にのみインポートしてください。</string>
+    <string name="pack_share_confirm_body_gif">別のアプリから CleverKeys にGIF パックが送られました: %1$s。入手元を信頼できる場合にのみインポートしてください。</string>
+    <string name="pack_share_confirm_replaces">インストール済みのパック「%1$s」を置き換えます。</string>
+    <string name="pack_share_confirm_import">インポート</string>
     <string name="gif_toast_pack_removed">GIF パックを削除しました</string>
     <string name="gif_toast_all_removed">すべての GIF データを削除しました</string>
     <string name="privacy_error_loading_data">データの読み込みエラー: %1$s</string>
@@ -1479,13 +1505,7 @@
     <string name="backup_headless_throttled">バックアップ操作が制限されました — しばらくしてからもう一度お試しください</string>
     <string name="backup_headless_plaintext_rejected">インポートに失敗しました: 自動化では平文バックアップは受け付けられません — アプリの「インポート」ボタンを使用してください</string>
     <string name="backup_headless_invalid_base64">無効な base64 データ: %1$s</string>
-    <string name="backup_headless_failure_label">%1$s(%2$s)</string>
-    <string name="backup_headless_reason_malformed">バックアップデータの形式が不正</string>
     <string name="backup_headless_reason_unreadable">ファイルを読み込めません</string>
-    <string name="backup_headless_reason_access_denied">アクセスが拒否されました</string>
-    <string name="backup_headless_reason_io">I/O エラー</string>
-    <string name="backup_headless_reason_invalid_input">無効な入力</string>
-    <string name="backup_headless_reason_see_logcat">logcat を参照</string>
     <string name="backup_headless_result_with_path">%1$s: %2$s</string>
     <string name="backup_headless_dict_exported">辞書をエクスポートしました: カスタム %1$d + 無効化 %2$d</string>
     <string name="backup_headless_dict_export_failed">辞書のエクスポートに失敗しました: %1$s</string>
@@ -1543,7 +1563,7 @@
         <item quantity="other">インポート済み: %1$s(GIF %2$d 件)</item>
     </plurals>
     <plurals name="privacy_swipe_data_exported">
-        <item quantity="other">%1$d 件のスワイプデータを %2$s でエクスポートしました</item>
+        <item quantity="other">%1$d 件のスワイプデータを %2$s にエクスポートしました</item>
     </plurals>
     <plurals name="backup_headless_settings_imported">
         <item quantity="other">%1$d 件の設定をインポートしました</item>
@@ -1764,7 +1784,7 @@
     <string name="short_swipe_intent_app_not_found">インテントの対象アプリが見つかりません</string>
     <string name="short_swipe_intent_permission_denied">インテントの権限が拒否されました</string>
     <string name="short_swipe_intent_missing_target">インテントにはアクションまたはパッケージ名のどちらかが必要です</string>
-    <string name="short_swipe_intent_package_missing">パッケージがインストールされていません: %1$s</string>
+    <string name="short_swipe_intent_own_app">インテントで CleverKeys 自体やその内部アクションを開くことはできません。代わりに対応するコマンドを割り当ててください。</string>
     <string name="short_swipe_intent_uri_no_scheme">無効な URI(スキームがありません): %1$s</string>
     <string name="short_swipe_pinned_read_failed">ピン留めした項目を読み込めませんでした</string>
     <string name="intent_preset_open_browser">ブラウザーを開く</string>
@@ -2108,7 +2128,7 @@
     <string name="cmd_toggle_true_black_desc">純黒のシーンをオンまたはオフにします</string>
     <string name="scene_true_black_on_message">純黒をオンにしました</string>
     <string name="scene_true_black_off_message">純黒をオフにしました</string>
-    <string name="theme_scenes_true_black_desc">シーンを純黒の夜景で表示します。OLED 画面では電池の消費が減ります</string>
+    <string name="theme_scenes_true_black_desc">シーンの夜景版を純黒の背景に表示します。OLED 画面では電池の消費が減ります</string>
     <string name="cmd_shift">Shift</string>
     <string name="cmd_shift_desc">Shift 修飾キー(大文字/記号)</string>
     <string name="cmd_ctrl">Ctrl</string>

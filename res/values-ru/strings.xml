@@ -39,7 +39,7 @@
     <string name="key_descr_doc_home">В начало документа</string>
     <string name="key_descr_doc_end">В конец документа</string>
     <string name="key_descr_clipboard">Менеджер буфера обмена</string>
-    <string name="key_descr_combining">Составной диакритический знак</string>
+    <string name="key_descr_combining">Комбинируемый диакритический знак</string>
     <string name="key_descr_dead_key">Немая клавиша</string>
     <string name="key_descr_zwj">Соединитель нулевой ширины</string>
     <string name="key_descr_zwnj">Разделитель нулевой ширины</string>
@@ -97,6 +97,9 @@
     <string name="private_copy_expose_dialog_message">Эта запись была скопирована приватно. Копирование её в системный буфер обмена откроет текст активному приложению и другим менеджерам буфера обмена. Всё равно скопировать?</string>
     <string name="private_copy_expose_dialog_confirm">Всё равно скопировать</string>
     <string name="private_copy_expose_dialog_cancel">Отмена</string>
+    <string name="private_share_expose_dialog_title">Поделиться приватным текстом?</string>
+    <string name="private_share_expose_dialog_message">Эта запись была скопирована приватно. При отправке выделенный текст будет передан выбранному вами приложению. Всё равно поделиться?</string>
+    <string name="private_share_expose_dialog_confirm">Всё равно поделиться</string>
     <string name="private_copy_too_large">Элемент буфера обмена слишком большой (%1$d КБ). Ограничение — %2$d КБ.</string>
     <!-- #156 Private-only filter -->
     <string name="clipboard_filter_private_only">Только приватные</string>
@@ -224,7 +227,7 @@
     <string name="clipboard_entry_pin_descr">Закрепить запись</string>
     <string name="clipboard_entry_unpin_descr">Открепить запись</string>
     <string name="clipboard_entry_todo_descr">Добавить в задачи</string>
-    <string name="clipboard_entry_done_descr">Переключить выполнено</string>
+    <string name="clipboard_entry_done_descr">Переключить отметку «выполнено»</string>
     <string name="clipboard_entry_status_descr">Сменить статус задачи</string>
     <string name="clipboard_entry_tags_descr">Редактировать теги</string>
     <string name="clipboard_tags_header">Теги: %1$s</string>
@@ -240,6 +243,18 @@
     <!-- Emoji picker -->
     <string name="emoji_search_hint">Поиск эмодзи…</string>
     <string name="emoji_close">Закрыть выбор эмодзи</string>
+    <string name="emoji_tab_recent">Недавние</string>
+    <string name="emoji_tab_smileys">Смайлики</string>
+    <string name="emoji_tab_people">Люди</string>
+    <string name="emoji_tab_animals">Животные и природа</string>
+    <string name="emoji_tab_food">Еда и напитки</string>
+    <string name="emoji_tab_travel">Путешествия и места</string>
+    <string name="emoji_tab_activities">Занятия</string>
+    <string name="emoji_tab_objects">Предметы</string>
+    <string name="emoji_tab_symbols">Символы</string>
+    <string name="emoji_tab_flags">Флаги</string>
+    <string name="emoji_tab_new">Новые эмодзи</string>
+    <string name="emoji_tab_emoticons">Эмотиконы</string>
     <string name="emoji_no_results_query">Эмодзи для «%1$s» не найдены</string>
 
     <!-- GIF picker -->
@@ -320,6 +335,7 @@
     <string name="settings_search_words_hint">Поиск слов…</string>
     <string name="settings_perf_stats_title">Статистика производительности</string>
     <string name="settings_copy_version_desc">Копировать информацию о версии</string>
+    <string name="settings_version_long_click_label">скопировать информацию о версии</string>
 
     <!-- Activities section (wp8 batch) -->
     <string name="activities_section_title">📱 Инструменты</string>
@@ -396,13 +412,13 @@
     <string name="appearance_right_margin_landscape_desc" formatted="false">Правый отступ в % от ширины экрана</string>
     <string name="appearance_label_brightness_title">Яркость меток</string>
     <string name="appearance_label_brightness_desc" formatted="false">Яркость меток клавиш (0–100%)</string>
-    <string name="appearance_keyboard_opacity_title">Прозрачность клавиатуры</string>
+    <string name="appearance_keyboard_opacity_title">Непрозрачность клавиатуры</string>
     <string name="appearance_keyboard_opacity_desc">Непрозрачность фона клавиатуры</string>
     <string name="appearance_key_opacity_title">Непрозрачность фона клавиш</string>
     <string name="appearance_key_opacity_desc">Непрозрачность заливки каждой клавиши</string>
     <string name="appearance_key_border_opacity_title">Непрозрачность рамки клавиш</string>
     <string name="appearance_key_border_opacity_desc">Непрозрачность контура каждой клавиши</string>
-    <string name="appearance_activated_key_opacity_title">Прозрачность нажатой клавиши</string>
+    <string name="appearance_activated_key_opacity_title">Непрозрачность нажатой клавиши</string>
     <string name="appearance_activated_key_opacity_desc">Непрозрачность при нажатии клавиши</string>
     <string name="appearance_character_size_title">Размер символов</string>
     <string name="appearance_character_size_desc">Множитель размера меток клавиш</string>
@@ -464,9 +480,9 @@
     <string name="autocorrect_typo_forgiveness_desc">Максимальная разница символов (0–5)</string>
     <string name="autocorrect_starting_letter_title">Точность начальной буквы</string>
     <string name="autocorrect_starting_letter_desc">Буквы в начале слова, которые автокоррекция не меняет. При 0 исправляется и неверная первая буква; при 1 и больше — никогда.</string>
-    <string name="backup_protection_state_keystore">Задан — защищён Android Keystore; экспорт шифруется</string>
-    <string name="backup_protection_state_legacy">Задан — устаревшая защита в частном хранилище приложения (Android 5); экспорт шифруется</string>
-    <string name="backup_protection_state_not_set">Не задан</string>
+    <string name="backup_protection_state_keystore">Задана — под защитой Android Keystore; экспорт шифруется</string>
+    <string name="backup_protection_state_legacy">Задана — устаревшая защита в частном хранилище приложения (Android 5); экспорт шифруется</string>
+    <string name="backup_protection_state_not_set">Не задана</string>
     <string name="backup_protection_status">Защита паролем: %1$s</string>
     <string name="backup_passphrase_storage_unavailable">Не удалось безопасно сохранить пароль резервной копии, поэтому он не сохранён. %1$s</string>
     <string name="clipboard_history_title">История буфера обмена</string>
@@ -489,7 +505,7 @@
     <string name="clipboard_text_only_title">Только текст</string>
     <string name="clipboard_text_only_desc">Скрывать медиазаписи и отключить захват медиа</string>
     <string name="clipboard_media_enabled_title">Сохранять медиазаписи</string>
-    <string name="clipboard_media_enabled_desc">Хранить скопированные изображения и другие медиафайлы в истории буфера обмена (когда режим только-текст выключен)</string>
+    <string name="clipboard_media_enabled_desc">Хранить скопированные изображения и другие медиафайлы в истории буфера обмена (когда режим «Только текст» выключен)</string>
     <string name="clipboard_max_media_size_title">Макс. размер медиа</string>
     <string name="clipboard_max_media_size_desc">Пропускать скопированные медиафайлы больше этого размера</string>
     <string name="clipboard_pinned_tab_title">Вкладка «Закреплённые»</string>
@@ -511,8 +527,8 @@
     <string name="clipboard_sanitize_links_title">Очистка параметров отслеживания</string>
     <string name="clipboard_sanitize_links_desc">Удалять utm_*, fbclid и т.д. из скопированных URL. Работает на основе ClearURLs.</string>
     <string name="clipboard_sanitize_system_title">Также очищать системный буфер обмена</string>
-    <string name="clipboard_sanitize_system_desc">При очистке скопированного URL перезаписывать системный буфер обмена, чтобы вставки в любом приложении были очищены.</string>
-    <string name="clipboard_embed_enrich_title">Обогащать вставки для публикации</string>
+    <string name="clipboard_sanitize_system_desc">При очистке скопированного URL перезаписывать и системный буфер обмена, чтобы вставки в любом приложении были очищены, а не только в панели CleverKeys.</string>
+    <string name="clipboard_embed_enrich_title">Улучшать превью ссылок при отправке</string>
     <string name="clipboard_embed_enrich_desc">Заменять x.com → fxtwitter.com, reddit.com → rxddit.com и т.д.</string>
     <string name="clipboard_custom_rules_title">Использовать пользовательские правила</string>
     <string name="clipboard_custom_rules_desc">Применять собственный JSON в формате ClearURLs.</string>
@@ -527,9 +543,9 @@
     <string name="swipe_enable_desc_short_swipes_only">Выключено, пока включено «Только короткие свайпы» (Настройка жестов).</string>
     <string name="gesture_max_distance_desc_short_swipes_only">Не используется, пока включено «Только короткие свайпы»: любой свайп от минимального расстояния — короткий свайп.</string>
     <string name="gesture_vertical_threshold_title">Вертикальный порог</string>
-    <string name="gesture_vertical_threshold_desc" formatted="false">% высоты клавиши, на который нужно сдвинуть палец для выбора строки. Выше = сложнее случайно выбрать строку.</string>
+    <string name="gesture_vertical_threshold_desc" formatted="false">% высоты клавиши, на который нужно сдвинуть палец для выделения строк. Выше = сложнее случайно выделить строки.</string>
     <string name="gesture_vertical_speed_title">Вертикальная скорость</string>
-    <string name="gesture_vertical_speed_desc">Множитель скорости выбора строки (ниже = медленнее). Выбор символа остаётся на полной скорости.</string>
+    <string name="gesture_vertical_speed_desc">Множитель скорости выделения строк (ниже = медленнее). Выделение символов остаётся на полной скорости.</string>
     <string name="gesture_selection_delete_mode_title">Движение выделения</string>
     <string name="gesture_selection_delete_mode_desc">Как движение пальца меняет выделение. «Следовать за пальцем» выделяет по одному символу на каждый шаг перемещения; движение назад уменьшает выделение.</string>
     <string name="gesture_selection_delete_mode_speed">Скорость по расстоянию</string>
@@ -579,7 +595,7 @@
     <string name="input_show_exact_typed_title">Показывать точно введённое слово</string>
     <string name="input_show_exact_typed_desc">Предлагать фактически введённые буквы как подсказку; нажмите, чтобы добавить в словарь</string>
     <string name="input_context_aware_title">Контекстные предсказания</string>
-    <string name="input_context_aware_desc">Обучаться на основе паттернов набора (N-грамм модель)</string>
+    <string name="input_context_aware_desc">Обучаться на основе паттернов набора (N-граммная модель)</string>
     <string name="input_personalized_learning_title">Персонализированное обучение</string>
     <string name="input_personalized_learning_desc">Запоминать, какие слова вы часто набираете</string>
     <string name="input_learning_aggression_title">Агрессивность обучения</string>
@@ -589,7 +605,7 @@
     <string name="input_frequency_scale_title">Масштаб частоты</string>
     <string name="input_frequency_scale_desc">Баланс между частыми и редкими словами (100–5000)</string>
     <string name="input_capitalize_i_title">Заглавная «I»</string>
-    <string name="input_capitalize_i_desc">Автоматически делать заглавной букву «I» и сокращения (I\'m, I\'ll, I\'d, I\'ve)</string>
+    <string name="input_capitalize_i_desc">Автоматически писать с заглавной буквы «I» и сокращения (I\'m, I\'ll, I\'d, I\'ve)</string>
     <string name="input_smart_punctuation_title">Умная пунктуация</string>
     <string name="input_smart_punctuation_desc">Присоединять знаки препинания к словам (убирать пробел перед . , ! ? и т.д.)</string>
     <string name="input_space_before_opening_punctuation_title">Пробел перед открывающими знаками</string>
@@ -670,7 +686,7 @@
     <string name="theme_color_high_confidence">Высокая уверенность</string>
     <string name="theme_color_keyboard_background">Фон клавиатуры</string>
     <string name="theme_color_keyboard_surface">Поверхность клавиатуры</string>
-    <plurals name="short_swipe_mappings_summary"><item quantity="one">%1$d назначение • доступно %2$d команд</item><item quantity="few">%1$d назначения • доступно %2$d команд</item><item quantity="many">%1$d назначений • доступно %2$d команд</item><item quantity="other">%1$d назначений • доступно %2$d команд</item></plurals>
+    <plurals name="short_swipe_mappings_summary"><item quantity="one">%1$d назначение • доступно команд: %2$d</item><item quantity="few">%1$d назначения • доступно команд: %2$d</item><item quantity="many">%1$d назначений • доступно команд: %2$d</item><item quantity="other">%1$d назначений • доступно %2$d команд</item></plurals>
     <string name="short_swipe_last_key">Последняя клавиша: %1$s</string>
     <string name="short_swipe_customize_key">Настроить клавишу «%1$s»</string>
     <string name="extra_keys_enabled_count">%1$d из %2$d дополнительных клавиш включено</string>
@@ -688,7 +704,7 @@
     <string name="input_personalization_max_words_title">Максимум выученных слов</string>
     <string name="input_personalization_max_words_desc">Ограничение выученного словаря; наименее ценные слова удаляются первыми (по умолчанию 5000)</string>
     <string name="privacy_on_device_learning_title">Учиться на моём наборе</string>
-    <string name="privacy_on_device_learning_desc">Строить прямо на устройстве частные модели сочетаний и словоупотребления на основе набранного текста. Выключение останавливает всю автоматическую запись поведения при наборе — пока опция выключена, ничего нового не сохраняется. Данные, создаваемые вами явно, хранятся отдельно: статистика качества предсказаний и выученные данные, восстановленные из резервной копии.</string>
+    <string name="privacy_on_device_learning_desc">Строить прямо на устройстве приватные модели сочетаний и словоупотребления на основе набранного текста. Выключение останавливает всю автоматическую запись поведения при наборе — пока опция выключена, ничего нового не сохраняется. Данные, создаваемые вами явно, хранятся отдельно: статистика качества предсказаний и выученные данные, восстановленные из резервной копии.</string>
     <string name="privacy_use_learned_header">Использовать выученные данные</string>
     <string name="privacy_use_learned_desc">«Учиться на моём наборе» определяет, что записывается. Эти переключатели определяют, где используются уже выученные данные, даже когда обучение выключено. Поля паролей никогда их не используют, а в приватных полях (инкогнито) ничего не запоминается.</string>
     <string name="privacy_next_word_use_learned_title">Выученные подсказки следующего слова</string>
@@ -708,7 +724,7 @@
     <string name="swipe_engine_fallback_title">Будет использован геометрический движок</string>
     <string name="swipe_engine_fallback_desc">У CTC нет словаря для %1$s, поэтому свайпы обработает геометрический движок. CTC поддерживает: %2$s.</string>
     <string name="collision_warning_title">Найдены конфликты сокращений</string>
-    <plurals name="collision_warning_body"><item quantity="one">%1$d сокращение из импортированного пакета заменило бы настоящее слово другого активного языка (%2$s). Теперь это необязательная подсказка.</item><item quantity="few">%1$d сокращения из импортированного пакета заменили бы настоящие слова другого активного языка (%2$s). Теперь это необязательные подсказки.</item><item quantity="many">%1$d сокращений из импортированного пакета заменили бы настоящие слова другого активного языка (%2$s). Теперь это необязательные подсказки.</item><item quantity="other">%1$d сокращений из импортированного пакета заменили бы настоящие слова другого активного языка (%2$s). Теперь это необязательные подсказки.</item></plurals>
+    <plurals name="collision_warning_body"><item quantity="one">%1$d сокращение из импортированного пакета заменило бы настоящее слово другого активного языка (%2$s). Теперь это необязательная подсказка, так что оба написания остаются доступными.</item><item quantity="few">%1$d сокращения из импортированного пакета заменили бы настоящие слова другого активного языка (%2$s). Теперь это необязательные подсказки, так что оба написания остаются доступными.</item><item quantity="many">%1$d сокращений из импортированного пакета заменили бы настоящие слова другого активного языка (%2$s). Теперь это необязательные подсказки, так что оба написания остаются доступными.</item><item quantity="other">%1$d сокращений из импортированного пакета заменили бы настоящие слова другого активного языка (%2$s). Теперь это необязательные подсказки.</item></plurals>
     <string name="collision_warning_examples">Затронутые сокращения:</string>
     <string name="swipe_context_rescoring_title">Учитывать контекст при ранжировании</string>
     <string name="swipe_context_rescoring_desc">Меняет порядок подсказок для свайпа по парам слов, уже введённым на этом устройстве. Решает только почти равные случаи — чётко распознанный свайп никогда не заменяется. Ничего не делает, пока клавиатура не научится на вашем наборе, а для этого должно быть включено обучение на устройстве.</string>
@@ -806,6 +822,7 @@
     <string name="backup_password_change_dialog_title">Изменить пароль резервной копии</string>
     <string name="backup_password_remove_dialog_title">Удалить пароль резервной копии</string>
     <string name="backup_password_remove_dialog_body">Резервное копирование/восстановление через автоматизацию перестанет работать, а новые экспорты будут незашифрованными только при ручном отказе от шифрования. Введите текущий пароль для подтверждения.</string>
+    <string name="backup_password_remove_unreadable_body">Сохранённый пароль больше не удаётся прочитать на этом устройстве, поэтому он не запрашивается. Без пароля резервное копирование/восстановление через автоматизацию не работает, а новые экспорты не шифруются. Для копий, созданных со старым паролем, он по-прежнему нужен.</string>
     <string name="backup_password_current_label">Текущий пароль</string>
     <string name="backup_password_new_label">Новый пароль</string>
     <string name="backup_password_confirm_label">Подтвердите пароль</string>
@@ -1053,6 +1070,9 @@
     <string name="layout_manager_custom_desc">Создать пользовательскую раскладку клавиатуры в формате XML</string>
     <string name="layout_manager_create_custom">Создать пользовательскую раскладку</string>
     <string name="layout_manager_editor_title">Редактор пользовательских раскладок</string>
+    <string name="layout_manager_intents_title">Клавиши, запускающие другие приложения</string>
+    <string name="layout_manager_intents_message">Нажатие этих клавиш запускает перечисленные ниже Intent. Сохраняйте, только если доверяете источнику этой раскладки.</string>
+    <string name="layout_manager_intents_save">Всё равно сохранить</string>
     <string name="layout_manager_xml_label">XML раскладки</string>
     <string name="layout_manager_import_xml">Импорт XML</string>
     <string name="layout_manager_export_xml">Экспорт XML</string>
@@ -1100,7 +1120,7 @@
     <string name="ctc_settings_intro">Настройка свайп-движка CTC (раскладки на латинице, кириллице, греческом и иврите при движке предсказаний CTC). Константы оценки откалиброваны офлайн и не настраиваются пользователем.</string>
     <string name="ctc_settings_beam_section">Лучевой поиск</string>
     <string name="ctc_settings_beam_width_title">Ширина луча</string>
-    <string name="ctc_settings_beam_width_desc">Гипотез, сохраняемых на кадр в лучевом поиске по trie. 100 — проверенное значение по умолчанию; большее тратит CPU на каждый свайп ради незначительной точности.</string>
+    <string name="ctc_settings_beam_width_desc">Число гипотез, сохраняемых на кадр в лучевом поиске по trie. 100 — проверенное значение по умолчанию; большее тратит CPU на каждый свайп ради незначительного прироста точности.</string>
     <string name="ctc_settings_inference_section">Инференс</string>
     <string name="ctc_settings_threads_title">Потоки ONNX</string>
     <string name="ctc_settings_threads_desc">Потоки CPU для инференса XNNPACK в сессии ONNX Runtime, выполняющей энкодер CTC. Применяется при следующем создании сессии (перезапустите клавиатуру).</string>
@@ -1109,7 +1129,7 @@
     <string name="geo_settings_intro">Настройте геометрический (сопоставление форм) свайп-движок, используемый на раскладках, отличных от QWERTY, в гибридном режиме или на всех раскладках в геометрическом режиме. Остальные параметры движка откалиброваны по измеренной точности и не настраиваются.</string>
     <string name="geo_settings_decoding_section">Декодирование</string>
     <string name="geo_settings_max_suggestions_title">Максимум подсказок</string>
-    <string name="geo_settings_max_suggestions_desc">Ранжированных кандидатов на один свайп (панель подсказок показывает первые несколько).</string>
+    <string name="geo_settings_max_suggestions_desc">Число ранжированных кандидатов на один свайп (панель подсказок показывает первые несколько).</string>
     <string name="geo_settings_freq_weight_title">Вес частоты</string>
     <string name="geo_settings_freq_weight_desc">Смещение в пользу частых слов против точного соответствия форме. Выше = частые слова побеждают чаще; 0 = чистое сопоставление формы.</string>
     <string name="geo_settings_endpoint_title">Допуск конечных точек</string>
@@ -1250,7 +1270,7 @@
     <string name="settings_faq_emoji_q">Как открыть эмодзи?</string>
     <string name="settings_faq_emoji_a">Сделайте свайп на ЮГО-ЗАПАД по клавише Fn, чтобы открыть выбор эмодзи. Поле поиска автоматически заполняется соседним текстом. В окне выбора есть категории, недавние, поиск и 119 текстовых смайликов (каомодзи). Искать можно по ключевому слову или названию эмодзи.</string>
     <string name="settings_faq_clipboard_q">Как пользоваться буфером обмена?</string>
-    <string name="settings_faq_clipboard_a">Сделайте свайп на ЮГО-ЗАПАД по клавише Ctrl, чтобы открыть историю буфера обмена. На панели есть вкладки «История», «Закреплённые» и «Задачи». Коснитесь содержимого записи, чтобы развернуть её; кнопками-значками можно вставить запись, закрепить её или скопировать как задачу. Примечание: повторное копирование текста, который уже есть в истории, не создаёт дубликат и не меняет порядок (совет: используйте поиск). Записи из менеджеров паролей и помеченные как «конфиденциальные» по умолчанию исключаются.</string>
+    <string name="settings_faq_clipboard_a">Сделайте свайп на ЮГО-ЗАПАД по клавише Ctrl, чтобы открыть историю буфера обмена. На панели есть вкладки «История», «Закреплённые» и «Задачи». Коснитесь содержимого записи, чтобы развернуть её; кнопками-значками можно вставить запись, закрепить её (создаётся копия: запись остаётся и в «Истории») или скопировать как задачу. Если скопировать текст, который уже есть в «Истории», эта запись перемещается наверх вместо добавления дубликата. Записи из менеджеров паролей и помеченные как «конфиденциальные» по умолчанию исключаются.</string>
     <string name="settings_faq_swipe_typing_q">Как работает свайп-ввод?</string>
     <string name="settings_faq_swipe_typing_a">Коснитесь первой буквы слова, проведите пальцем через каждую букву, не отрывая его, и отпустите на последней букве. Быстрые движения могут давать лучший результат. Декодер выбирается в разделе Настройки → Свайп-ввод → Движок предсказаний: CTC — для поддерживаемых им языков и раскладок, Геометрический — для любой раскладки.</string>
     <string name="settings_faq_other_languages_q">Можно ли вводить свайпом на других языках?</string>
@@ -1273,7 +1293,7 @@
     <string name="autocorrect_band_gap_title">Ширина полосы оценки</string>
     <string name="autocorrect_band_gap_desc">Слова, оценки которых различаются меньше чем на это значение, считаются равными, и побеждает более частое. Большее значение позволяет частоте перевешивать больше ошибок.</string>
     <string name="autocorrect_transposition_penalty_title">Штраф за переставленные буквы</string>
-    <string name="autocorrect_transposition_penalty_desc">Сколько оценки теряет слово, получаемое перестановкой двух соседних букв (teh → the), делённое на длину слова</string>
+    <string name="autocorrect_transposition_penalty_desc">Снижение оценки слова, получаемого перестановкой двух соседних букв (teh → the), делённое на длину слова</string>
     <string name="autocorrect_dropped_double_title">Восстанавливать удвоенную букву</string>
     <string name="autocorrect_dropped_double_desc">Исправлять удвоенную букву, набранную один раз (helo → hello), даже если другое исправление — более частое слово</string>
     <string name="autocorrect_dropped_double_margin_title">Запас частоты для удвоенных букв</string>
@@ -1466,7 +1486,7 @@
     <string name="backup_result_sections_missing">• Нет в этой копии, не удалось прочитать: %1$s</string>
     <string name="backup_section_label_clipboard">история буфера обмена</string>
     <string name="backup_section_label_clipboard_media">медиафайлы буфера обмена</string>
-    <string name="backup_section_label_learned_data">изученные языковые данные</string>
+    <string name="backup_section_label_learned_data">выученные языковые данные</string>
     <string name="backup_result_oversized_excluded">• Записи буфера обмена, слишком большие для чтения, нет в этой копии: %1$d</string>
     <string name="backup_result_source_oversized">• Записи буфера обмена, пропущенные этой копией как слишком большие для чтения: %1$d</string>
     <string name="backup_headless_private_target_refused">Отклонено: это расположение находится в личном хранилище CleverKeys. Используйте общую папку, например /sdcard/Download.</string>
@@ -1514,6 +1534,12 @@
     <string name="gif_replace_dialog_title">Пакет уже установлен</string>
     <string name="gif_replace_dialog_body">«%1$s» уже установлен. Заменить его выбранным файлом? (Повторный импорт пересобранного пакета обновляет его GIF.)</string>
     <string name="gif_replace_dialog_confirm">Заменить</string>
+    <string name="pack_share_confirm_title">Импортировать этот пакет?</string>
+    <string name="pack_share_confirm_body_language">Другое приложение передало в CleverKeys языковой пакет: %1$s. Импортируйте его, только если доверяете источнику.</string>
+    <string name="pack_share_confirm_body_voice">Другое приложение передало в CleverKeys голосовой пакет: %1$s. Импортируйте его, только если доверяете источнику.</string>
+    <string name="pack_share_confirm_body_gif">Другое приложение передало в CleverKeys пакет GIF: %1$s. Импортируйте его, только если доверяете источнику.</string>
+    <string name="pack_share_confirm_replaces">Он заменит установленный пакет %1$s.</string>
+    <string name="pack_share_confirm_import">Импортировать</string>
     <string name="gif_toast_pack_removed">Пакет GIF удалён</string>
     <string name="gif_toast_all_removed">Все данные GIF удалены</string>
     <string name="privacy_error_loading_data">Ошибка загрузки данных: %1$s</string>
@@ -1524,13 +1550,7 @@
     <string name="backup_headless_throttled">Слишком частые запросы резервного копирования — повторите чуть позже</string>
     <string name="backup_headless_plaintext_rejected">Импорт не удался: незашифрованные резервные копии не принимаются через автоматизацию — используйте кнопку импорта в приложении</string>
     <string name="backup_headless_invalid_base64">Недопустимые данные base64: %1$s</string>
-    <string name="backup_headless_failure_label">%1$s (%2$s)</string>
-    <string name="backup_headless_reason_malformed">повреждённые данные резервной копии</string>
     <string name="backup_headless_reason_unreadable">файл не читается</string>
-    <string name="backup_headless_reason_access_denied">доступ запрещён</string>
-    <string name="backup_headless_reason_io">ошибка ввода-вывода</string>
-    <string name="backup_headless_reason_invalid_input">недопустимые входные данные</string>
-    <string name="backup_headless_reason_see_logcat">см. logcat</string>
     <string name="backup_headless_result_with_path">%1$s: %2$s</string>
     <string name="backup_headless_dict_exported">Словари экспортированы: %1$d пользовательских + %2$d отключённых</string>
     <string name="backup_headless_dict_export_failed">Экспорт словаря не удался: %1$s</string>
@@ -1887,7 +1907,7 @@
     <string name="short_swipe_intent_app_not_found">Приложение для Intent не найдено</string>
     <string name="short_swipe_intent_permission_denied">Нет разрешения для Intent</string>
     <string name="short_swipe_intent_missing_target">Intent должен содержать действие (action) или имя пакета</string>
-    <string name="short_swipe_intent_package_missing">Пакет не установлен: %1$s</string>
+    <string name="short_swipe_intent_own_app">Intent не может открывать сам CleverKeys и его внутренние действия. Назначьте вместо него соответствующую команду.</string>
     <string name="short_swipe_intent_uri_no_scheme">Недопустимый URI (нет схемы): %1$s</string>
     <string name="short_swipe_pinned_read_failed">Не удалось прочитать закреплённую запись</string>
     <string name="intent_preset_open_browser">Открыть браузер</string>
@@ -1944,7 +1964,7 @@
     <string name="theme_category_pastel">Пастель</string>
     <string name="theme_category_nature">Природа</string>
     <string name="theme_category_utilitarian">Строгие</string>
-    <string name="theme_category_modern">Модерн</string>
+    <string name="theme_category_modern">Современные</string>
     <string name="theme_custom_created_today">Пользовательская тема, создана сегодня</string>
     <string name="theme_custom_created_yesterday">Пользовательская тема, создана вчера</string>
     <string name="extra_key_title_voice">Голос</string>
@@ -2052,7 +2072,7 @@
     <string name="perf_stats_empty">Статистики пока нет.\nНачните пользоваться свайп-вводом, чтобы собрать данные!</string>
     <string name="perf_stats_header">Статистика предсказаний свайпа</string>
     <string name="perf_stats_usage_heading">Использование:</string>
-    <string name="perf_stats_total_selections">Всего выборов: %1$d</string>
+    <string name="perf_stats_total_selections">Всего выбрано: %1$d</string>
     <string name="perf_stats_days_tracked">Дней отслеживания: %1$d</string>
     <string name="perf_stats_accuracy_heading">Точность:</string>
     <string name="perf_stats_top1_accuracy">Топ-1: %1$d%%</string>

@@ -293,21 +293,14 @@ class ClipboardHistoryService private constructor(ctx: Context) {
     }
 
     /**
-     * Check if this keyboard is set as the default input method.
-     * Required for clipboard access on Android 10+.
+     * Is this keyboard the selected input method? Required for clipboard access on Android 10+.
+     * GH #211: not the `DEFAULT_INPUT_METHOD` read alone, which HyperOS 3 masks with the platform
+     * keyboard; [IMEStatusHelper.isDefaultIME] also asks the input-method manager and counts our
+     * running keyboard service. With another keyboard selected all three say no, so a
+     * registration from Settings ([set_history_enabled]) still records nothing.
      */
-    private fun isDefaultIme(): Boolean {
-        return try {
-            val defaultIme = android.provider.Settings.Secure.getString(
-                _context.contentResolver,
-                android.provider.Settings.Secure.DEFAULT_INPUT_METHOD
-            )
-            isOurDefaultIme(defaultIme, _context.packageName)
-        } catch (e: Exception) {
-            android.util.Log.e("ClipboardHistory", "Failed to check default IME status", e)
-            false
-        }
-    }
+    private fun isDefaultIme(): Boolean =
+        IMEStatusHelper.isDefaultIME(_context, _context.packageName, CleverKeysService::class.java.name)
 
     /**
      * Get clipboard feature status for user feedback.
@@ -446,9 +439,28 @@ class ClipboardHistoryService private constructor(ctx: Context) {
      * Own gate (Decision #4): unlike [addClip], this works even when `clipboard_history_enabled`
      * is false — that pref governs OS-clipboard *monitoring*, and a privacy-focused user may want
      * monitoring off with private copy as the only capture route.
+     *
+     * @return what became of the text; only [StoreOutcome.STORED] may be reported as copied.
      */
-    fun addPrivateClip(text: String?, sourcePackage: String?) {
+    fun addPrivateClip(text: String?, sourcePackage: String?): StoreOutcome =
         storeClip(text, rewriteOsClipboard = false, isPrivate = true, sourcePackage = sourcePackage)
+
+    /** What [storeClip] did with a text. */
+    enum class StoreOutcome {
+        /** In the History now (a new row, or the existing row with this text moved to the top). */
+        STORED,
+
+        /** Over the per-item limit; the user has been told ([showTooLargeMessage]). */
+        TOO_LARGE,
+
+        /** Nothing but whitespace. */
+        BLANK,
+
+        /** The capture of the service's own write after an edit, whose row already holds the text. */
+        OWN_EDIT,
+
+        /** The database refused it, or there is no service. */
+        FAILED,
     }
 
     /**
@@ -463,8 +475,8 @@ class ClipboardHistoryService private constructor(ctx: Context) {
         rewriteOsClipboard: Boolean,
         isPrivate: Boolean,
         sourcePackage: String?
-    ) {
-        if (clip == null || clip.trim().isEmpty()) return
+    ): StoreOutcome {
+        if (clip == null || clip.trim().isEmpty()) return StoreOutcome.BLANK
 
         // Our own write after an edit ([followEditOnSystemClipboard]): the edited row already holds
         // exactly this text, and storing it again could only add a trimmed copy beside it.
@@ -472,7 +484,7 @@ class ClipboardHistoryService private constructor(ctx: Context) {
         if (rewriteOsClipboard && ownEdit != null) {
             if (clip == ownEdit) {
                 ownEditOnSystemClip = null
-                return
+                return StoreOutcome.OWN_EDIT
             }
             // The listener runs later and re-reads the clip: a write made before it ran (the
             // editor's own cut right after Save) is what the callback answering OUR write reads.
@@ -498,7 +510,7 @@ class ClipboardHistoryService private constructor(ctx: Context) {
             if (sizeBytes > maxSizeBytes) {
                 android.util.Log.w("ClipboardHistory", "Clipboard item too large: $sizeBytes bytes (limit: $maxSizeBytes bytes)")
                 showTooLargeMessage((sizeBytes / 1024).toInt(), maxSizeKb)
-                return // Don't add to clipboard history
+                return StoreOutcome.TOO_LARGE // Don't add to clipboard history
             }
         }
 
@@ -530,10 +542,10 @@ class ClipboardHistoryService private constructor(ctx: Context) {
         // Add to database (handles duplicate detection + sticky-privacy merge automatically)
         val added = _database.addClipboardEntry(processed, expiryTime, isPrivate, sourcePackage)
 
-        if (added) {
-            applyHistoryLimits(limits)
-            notifyHistoryChanged()
-        }
+        if (!added) return StoreOutcome.FAILED
+        applyHistoryLimits(limits)
+        notifyHistoryChanged()
+        return StoreOutcome.STORED
     }
 
     /**
@@ -865,12 +877,15 @@ class ClipboardHistoryService private constructor(ctx: Context) {
         }
     }
 
-    /** Pin a clipboard entry (copies to independent pinned_entries table). Returns true if new, false if duplicate. */
+    /**
+     * Pin a clipboard entry (copies to independent pinned_entries table). Returns true if new,
+     * false if duplicate. [isPrivate] / [sourcePackage] are the copied row's own (#156); the
+     * database also looks the text up and keeps the copy private when either says so.
+     */
     fun pinEntry(clip: String, createdTimestamp: Long = System.currentTimeMillis(),
                  mimeType: String = ClipboardEntry.MIME_TEXT_PLAIN,
-                 thumbnailBlob: ByteArray? = null, mediaPath: String? = null): Boolean {
-        // #156 COPY semantics: preserve the private marker + provenance on the pinned copy.
-        val (isPrivate, sourcePackage) = _database.getPrivateMarker(clip)
+                 thumbnailBlob: ByteArray? = null, mediaPath: String? = null,
+                 isPrivate: Boolean = false, sourcePackage: String? = null): Boolean {
         val added = _database.pinEntry(clip, createdTimestamp, mimeType, thumbnailBlob, mediaPath, isPrivate, sourcePackage)
         if (added) notifyHistoryChanged()
         return added
@@ -889,12 +904,12 @@ class ClipboardHistoryService private constructor(ctx: Context) {
     fun isPinned(clip: String): Boolean = _database.isPinned(clip)
 
     /** Add content to todo list (copies to independent todo_entries table).
+     * [isPrivate] / [sourcePackage]: the copied row's own, as for [pinEntry].
      * @return true if added, false if already a todo (duplicate) */
     fun addToTodo(clip: String, createdTimestamp: Long = System.currentTimeMillis(),
                   mimeType: String = ClipboardEntry.MIME_TEXT_PLAIN,
-                  thumbnailBlob: ByteArray? = null, mediaPath: String? = null): Boolean {
-        // #156 COPY semantics: preserve the private marker + provenance on the todo copy.
-        val (isPrivate, sourcePackage) = _database.getPrivateMarker(clip)
+                  thumbnailBlob: ByteArray? = null, mediaPath: String? = null,
+                  isPrivate: Boolean = false, sourcePackage: String? = null): Boolean {
         val added = _database.addTodoEntry(clip, createdTimestamp, mimeType, thumbnailBlob, mediaPath, isPrivate, sourcePackage)
         if (added) notifyHistoryChanged()
         return added
@@ -1201,6 +1216,15 @@ class ClipboardHistoryService private constructor(ctx: Context) {
      */
     private fun addCurrentClip() = captureClip(catchUp = false)
 
+    /** Whether a clip carries the platform's IS_SENSITIVE extra (`ClipDescription.EXTRA_IS_SENSITIVE`). */
+    private fun isSensitive(description: android.content.ClipDescription?): Boolean {
+        val sensitive = description?.extras?.getBoolean("android.content.extra.IS_SENSITIVE", false) == true
+        if (sensitive && BuildConfig.ENABLE_VERBOSE_LOGGING) {
+            android.util.Log.d("ClipboardHistory", "Skipping sensitive clipboard content (IS_SENSITIVE flag)")
+        }
+        return sensitive
+    }
+
     /**
      * Shared body of [addCurrentClip] (listener / registration) and the [onKeyboardShown]
      * catch-up. With History off nothing is read or marked (see the first check). Otherwise
@@ -1243,13 +1267,28 @@ class ClipboardHistoryService private constructor(ctx: Context) {
             // to the LISTENER too (Pixel r31, 2026-11-29): a copy made as the keyboard came up
             // was recorded by the keyboard-shown catch-up and then again by the listener's
             // callback for the same set event, so an over-limit clip was refused twice.
-            val describedSetAt = clipSetTime(runCatching { _cm.primaryClipDescription }.getOrNull())
+            val described = runCatching { _cm.primaryClipDescription }.getOrNull()
+            val describedSetAt = clipSetTime(described)
             if (describedSetAt > 0 && !ClipboardCatchUp.shouldRecord(
                     historyEnabled = true,
                     current = ClipboardCatchUp.fingerprint(describedSetAt, emptyList()),
                     lastSeen = lastSeenClip,
                 )
             ) {
+                return
+            }
+
+            // #86: Android 13+ (API 33): respect the IS_SENSITIVE flag password managers set, a
+            // more robust detection than the package list. The flag is in the DESCRIPTION, so a
+            // sensitive clip is refused before its content is read into this process; the set
+            // event is marked observed like any other.
+            val respectSensitive = capture.respectSensitiveFlag &&
+                platformSdk() >= Build.VERSION_CODES.TIRAMISU
+            if (respectSensitive && isSensitive(described)) {
+                if (describedSetAt > 0) {
+                    lastSeenClip = ClipboardCatchUp.fingerprint(describedSetAt, emptyList())
+                    _lastCapturedSet = ClipboardCatchUp.CapturedSet(describedSetAt, contentHash = null)
+                }
                 return
             }
 
@@ -1272,21 +1311,9 @@ class ClipboardHistoryService private constructor(ctx: Context) {
             _lastCapturedSet = current
             if (ClipboardCatchUp.isRepeatedSet(previous, current)) return
 
-            // #86: Android 13+ (API 33): Respect IS_SENSITIVE flag set by password managers
-            // This is a more robust detection than package blocklisting
-            if (capture.respectSensitiveFlag &&
-                platformSdk() >= Build.VERSION_CODES.TIRAMISU) {
-                val extras = clip.description?.extras
-                if (extras != null) {
-                    val isSensitive = extras.getBoolean("android.content.extra.IS_SENSITIVE", false)
-                    if (isSensitive) {
-                        if (BuildConfig.ENABLE_VERBOSE_LOGGING) {
-                            android.util.Log.d("ClipboardHistory", "Skipping sensitive clipboard content (IS_SENSITIVE flag)")
-                        }
-                        return // Don't store sensitive content
-                    }
-                }
-            }
+            // Checked again on what was read: the clip may have been replaced since its
+            // description was, and a failed description read tells nothing.
+            if (respectSensitive && isSensitive(clip.description)) return
 
             val count = clip.itemCount
             for (i in 0 until count) {
@@ -1549,7 +1576,8 @@ class ClipboardHistoryService private constructor(ctx: Context) {
     companion object {
         /**
          * Does [defaultIme] (`Settings.Secure.DEFAULT_INPUT_METHOD`) name this build's keyboard?
-         * Gates the clipboard listener and the status text on API 29+. An exact component match
+         * The setting half of the API 29+ gate; since GH #211 the gate itself is
+         * [IMEStatusHelper.isDefaultIME], which applies this same rule. An exact component match
          * ([IMEStatusHelper.namesOurIme]): a prefix match on the package let the release build
          * (`tribixbite.cleverkeys`) claim the debug build's selection
          * (`tribixbite.cleverkeys.debug/…`) on a phone with both installed (audit 2026-12-03).
@@ -1704,19 +1732,24 @@ class ClipboardHistoryService private constructor(ctx: Context) {
          * #156 entry point for both the in-IME "Private copy" action and the PROCESS_TEXT activity.
          * Resolves (or lazily constructs) the singleton service and stores [text] privately.
          * Safe from a bare activity context — the constructor does NOT register the OS-clipboard
-         * listener, so this never accidentally starts clipboard monitoring. Returns true on success.
+         * listener, so this never accidentally starts clipboard monitoring. Returns true only when
+         * the text was stored; [privateCopyOutcome] says why not.
          *
          * NEVER touches the OS clipboard (delegates to [addPrivateClip], the no-setPrimaryClip path).
          */
         @JvmStatic
-        fun privateCopy(ctx: Context, text: String?, sourcePackage: String?): Boolean {
-            if (text.isNullOrEmpty()) return false
+        fun privateCopy(ctx: Context, text: String?, sourcePackage: String?): Boolean =
+            privateCopyOutcome(ctx, text, sourcePackage) == StoreOutcome.STORED
+
+        /** [privateCopy] with the reason a text was not stored. */
+        @JvmStatic
+        fun privateCopyOutcome(ctx: Context, text: String?, sourcePackage: String?): StoreOutcome {
+            if (text.isNullOrEmpty()) return StoreOutcome.BLANK
             val service = get_service(ctx) ?: run {
                 android.util.Log.w("ClipboardHistory", "privateCopy: service unavailable (unsupported SDK)")
-                return false
+                return StoreOutcome.FAILED
             }
-            service.addPrivateClip(text, sourcePackage)
-            return true
+            return service.addPrivateClip(text, sourcePackage)
         }
 
         @JvmStatic

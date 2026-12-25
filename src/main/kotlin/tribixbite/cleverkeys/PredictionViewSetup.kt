@@ -202,10 +202,14 @@ class PredictionViewSetup(
             // suggestion strip is collapsed to 0 height — restore it now (only in suggestion
             // mode; a showing content pane owns the height until it closes).
             topPane?.let { top ->
+                val stripHeight = SuggestionBarPane.stripHeightPx(keyboard2)
                 if (scrollView?.parent == top && top.layoutParams != null &&
-                    top.layoutParams.height != suggestionBarStripHeight()
+                    top.layoutParams.height != stripHeight
                 ) {
-                    top.layoutParams.height = suggestionBarStripHeight()
+                    top.layoutParams.height = stripHeight
+                    // A pane or autofill chips closed while predictions were off left the bar's
+                    // scroll view an explicit height of 0 (switchToSuggestionBarMode).
+                    scrollView?.layoutParams?.height = stripHeight
                     top.requestLayout()
                 }
             }
@@ -272,12 +276,15 @@ class PredictionViewSetup(
                 contentPaneHeight
             )
 
-            // Collapse the strip now unless a content pane currently owns topPane.
+            // Collapse the strip now unless a content pane currently owns topPane. Autofill chips
+            // on the bar keep it open (H-8); KeyboardReceiver.setInlineChipsShowing collapses it
+            // when they go.
+            val stripHeight = if (suggestionBar.isInInlineAutofillMode()) SuggestionBarPane.stripHeightPx(keyboard2) else 0
             topPane?.let { top ->
                 if (scrollView?.parent == top && top.layoutParams != null &&
-                    top.layoutParams.height != 0
+                    top.layoutParams.height != stripHeight
                 ) {
-                    top.layoutParams.height = 0
+                    top.layoutParams.height = stripHeight
                     top.requestLayout()
                 }
             }

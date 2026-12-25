@@ -688,8 +688,9 @@ class SuggestionHandler(
     private var debugMode = false
     private var debugLogger: DebugLogger? = null
 
-    // Async prediction execution
-    private val predictionTasks = PredictionTaskRunner()
+    // Async prediction execution. Nothing reads the task's Future, so without the sink an
+    // exception in a prediction showed only as a bar that stopped updating.
+    private val predictionTasks = PredictionTaskRunner(onTaskError = { e -> Log.e(TAG, "Prediction task failed", e) })
 
     /**
      * Bar highlight == space commit (2026-10-11): `autoCorrect(word)` computed by the bar's
@@ -4246,6 +4247,13 @@ class SuggestionHandler(
             setLlmStatus("ready, a fix came too late (the words changed, after ${tookMs} ms): ${repair.label}. Was \"$was\", now \"$is_\"")
             return
         }
+        // RightSwipe: only the LAST word is ever changed. If another word was typed after it
+        // while the check ran, the fix is dropped rather than landing one word back.
+        val tail = now.substring(minOf(placed.last().end, now.length))
+        if (tail.any { it.isLetterOrDigit() }) {
+            setLlmStatus("ready, fix dropped (you had typed on, after ${tookMs} ms): ${repair.label}")
+            return
+        }
         if (repair.label in rejectedSentenceFixes) {
             setLlmStatus("ready, skipped a fix you undid earlier: ${repair.label}")
             return
@@ -5804,9 +5812,10 @@ class SuggestionHandler(
         rsNoteTypedLetters(text, ic)
         wordEditReceipt = null
         imeDeletionPending = false
-        // Any typing dismisses an undoable "Added …" confirmation — BEFORE the prediction update
-        // below, which a showing bar message would otherwise swallow.
-        suggestionBar?.dismissUndoableMessage()
+        // Any typing dismisses a bar message (an undoable "Added …" confirmation, "No word found
+        // for that swipe") — BEFORE the prediction update below, which a showing bar message would
+        // otherwise swallow.
+        suggestionBar?.dismissMessageOnInput()
 
         // Handle password mode: update password display, skip predictions
         if (isPasswordMode) {
@@ -6227,7 +6236,7 @@ class SuggestionHandler(
         pastedTextAtCaret = false
         // The keyboard's own deletion: its selection update may prove a first word gone (A3).
         imeDeletionPending = true
-        suggestionBar?.dismissUndoableMessage()
+        suggestionBar?.dismissMessageOnInput()
 
         // Handle password mode: update password display
         if (isPasswordMode) {
@@ -6910,7 +6919,7 @@ class SuggestionHandler(
      */
     fun handleDeleteLastWord(ic: InputConnection?, editorInfo: EditorInfo?) {
         dismissBarPrompt()
-        suggestionBar?.dismissUndoableMessage()
+        suggestionBar?.dismissMessageOnInput()
         if (ic == null) return
 
         // Terminal editors use native control-key deletion rather than a document API.

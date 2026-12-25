@@ -9,6 +9,7 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -649,6 +650,32 @@ class SwipeRobustnessTest {
         assertTrue("a still hold repeats `t`: ${view.holds}", view.holds.isNotEmpty())
     }
 
+    /**
+     * Change audit 2026-12-18, finding 1 (the other side): a repeat already running still stops
+     * when the finger deliberately slides away, a key width from where it landed.
+     */
+    @Test
+    fun f7_aRunningRepeat_stopsOnADeliberateSlide() {
+        use(snap(repeatBackspaceOnly = false, popover = false))
+        val t = centre('t')
+        val slid = thenRest(listOf(Sample(t.first, t.second, 0L)), 1500).map { s ->
+            when {
+                s.t <= 800 -> s
+                s.t >= 900 -> Sample(s.x + keyW, s.y, s.t)
+                else -> Sample(s.x + keyW * (s.t - 800) / 100f, s.y, s.t)
+            }
+        }
+        play(slid)
+        val repeatsBeforeSlide = view.holds.size
+        play(thenRest(listOf(Sample(t.first, t.second, 0L)), 800))
+        val stillTo800 = view.holds.size
+        assertTrue(
+            "a repeat stops once the finger slides a key width: $repeatsBeforeSlide repeats " +
+                "against $stillTo800 for a still hold ending at 800 ms",
+            repeatsBeforeSlide <= stillTo800 + 13,
+        )
+    }
+
     // ------------------------------------------------------------------ F9: the hold radius is in dp
 
     /**
@@ -768,10 +795,10 @@ class SwipeRobustnessTest {
         val last = samples.last()
         clockMs = base + last.t // the batch is handled when the last sample arrives
         for (s in samples.drop(1).dropLast(1)) {
-            view.historicalPathTimeMs = base + s.t
+            view.pathTimeMs = base + s.t
             pointers.onTouchMoveHistorical(s.x, s.y, 0)
         }
-        view.historicalPathTimeMs = null
+        view.pathTimeMs = null
         pointers.onTouchMove(last.x, last.y, 0)
         ageDownTime(0, last.t)
         pointers.onTouchUp(0, last.x, last.y)
@@ -803,13 +830,125 @@ class SwipeRobustnessTest {
         clockMs = base
         pointers.onTouchDown(e.first, e.second, 0, keyAt(e.first, e.second)!!)
         clockMs = base + 50
-        view.historicalPathTimeMs = base + 30
+        view.pathTimeMs = base + 30
         pointers.onTouchMoveHistorical(e.first + 60f, e.second, 0)
-        view.historicalPathTimeMs = null
+        view.pathTimeMs = null
         pointers.onTouchMove(e.first, e.second, 0)
         clockMs = base + 700
         fireDueTimers()
         assertTrue("a hold whose batched history moved 60 px opens no popover", !view.popoverShown)
+    }
+
+    // ------------------------------------------------------------------ change audit 2026-12-18 (reproductions, red by design)
+
+    /**
+     * Change audit 2026-12-18, finding 1 (docs/audit/2026-12-18-develop-change-audit.md). RED: a
+     * reproduction, not a regression pin. The F7 stillness test in `handleLongPress` runs on EVERY
+     * fire of the long-press timer, and key repeat re-enters `handleLongPress` for each repeat. So
+     * a repeat that is already running stops for good the first time the finger has ever been
+     * more than 8 dp from its touch-down point, where before the fix a started repeat ran until
+     * the release. Key repeat for all keys, popover off: `t` held still for 800 ms (repeating
+     * since 600 ms), then the finger rolls 40 px (15 dp) and keeps holding until 1500 ms.
+     */
+    @Test
+    fun audit1218_aRepeatAlreadyRunning_survivesAFingerThatDriftsPastTheHoldRadius() {
+        use(snap(repeatBackspaceOnly = false, popover = false))
+        val t = centre('t')
+        val still = thenRest(listOf(Sample(t.first, t.second, 0L)), 1500)
+        play(still)
+        val stillRepeats = view.holds.size
+        val drifted = still.map { s ->
+            when {
+                s.t <= 800 -> s
+                s.t >= 900 -> Sample(s.x + 40f, s.y, s.t)
+                else -> Sample(s.x + 40f * (s.t - 800) / 100f, s.y, s.t)
+            }
+        }
+        play(drifted)
+        val driftedRepeats = view.holds.size
+        assertTrue("the still hold repeats for 900 ms: $stillRepeats", stillRepeats >= 20)
+        assertTrue(
+            "a repeat running since 600 ms stopped when the finger rolled 40 px at 800-900 ms: " +
+                "$driftedRepeats repeats against $stillRepeats for the still hold",
+            driftedRepeats >= stillRepeats - 2,
+        )
+    }
+
+    /** [still] resting until 800 ms, then moved by ([dx], [dy]) over 100 ms and held there. */
+    private fun holdThenDrift(from: Pair<Float, Float>, dx: Float, dy: Float, untilMs: Long): List<Sample> =
+        thenRest(listOf(Sample(from.first, from.second, 0L)), untilMs).map { s ->
+            val f = ((s.t - 800) / 100f).coerceIn(0f, 1f)
+            Sample(s.x + dx * f, s.y + dy * f, s.t)
+        }
+
+    /**
+     * Audit 2026-12-24 M-1: a held Backspace that had been deleting, with the thumb rolled toward
+     * the corner by the time it lifted, was read as a short swipe and deleted a whole word more.
+     */
+    @Test
+    fun releaseAfterKeyRepeatIgnoresShortSwipeAndTypesNothingNew() {
+        use(snap())
+        val bs = centreOf("backspace")
+        val outcome = play(holdThenDrift(bs, -90f, -90f, 1_200))
+        assertTrue("Backspace repeated: ${view.holds.size}", view.holds.size >= 5)
+        assertTrue("every repeat is Backspace: ${view.holds}", view.holds.all { it == kv("backspace") })
+        assertEquals("the release is Backspace's own key-up", Outcome.Tap(describe(kv("backspace"))), outcome)
+        assertEquals("and nothing else was pressed: ${view.downs}", listOf<KeyValue?>(kv("backspace")), view.downs)
+    }
+
+    /** M-1, letters (repeat for all keys): the slide that ends a repeat is no word or short swipe. */
+    @Test
+    fun aRepeatingLetterSlidOverItsNeighboursTypesNoWord() {
+        use(snap(repeatBackspaceOnly = false, popover = false))
+        val t = centre('t')
+        val outcome = play(holdThenDrift(t, 3f * keyW, 0f, 1_200))
+        assertTrue("`t` repeated: ${view.holds.size}", view.holds.size >= 5)
+        assertEquals("a repeat is not the start of a word", Outcome.Tap("t"), outcome)
+        assertNull("no word was decoded", view.word)
+    }
+
+    /** M-1 guard: a still held Backspace is untouched, its key-up included. */
+    @Test
+    fun aStillHeldBackspaceRepeatsAndReleasesAsBefore() {
+        use(snap())
+        val bs = centreOf("backspace")
+        assertEquals(Outcome.Tap(describe(kv("backspace"))), play(thenRest(listOf(Sample(bs.first, bs.second, 0L)), 1_200)))
+        assertEquals("one key-down, one key-up", 1 to 1, view.downs.size to view.ups.size)
+        assertTrue(view.holds.size >= 5)
+    }
+
+    /**
+     * Change audit 2026-12-18, finding 6. Keyboard2View used to stamp a HISTORICAL sample on the
+     * path clock as "handling time minus the sample's age" and the event's current sample with
+     * the handling time itself: when one event was handled late (here 24 ms) and the next one
+     * promptly, the next event's history landed BEFORE the previous current sample and `addPoint`
+     * dropped it as a backward timestamp. Every sample, and the swipe's start, is now mapped by
+     * its own event time (here offset 0), so the order of the samples is the order on the path.
+     */
+    @Test
+    fun audit1218_historyOfTheEventAfterALateOne_isKeptOnThePath() {
+        val t = centre('t')
+        view.clear(); timers.clear()
+        val base = clockMs + 10_000L
+        // The down, sampled at base, handled 5 ms late.
+        clockMs = base + 5
+        view.pathTimeMs = base
+        pointers.onTouchDown(t.first, t.second, 0, keyAt(t.first, t.second)!!)
+        // Event 1: sampled at base+16, handled 24 ms late.
+        clockMs = base + 40
+        view.pathTimeMs = base + 16
+        pointers.onTouchMove(t.first + 20f, t.second, 0)
+        // Event 2: sampled at base+32, handled at base+41, with a history sample from base+24.
+        clockMs = base + 41
+        view.pathTimeMs = base + 24
+        pointers.onTouchMoveHistorical(t.first + 40f, t.second, 0)
+        view.pathTimeMs = base + 32
+        pointers.onTouchMove(t.first + 60f, t.second, 0)
+        view.pathTimeMs = null
+        val trace = recognizer.ctcTrace()!!
+        val xs = trace.points.map { it.x - t.first }
+        assertEquals("down, event 1, event 2's history, event 2: $xs", 4, xs.size)
+        assertEquals("every sample at its own time", listOf(base, base + 16, base + 24, base + 32), trace.timestamps)
     }
 
     // ------------------------------------------------------------------ the view, as Keyboard2View behaves
@@ -834,11 +973,16 @@ class SwipeRobustnessTest {
         override fun onPointerFlagsChanged(hapticEvent: HapticEvent?) {}
         override fun onPointerHold(k: KeyValue, mods: Pointers.Modifiers) { holds += k }
 
-        /** A historical sample's time on the path clock while one is dispatched (F13), else null. */
-        var historicalPathTimeMs: Long? = null
+        /**
+         * The dispatched sample's time on the path clock, as Keyboard2View maps it (its own event
+         * time + the wall-minus-uptime offset), else null: the recognizer reads its clock.
+         */
+        var pathTimeMs: Long? = null
+
+        override fun touchPathTimeMs(): Long = pathTimeMs ?: -1L
 
         override fun onSwipeMove(x: Float, y: Float, recognizer: ImprovedSwipeGestureRecognizer) {
-            recognizer.addPoint(x, y, keyAt(x, y), pathTimeMs = historicalPathTimeMs)
+            recognizer.addPoint(x, y, keyAt(x, y), pathTimeMs = pathTimeMs)
         }
 
         override fun onSwipeEnd(recognizer: ImprovedSwipeGestureRecognizer) {

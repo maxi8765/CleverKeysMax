@@ -5,7 +5,7 @@
 # Procedure and when to use it: docs/specs/testing-procedure.md §4 and §6.
 #
 #   scripts/device-suite.sh <ip>[:<port>] [--class A,B#m] [--apk-dir DIR] [--out DIR] [--with-chrome]
-#                           [--nested] [--no-install] [--keep-data]
+#                           [--nested] [--no-install] [--keep-data] [--arg KEY=VALUE]...
 #
 # Run one per phone; the three targets run in parallel (each takes the phone, not this box):
 #   for ip in 192.168.0.216 192.168.0.83 192.168.0.55; do scripts/device-suite.sh $ip & done; wait
@@ -38,6 +38,11 @@
 #   --no-install  use the debug app, androidTest and test runner already installed (the caller
 #                 installed them, and removes them); fails if one is missing
 #   --keep-data   run the orchestrator without clearPackageData (the debug app's data is kept)
+#
+# Opt-in tests (they skip unless asked): --arg KEY=VALUE, repeatable, adds `-e KEY VALUE` to the
+# instrumentation, e.g. --arg voiceBench=1 --arg lookBarShowcase=1 --arg chromeDiag=1 (the
+# Chrome diagnostic also needs --with-chrome or an explicit --class). KEY and VALUE take
+# [A-Za-z0-9_.,#-] only: they go through the phone's shell.
 
 set -uo pipefail
 
@@ -61,6 +66,7 @@ with_chrome=0
 nested=0
 no_install=0
 keep_data=0
+extra_args=
 while [ $# -gt 0 ]; do
     case "$1" in
         --class) classes="$2"; shift 2 ;;
@@ -70,6 +76,9 @@ while [ $# -gt 0 ]; do
         --nested) nested=1; shift ;;
         --no-install) no_install=1; shift ;;
         --keep-data) keep_data=1; shift ;;
+        --arg)
+            [[ "${2:-}" =~ ^[A-Za-z0-9_.]+=[A-Za-z0-9_.,#-]+$ ]] || { echo "device-suite: --arg takes KEY=VALUE ([A-Za-z0-9_.,#-]), got '${2:-}'" >&2; exit 2; }
+            extra_args="$extra_args -e ${2%%=*} ${2#*=}"; shift 2 ;;
         -h|--help) awk 'NR>2 && /^#/ {sub(/^# ?/, ""); print; next} NR>2 {exit}' "$0"; exit 0 ;;
         -*) echo "device-suite: unknown option $1" >&2; exit 2 ;;
         *) ip="$1"; shift ;;
@@ -89,9 +98,31 @@ put() { # $1 namespace, $2 key, $3 original value ("null" = it was unset)
     # Single-quoted for the PHONE's shell: enabled_input_methods holds `;` (subtype ids), and
     # unquoted the phone ran the rest as commands and kept only the first IME (Note10+,
     # 2026-12-03). No setting value we restore contains a single quote; refuse one that does.
-    case "$3" in *"'"*) echo "device-suite[$ip]: cannot restore $2 safely: $3" >&2; return 1 ;; esac
-    if [ "$3" = null ] || [ -z "$3" ]; then sh_ settings delete "$1" "$2" >/dev/null
+    # An empty value is refused, never read as "unset" (valid_setting() keeps one from being
+    # recorded; `settings get` prints `null` for an unset key).
+    case "$3" in
+        "") echo "device-suite[$ip]: cannot restore $2: no recorded value" >&2; return 1 ;;
+        *"'"*) echo "device-suite[$ip]: cannot restore $2 safely: $3" >&2; return 1 ;;
+    esac
+    if [ "$3" = null ]; then sh_ settings delete "$1" "$2" >/dev/null
     else sh_ "settings put $1 $2 '$3'"; fi
+}
+# Whether $2 is a plausible `settings get` answer for the kind $1 (audit 2026-12-18 finding 8): a
+# failed read (empty stdout, or an error line) must stop the run before anything changes, not be
+# written back to the phone on exit. Kinds: component (null or pkg/cls), imes (`:`-separated
+# pkg/cls[;subtype] ids, at least one `/`), number (null or an integer). Same rule as
+# memory-suite.sh's valid_setting(); keep the two in step. Patterns in variables: unquoted in
+# [[ =~ ]], `;` and `$` would need escapes that also put a backslash into the bracket expression.
+RE_COMPONENT='^[A-Za-z0-9_.]+/[A-Za-z0-9_.$]+$'
+RE_IMES='^[A-Za-z0-9_.$/:;-]+$'
+RE_NUMBER='^(null|-?[0-9]+)$'
+valid_setting() {
+    case "$1" in
+        component) [[ "$2" == null || "$2" =~ $RE_COMPONENT ]] ;;
+        imes) [[ "$2" == */* && "$2" =~ $RE_IMES ]] ;;
+        number) [[ "$2" =~ $RE_NUMBER ]] ;;
+        *) return 1 ;;
+    esac
 }
 # Compares a setting with its recorded value; prints the difference, if any.
 check() { # $1 namespace, $2 key, $3 recorded value
@@ -143,8 +174,24 @@ svc_apk="$cache/$(basename "$SVC_URL")"
 
 model="$(sh_ getprop ro.product.model | tr ' ' '_')"
 sdk="$(sh_ getprop ro.build.version.sdk)"
-[ -n "$out" ] || out="$REPO_DIR/build/device-runs/${model}-${ip}-$(date +%Y%m%d-%H%M)"
-mkdir -p "$out"
+# A fresh run directory under $1 named $2: plain `mkdir` (no -p) is atomic, so two runs started
+# in the same minute (or at once, e.g. two phones from one loop) get "<name>", "<name>-2", ...
+# instead of sharing one directory and overwriting each other's logs (Tab S11, 2026-12-14).
+new_run_dir() {
+    local parent="$1" name="$2" dir n=1
+    mkdir -p "$parent"
+    dir="$parent/$name"
+    until mkdir "$dir" 2>/dev/null; do
+        n=$((n + 1)); dir="$parent/$name-$n"
+        [ "$n" -le 99 ] || { echo "new_run_dir: no free name for $parent/$name" >&2; return 1; }
+    done
+    printf '%s\n' "$dir"
+}
+if [ -n "$out" ]; then
+    mkdir -p "$out"
+else
+    out="$(new_run_dir "$REPO_DIR/build/device-runs" "${model}-${ip}-$(date +%Y%m%d-%H%M)")" || exit 1
+fi
 commit="$(git -C "$REPO_DIR" rev-parse --short HEAD)"
 log "$model (API $sdk), APKs $(basename "$app_apk") at $commit, output $out"
 log "voice pack in the androidTest APK: $voice_pack"
@@ -166,6 +213,16 @@ orig_user_rot="$(sh_ settings get system user_rotation)"
 orig_stay="$(sh_ settings get global stay_on_while_plugged_in)"
 orig_verifier="$(sh_ settings get global verifier_verify_adb_installs)"
 orig_front="$(sh_ dumpsys window | sed -n 's/.*mCurrentFocus=Window{[^ ]* [^ ]* \([^/}]*\).*/\1/p' | head -1)"
+# Nothing on the phone has changed yet (the OUT row below is the first write): a bad read stops here.
+need_setting() { # $1 kind, $2 namespace, $3 key, $4 recorded value
+    valid_setting "$1" "$4" || die "unreadable or unexpected setting $2 $3: '$4'; nothing was changed"
+}
+need_setting component secure default_input_method "$orig_ime"
+need_setting imes secure enabled_input_methods "$orig_enabled"
+need_setting number system accelerometer_rotation "$orig_accel"
+need_setting number system user_rotation "$orig_user_rot"
+need_setting number global stay_on_while_plugged_in "$orig_stay"
+need_setting number global verifier_verify_adb_installs "$orig_verifier"
 [ "$orig_ime" != "$PKG/tribixbite.cleverkeys.CleverKeysService" ] \
     || die "the DEBUG CleverKeys is the default IME: the tests need another default (set it back by hand first)"
 preinstalled=()
@@ -249,12 +306,12 @@ fi
 adb -P "$ADB_PORT" -s "$SERIAL" logcat -T 1 -v threadtime > "$out/logcat.txt" 2>&1 &
 LOGCAT_PID=$!
 started=$(date +%s)
-log "running ($filter) — a full run takes ~75 min"
+log "running ($filter$extra_args) — a full run takes ~75 min"
 clear_data="-e clearPackageData true"
 [ "$keep_data" -eq 0 ] || clear_data=""
 adb_ shell "CLASSPATH=\$(pm path $SVC_PKG) app_process / \
   androidx.test.services.shellexecutor.ShellMain am instrument -w \
-  -e targetInstrumentation $runner $clear_data $filter -e disableAnalytics true \
+  -e targetInstrumentation $runner $clear_data $filter$extra_args -e disableAnalytics true \
   $ORCH_PKG/.AndroidTestOrchestrator" 2>&1 | tr -d '\r' > "$out/instrumentation.log"
 mins=$(( ($(date +%s) - started) / 60 ))
 

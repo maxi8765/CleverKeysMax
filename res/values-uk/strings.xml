@@ -106,6 +106,9 @@
     <string name="private_copy_expose_dialog_message">Цей запис було скопійовано приватно. Копіювання його в системний буфер обміну відкриє текст активному застосунку та іншим менеджерам буфера обміну. Усе одно скопіювати?</string>
     <string name="private_copy_expose_dialog_confirm">Усе одно скопіювати</string>
     <string name="private_copy_expose_dialog_cancel">Скасувати</string>
+    <string name="private_share_expose_dialog_title">Поділитися приватним текстом?</string>
+    <string name="private_share_expose_dialog_message">Цей запис було скопійовано приватно. Під час надсилання виділений текст буде передано вибраному вами застосунку. Усе одно поділитися?</string>
+    <string name="private_share_expose_dialog_confirm">Усе одно поділитися</string>
     <string name="private_copy_too_large">Елемент буфера обміну завеликий (%1$d КБ). Обмеження — %2$d КБ.</string>
     <!-- #156 Private-only filter -->
     <string name="clipboard_filter_private_only">Лише приватні</string>
@@ -233,7 +236,7 @@
     <string name="clipboard_entry_pin_descr">Закріпити запис</string>
     <string name="clipboard_entry_unpin_descr">Відкріпити запис</string>
     <string name="clipboard_entry_todo_descr">Додати до завдань</string>
-    <string name="clipboard_entry_done_descr">Перемкнути виконано</string>
+    <string name="clipboard_entry_done_descr">Перемкнути статус виконання</string>
     <string name="clipboard_entry_status_descr">Змінити статус завдання</string>
     <string name="clipboard_entry_tags_descr">Редагувати теги</string>
 
@@ -251,6 +254,18 @@
     <!-- Emoji picker -->
     <string name="emoji_search_hint">Пошук емодзі…</string>
     <string name="emoji_close">Закрити вибір емодзі</string>
+    <string name="emoji_tab_recent">Нещодавні</string>
+    <string name="emoji_tab_smileys">Смайлики</string>
+    <string name="emoji_tab_people">Люди</string>
+    <string name="emoji_tab_animals">Тварини та природа</string>
+    <string name="emoji_tab_food">Їжа та напої</string>
+    <string name="emoji_tab_travel">Подорожі та місця</string>
+    <string name="emoji_tab_activities">Заняття</string>
+    <string name="emoji_tab_objects">Предмети</string>
+    <string name="emoji_tab_symbols">Символи</string>
+    <string name="emoji_tab_flags">Прапори</string>
+    <string name="emoji_tab_new">Нові емодзі</string>
+    <string name="emoji_tab_emoticons">Емотикони</string>
     <string name="emoji_no_results_query">Емодзі не знайдено за запитом «%1$s»</string>
 
     <!-- GIF picker -->
@@ -331,6 +346,7 @@
     <string name="settings_search_words_hint">Пошук слів…</string>
     <string name="settings_perf_stats_title">Статистика продуктивності</string>
     <string name="settings_copy_version_desc">Копіювати інформацію про версію</string>
+    <string name="settings_version_long_click_label">скопіювати інформацію про версію</string>
 
     <!-- Activities section (wp8 batch) -->
     <string name="activities_section_title">📱 Інструменти</string>
@@ -363,7 +379,7 @@
     <string name="settings_section_swipe_trail">✨ Слід свайпу</string>
     <string name="accessibility_system_vibration_title">Системна вібрація</string>
     <string name="accessibility_system_vibration_desc">Використовується вбудований тактильний патерн телефону (мінімальна затримка). Вимкніть, щоб задати власну тривалість.</string>
-    <string name="accessibility_custom_duration_title">Тривалість (додатково)</string>
+    <string name="accessibility_custom_duration_title">Власна тривалість (необов’язково)</string>
     <string name="accessibility_custom_duration_desc">Тривалість вібрації, коли системну вібрацію вимкнено.</string>
     <string name="accessibility_key_press_title">Натискання клавіші</string>
     <string name="accessibility_key_press_desc">Вібрувати під час натискання клавіші</string>
@@ -407,18 +423,18 @@
     <string name="appearance_right_margin_landscape_desc" formatted="false">Правий відступ у % від ширини екрана</string>
     <string name="appearance_label_brightness_title">Яскравість написів</string>
     <string name="appearance_label_brightness_desc" formatted="false">Яскравість написів на клавішах (0–100%)</string>
-    <string name="appearance_keyboard_opacity_title">Прозорість клавіатури</string>
+    <string name="appearance_keyboard_opacity_title">Непрозорість клавіатури</string>
     <string name="appearance_keyboard_opacity_desc">Непрозорість фону клавіатури</string>
     <string name="appearance_key_opacity_title">Непрозорість фону клавіш</string>
     <string name="appearance_key_opacity_desc">Непрозорість заливки кожної клавіші</string>
     <string name="appearance_key_border_opacity_title">Непрозорість рамки клавіш</string>
     <string name="appearance_key_border_opacity_desc">Непрозорість контуру кожної клавіші</string>
-    <string name="appearance_activated_key_opacity_title">Прозорість натиснутої клавіші</string>
+    <string name="appearance_activated_key_opacity_title">Непрозорість натиснутої клавіші</string>
     <string name="appearance_activated_key_opacity_desc">Непрозорість під час натискання клавіші</string>
     <string name="appearance_character_size_title">Розмір символів</string>
     <string name="appearance_character_size_desc">Множник розміру написів клавіш</string>
     <string name="appearance_secondary_label_size_title">Розмір вторинних написів</string>
-    <string name="appearance_secondary_label_size_desc">Розмір малих кутових (flick) написів незалежно від основного розміру символів</string>
+    <string name="appearance_secondary_label_size_desc">Розмір малих кутових написів (для коротких свайпів) незалежно від основного розміру символів</string>
     <string name="appearance_key_vertical_margin_title">Вертикальний відступ клавіш</string>
     <string name="appearance_key_vertical_margin_desc">Вертикальний проміжок між клавішами</string>
     <string name="appearance_key_horizontal_margin_title">Горизонтальний відступ клавіш</string>
@@ -522,8 +538,8 @@
     <string name="clipboard_sanitize_links_title">Очищення параметрів відстеження</string>
     <string name="clipboard_sanitize_links_desc">Видаляти utm_*, fbclid тощо зі скопійованих URL. Базується на ClearURLs.</string>
     <string name="clipboard_sanitize_system_title">Також очищати системний буфер обміну</string>
-    <string name="clipboard_sanitize_system_desc">При очищенні скопійованого URL перезаписувати системний буфер обміну, щоб вставки в будь-якому застосунку були очищені.</string>
-    <string name="clipboard_embed_enrich_title">Збагачувати вставки для публікації</string>
+    <string name="clipboard_sanitize_system_desc">При очищенні скопійованого URL перезаписувати системний буфер обміну, щоб вставки в будь-якому застосунку були очищені, а не лише на панелі CleverKeys.</string>
+    <string name="clipboard_embed_enrich_title">Покращувати вбудований вміст для поширення</string>
     <string name="clipboard_embed_enrich_desc">Замінювати x.com → fxtwitter.com, reddit.com → rxddit.com тощо.</string>
     <string name="clipboard_custom_rules_title">Використовувати власні правила</string>
     <string name="clipboard_custom_rules_desc">Застосовувати власний JSON у форматі ClearURLs.</string>
@@ -554,7 +570,7 @@
     <string name="gesture_double_space_timing_title">Інтервал подвійного пробілу</string>
     <string name="gesture_double_space_timing_desc">Максимальний час між пробілами для вставки крапки (мс)</string>
     <string name="gesture_sensitivity_preset_title">Пресет чутливості</string>
-    <string name="gesture_sensitivity_preset_desc">Швидкі пресети розпізнавання свайпів. «Користувацький» відображається, коли значення відрізняються від пресетів.</string>
+    <string name="gesture_sensitivity_preset_desc">Швидкі пресети розпізнавання свайпів. «Власна» відображається, коли значення відрізняються від пресетів.</string>
     <string name="gesture_min_swipe_distance_title">Мінімальна довжина свайпу</string>
     <string name="gesture_min_swipe_distance_desc">Мінімальний шлях для розпізнавання жесту як слова, у частках ширини клавіші, тому він масштабується разом із клавіатурою. Менше = легше вводити короткі слова; більше = менше хибних спрацювань. (Короткий чи довгий свайп визначає параметр «Максимальна відстань» вище.)</string>
     <string name="gesture_min_key_distance_title">Мінімальна відстань між клавішами</string>
@@ -719,9 +735,9 @@
     <string name="swipe_engine_fallback_title">Буде використано геометричний рушій</string>
     <string name="swipe_engine_fallback_desc">CTC не має словника для %1$s, тому свайпи декодуватиме геометричний рушій. CTC підтримує: %2$s.</string>
     <string name="collision_warning_title">Знайдено конфлікти скорочень</string>
-    <plurals name="collision_warning_body"><item quantity="one">%1$d скорочення з імпортованого пакета замінило б справжнє слово іншої активної мови (%2$s). Тепер це необов’язкова пропозиція.</item><item quantity="few">%1$d скорочення з імпортованого пакета замінили б справжні слова іншої активної мови (%2$s). Тепер це необов’язкові пропозиції.</item><item quantity="many">%1$d скорочень з імпортованого пакета замінили б справжні слова іншої активної мови (%2$s). Тепер це необов’язкові пропозиції.</item><item quantity="other">%1$d скорочень з імпортованого пакета замінили б справжні слова іншої активної мови (%2$s). Тепер це необов’язкові пропозиції.</item></plurals>
+    <plurals name="collision_warning_body"><item quantity="one">%1$d скорочення з імпортованого пакета замінило б справжнє слово іншої активної мови (%2$s). Тепер це необов’язкова підказка, тож обидва написання залишаються доступними.</item><item quantity="few">%1$d скорочення з імпортованого пакета замінили б справжні слова іншої активної мови (%2$s). Тепер це необов’язкові підказки, тож обидва написання залишаються доступними.</item><item quantity="many">%1$d скорочень з імпортованого пакета замінили б справжні слова іншої активної мови (%2$s). Тепер це необов’язкові підказки, тож обидва написання залишаються доступними.</item><item quantity="other">%1$d скорочень з імпортованого пакета замінили б справжні слова іншої активної мови (%2$s). Тепер це необов’язкові пропозиції.</item></plurals>
     <string name="collision_warning_examples">Зачеплені скорочення:</string>
-    <string name="swipe_context_rescoring_title">Ураховувати контекст для ранжування</string>
+    <string name="swipe_context_rescoring_title">Ураховувати контекст для ранжування свайпів</string>
     <string name="swipe_context_rescoring_desc">Змінює порядок пропозицій для свайпу за парами слів, уже введеними на цьому пристрої. Розв’язує лише майже рівні випадки — чітко розпізнаний свайп ніколи не замінюється. Нічого не робить, доки клавіатура не навчиться з вашого набору, а для цього має бути ввімкнене навчання на пристрої.</string>
     <!-- ARC-067 batch (2026-09-01): machine translations pending native review -->
     <string name="autocorrect_about_body">Автовиправлення порівнює введені слова зі словником за алгоритмом відстані Левенштейна. Слова виправляються, якщо вони достатньо схожі (поріг збігу символів) і трапляються у словнику достатньо часто (мінімальна частота).</string>
@@ -735,7 +751,7 @@
     <string name="autocorrect_reset">Скинути до типових</string>
     <string name="autocorrect_settings_title">Налаштування автовиправлення</string>
     <string name="backup_base64_too_large">Помилка імпорту: вбудовані дані резервної копії завеликі</string>
-    <string name="backup_passphrase_prompt_body">Ця резервна копія зашифрована. Введіть її пароль резервної копії.</string>
+    <string name="backup_passphrase_prompt_body">Ця резервна копія зашифрована. Введіть пароль цієї резервної копії.</string>
     <string name="backup_passphrase_prompt_decrypt">Розшифрувати</string>
     <string name="backup_passphrase_prompt_label">Пароль резервної копії</string>
     <string name="backup_passphrase_prompt_title">Зашифрована резервна копія</string>
@@ -752,6 +768,7 @@
     <string name="backup_password_not_set_desc">Не встановлено. Потрібен для експорту/імпорту через автоматизацію (am start); шифрує всі резервні копії.</string>
     <string name="backup_password_remove">Видалити</string>
     <string name="backup_password_remove_dialog_body">Резервне копіювання/відновлення через автоматизацію перестане працювати, а нові експорти будуть незашифрованими лише через ручну відмову від шифрування. Введіть поточний пароль для підтвердження.</string>
+    <string name="backup_password_remove_unreadable_body">Збережений пароль більше не вдається прочитати на цьому пристрої, тому він не запитується. Без пароля резервне копіювання/відновлення через автоматизацію не працює, а нові експорти не шифруються. Для копій, створених зі старим паролем, він і далі потрібен.</string>
     <string name="backup_password_remove_dialog_title">Видалити пароль резервної копії</string>
     <string name="backup_password_set">Встановити пароль</string>
     <string name="backup_password_set_dialog_title">Встановити пароль резервної копії</string>
@@ -873,7 +890,7 @@
     <string name="geo_settings_freq_weight_desc">Зсув до поширених слів проти точної відповідності формі. Більше = поширені слова перемагають частіше; 0 = лише збіг форми.</string>
     <string name="geo_settings_freq_weight_title">Вага частоти</string>
     <string name="geo_settings_intro">Налаштування геометричного (за формою) рушія свайпів, який використовується на не-QWERTY макетах у гібридному режимі або на всіх макетах у геометричному режимі. Інші параметри рушія відкалібровані за виміряною точністю і не налаштовуються.</string>
-    <string name="geo_settings_max_suggestions_desc">Кількість ранжованих кандидатів на свайп (панель пропозицій показує кілька перших).</string>
+    <string name="geo_settings_max_suggestions_desc">Кількість ранжованих кандидатів на свайп (панель підказок показує кілька перших).</string>
     <string name="geo_settings_max_suggestions_title">Макс. пропозицій</string>
     <string name="geo_settings_reset">Скинути до відкаліброваних типових</string>
     <string name="geo_settings_title">Налаштування геометричного рушія</string>
@@ -968,7 +985,7 @@
     <string name="import_preview_expand">Розгорнути</string>
     <string name="import_preview_hide">Сховати</string>
     <string name="import_preview_learned_bigrams">Пар слів до злиття: %1$d</string>
-    <string name="import_preview_learned_desc">Вивчені лічильники фраз зливаються групою. Якщо ця копія містить особистий словниковий запас, він замінює поточний список вивчених слів.</string>
+    <string name="import_preview_learned_desc">Лічильники вивчених фраз зливаються групою. Якщо ця копія містить особистий словниковий запас, він замінює поточний список вивчених слів.</string>
     <string name="import_preview_learned_title">Вивчені дані</string>
     <string name="import_preview_learned_trigrams">Трійок слів до злиття: %1$d</string>
     <plurals name="import_preview_learned_vocabulary"><item quantity="one">Особистий словниковий запас буде замінено %1$d словом</item><item quantity="few">Особистий словниковий запас буде замінено %1$d словами</item><item quantity="many">Особистий словниковий запас буде замінено %1$d словами</item><item quantity="other">Особистий словниковий запас буде замінено %1$d словами</item></plurals>
@@ -1027,6 +1044,9 @@
     <string name="layout_manager_custom_desc">Створити власний макет клавіатури у форматі XML</string>
     <string name="layout_manager_drag_desc">Перетягніть, щоб змінити порядок</string>
     <string name="layout_manager_editor_title">Редактор власних макетів</string>
+    <string name="layout_manager_intents_title">Клавіші, що запускають інші застосунки</string>
+    <string name="layout_manager_intents_message">Натискання цих клавіш запускає наведені нижче intent. Зберігайте, лише якщо довіряєте джерелу цього макета.</string>
+    <string name="layout_manager_intents_save">Усе одно зберегти</string>
     <string name="layout_manager_export_xml">Експорт XML</string>
     <string name="layout_manager_import_xml">Імпорт XML</string>
     <string name="layout_manager_item_index">Макет %1$d</string>
@@ -1256,7 +1276,7 @@
     <string name="settings_faq_emoji_q">Як відкрити емодзі?</string>
     <string name="settings_faq_emoji_a">Зробіть свайп на ПІВДЕННИЙ ЗАХІД по клавіші Fn, щоб відкрити вибір емодзі. Поле пошуку автоматично заповнюється сусіднім текстом. У вікні вибору є категорії, недавні, пошук і 119 текстових смайликів (каомодзі). Шукати можна за ключовим словом або назвою емодзі.</string>
     <string name="settings_faq_clipboard_q">Як користуватися буфером обміну?</string>
-    <string name="settings_faq_clipboard_a">Зробіть свайп на ПІВДЕННИЙ ЗАХІД по клавіші Ctrl, щоб відкрити історію буфера обміну. Панель має вкладки «Історія», «Закріплені» та «Завдання». Торкніться вмісту запису, щоб розгорнути його; кнопками-значками можна вставити запис, закріпити його або скопіювати як завдання. Примітка: повторне копіювання тексту, який уже є в історії, не створює дубліката й не змінює порядок (порада: скористайтеся пошуком). Записи з менеджерів паролів і позначені як «конфіденційні» типово виключаються.</string>
+    <string name="settings_faq_clipboard_a">Зробіть свайп на ПІВДЕННИЙ ЗАХІД по клавіші Ctrl, щоб відкрити історію буфера обміну. Панель має вкладки «Історія», «Закріплені» та «Завдання». Торкніться вмісту запису, щоб розгорнути його; кнопками-значками можна вставити запис, закріпити його (створюється копія: запис лишається і в «Історії») або скопіювати як завдання. Якщо скопіювати текст, який уже є в «Історії», цей запис переміщується нагору замість додавання дубліката. Записи з менеджерів паролів і позначені як «конфіденційні» типово виключаються.</string>
     <string name="settings_faq_swipe_typing_q">Як працює введення свайпом?</string>
     <string name="settings_faq_swipe_typing_a">Торкніться першої літери слова, проведіть пальцем через кожну літеру, не відриваючи його, і відпустіть на останній літері. Швидші рухи можуть давати кращий результат. Декодер вибирається в розділі Налаштування → Введення свайпом → Рушій передбачень: CTC — для підтримуваних ним мов і макетів, Геометричний — для будь-якого макета.</string>
     <string name="settings_faq_other_languages_q">Чи можна вводити свайпом іншими мовами?</string>
@@ -1279,7 +1299,7 @@
     <string name="autocorrect_band_gap_title">Ширина смуги оцінки</string>
     <string name="autocorrect_band_gap_desc">Слова, оцінки яких різняться менше ніж на це значення, вважаються рівними, і перемагає поширеніше слово. Більше значення дає частоті переважити більше помилок.</string>
     <string name="autocorrect_transposition_penalty_title">Штраф за переставлені літери</string>
-    <string name="autocorrect_transposition_penalty_desc">Скільки оцінки втрачає слово, отримане перестановкою двох сусідніх літер (teh → the), поділене на довжину слова</string>
+    <string name="autocorrect_transposition_penalty_desc">Втрата оцінки для слова, отриманого перестановкою двох сусідніх літер (teh → the), поділена на довжину слова</string>
     <string name="autocorrect_dropped_double_title">Відновлювати подвоєну літеру</string>
     <string name="autocorrect_dropped_double_desc">Виправляти подвоєну літеру, набрану один раз (helo → hello), навіть якщо інше виправлення — частіше слово</string>
     <string name="autocorrect_dropped_double_margin_title">Запас частоти для подвоєних літер</string>
@@ -1321,7 +1341,7 @@
     <string name="autocorrect_unfinished_word_mode_off_desc">Пробіл вважає tomorr звичайною друкарською помилкою і може замінити його іншим словом (timor).</string>
     <string name="autocorrect_max_correction_cost_off">Вимк.</string>
     <string name="autocorrect_short_deletion_scope_title">Ціна видалення застосовується до</string>
-    <string name="autocorrect_short_deletion_scope_desc">Однолітерні префікси івриту роблять цю ціну корисною там; в англійській зайва літера поруч із дволітерним словом (tpo → to) — справжня помилка, тому для інших письменностей вона за замовчуванням вимкнена.</string>
+    <string name="autocorrect_short_deletion_scope_desc">Однолітерні префікси івриту роблять цю ціну корисною там; в англійській зайва літера поруч із дволітерним словом (tpo → to) — справжня помилка, тому для інших писемностей вона за замовчуванням вимкнена.</string>
     <string name="autocorrect_short_deletion_scope_hebrew">Лише іврит</string>
     <string name="autocorrect_short_deletion_scope_all">Усі мови</string>
     <string name="autocorrect_frequency_ignored">Частота не враховується; вирішують лише правки.</string>
@@ -1473,7 +1493,7 @@
     <string name="backup_section_label_clipboard">історія буфера обміну</string>
     <string name="backup_section_label_clipboard_media">медіафайли буфера обміну</string>
     <string name="backup_section_label_learned_data">вивчені мовні дані</string>
-    <string name="backup_result_oversized_excluded">• Записи буфера обміну, завеликі для читання, немає в цій копії: %1$d</string>
+    <string name="backup_result_oversized_excluded">• Записи буфера обміну, завеликі для читання, відсутні в цій копії: %1$d</string>
     <string name="backup_result_source_oversized">• Записи буфера обміну, пропущені цією копією як завеликі для читання: %1$d</string>
     <string name="backup_headless_private_target_refused">Відхилено: це розташування в приватному сховищі CleverKeys. Використайте спільну теку, наприклад /sdcard/Download.</string>
     <string name="backup_result_full_clipboard_imported">• Імпортовано записів буфера обміну: %1$d</string>
@@ -1520,6 +1540,12 @@
     <string name="gif_replace_dialog_title">Пакет уже встановлено</string>
     <string name="gif_replace_dialog_body">«%1$s» уже встановлено. Замінити його вибраним файлом? (Повторний імпорт перезібраного пакета оновлює його GIF.)</string>
     <string name="gif_replace_dialog_confirm">Замінити</string>
+    <string name="pack_share_confirm_title">Імпортувати цей пакет?</string>
+    <string name="pack_share_confirm_body_language">Інший застосунок передав до CleverKeys мовний пакет: %1$s. Імпортуйте його, лише якщо довіряєте джерелу.</string>
+    <string name="pack_share_confirm_body_voice">Інший застосунок передав до CleverKeys голосовий пакет: %1$s. Імпортуйте його, лише якщо довіряєте джерелу.</string>
+    <string name="pack_share_confirm_body_gif">Інший застосунок передав до CleverKeys пакет GIF: %1$s. Імпортуйте його, лише якщо довіряєте джерелу.</string>
+    <string name="pack_share_confirm_replaces">Він замінить встановлений пакет %1$s.</string>
+    <string name="pack_share_confirm_import">Імпортувати</string>
     <string name="gif_toast_pack_removed">Пакет GIF видалено</string>
     <string name="gif_toast_all_removed">Усі дані GIF видалено</string>
     <string name="privacy_error_loading_data">Помилка завантаження даних: %1$s</string>
@@ -1530,13 +1556,7 @@
     <string name="backup_headless_throttled">Забагато запитів резервного копіювання — повторіть трохи згодом</string>
     <string name="backup_headless_plaintext_rejected">Помилка імпорту: незашифровані резервні копії не приймаються через автоматизацію — скористайтеся кнопкою імпорту в застосунку</string>
     <string name="backup_headless_invalid_base64">Недійсні дані base64: %1$s</string>
-    <string name="backup_headless_failure_label">%1$s (%2$s)</string>
-    <string name="backup_headless_reason_malformed">пошкоджені дані резервної копії</string>
     <string name="backup_headless_reason_unreadable">файл не читається</string>
-    <string name="backup_headless_reason_access_denied">доступ заборонено</string>
-    <string name="backup_headless_reason_io">помилка введення-виведення</string>
-    <string name="backup_headless_reason_invalid_input">недійсні вхідні дані</string>
-    <string name="backup_headless_reason_see_logcat">див. logcat</string>
     <string name="backup_headless_result_with_path">%1$s: %2$s</string>
     <string name="backup_headless_dict_exported">Словники експортовано: %1$d власних + %2$d вимкнених</string>
     <string name="backup_headless_dict_export_failed">Помилка експорту словника: %1$s</string>
@@ -1893,7 +1913,7 @@
     <string name="short_swipe_intent_app_not_found">Застосунок для intent не знайдено</string>
     <string name="short_swipe_intent_permission_denied">Немає дозволу для intent</string>
     <string name="short_swipe_intent_missing_target">Intent має містити дію (action) або назву пакета</string>
-    <string name="short_swipe_intent_package_missing">Пакет не встановлено: %1$s</string>
+    <string name="short_swipe_intent_own_app">Intent не може відкривати сам CleverKeys або його внутрішні дії. Призначте натомість відповідну команду.</string>
     <string name="short_swipe_intent_uri_no_scheme">Недійсний URI (немає схеми): %1$s</string>
     <string name="short_swipe_pinned_read_failed">Не вдалося прочитати закріплений запис</string>
     <string name="intent_preset_open_browser">Відкрити браузер</string>

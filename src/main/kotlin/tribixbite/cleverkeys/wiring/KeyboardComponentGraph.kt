@@ -445,6 +445,14 @@ object SuggestionBarPane {
         val topPane: FrameLayout,
     )
 
+    /** The suggestion strip's height: the 40 dp row topPane starts with. */
+    @JvmStatic
+    fun stripHeightPx(context: Context): Int = TypedValue.applyDimension(
+        TypedValue.COMPLEX_UNIT_DIP,
+        40f,
+        context.resources.displayMetrics
+    ).toInt()
+
     /**
      * Initialize suggestion bar and input view container.
      */

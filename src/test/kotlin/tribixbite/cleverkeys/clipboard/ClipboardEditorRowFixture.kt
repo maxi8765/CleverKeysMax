@@ -73,6 +73,10 @@ internal class ClipboardEditorRowFixture(
     var errorShown = false
         private set
 
+    /** How often the view reported changed rows (each makes a ListView bind them again). */
+    var dataChanges = 0
+        private set
+
     init {
         setGlobalConfig(objenesis.newInstance(Config::class.java))
         every { view.context } returns context
@@ -86,7 +90,7 @@ internal class ClipboardEditorRowFixture(
         view.setField("deleteActionDelegate", mockk<View.AccessibilityDelegate>(relaxed = true))
         val adapterClass = Class.forName("tribixbite.cleverkeys.ClipboardHistoryView\$ClipboardEntriesAdapter")
         adapter = spyk(objenesis.newInstance(adapterClass) as BaseAdapter)
-        every { adapter.notifyDataSetChanged() } just runs
+        every { adapter.notifyDataSetChanged() } answers { dataChanges++ }
         adapter.setField("this\$0", view)
         view.setField("clipboardAdapter", adapter)
         every { view.reloadInBackground() } just runs
@@ -173,8 +177,8 @@ internal class ClipboardEditorRowFixture(
 
     companion object {
         /** A spied entry whose formatted texts need no resources (only normal rows use them). */
-        fun entry(content: String, ts: Long = 1_700_000_000_000L): ClipboardEntry =
-            spyk(ClipboardEntry(content = content, timestamp = ts)) {
+        fun entry(content: String, ts: Long = 1_700_000_000_000L, isPrivate: Boolean = false): ClipboardEntry =
+            spyk(ClipboardEntry(content = content, timestamp = ts, isPrivate = isPrivate)) {
                 every { getFormattedText(any(), any(), any()) } returns mockk<Spannable>(relaxed = true)
                 every { getFormattedTodoText(any(), any(), any(), any(), any()) } returns mockk<Spannable>(relaxed = true)
             }

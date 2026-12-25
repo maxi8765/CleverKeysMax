@@ -55,6 +55,17 @@ settings change never serves a correction computed under old values.
 `AutocorrectContextGuard` short-circuits the whole thing inside URLs, e-mail addresses, paths
 and identifiers.
 
+**Step 6, accents left out (2026-12-23).** After steps 0–5, letters that spell a primary-list word
+exactly but for its accents become that word (`idee` → `idée`, `deja` → `déjà`), unless the correction
+already found is one edit away and more common by more than `PRIMARY_ACCENT_TWIN_MARGIN_STEPS` (80)
+(`sok` stays `som`). A typed form that is a word of an active language is kept. The secondary language
+has had this as step 1.1. "But for its accents" is `AccentNormalizer.baseLetter` per letter: `ё` typed `е`
+is restored, but й, ї, ў, ѓ and ќ are letters with keys of their own, so a typed `и` is a slip and never
+`й` (`неи` → `нет`, not `ней`; 2026-12-24). The lookup is an index of the list's accented words
+(`CorrectionTargets.accentTwinsOf`), built once per view and empty for Hebrew, Arabic and Persian lists.
+Pinned by `AccentlessTypingAutocorrectTest` over all bundled accented lists;
+evidence: `docs/eval/2026-12-23-accentless-typing.md`.
+
 ## 3. The candidate gates (`gatedCandidates`)
 
 For every dictionary word, in this order:

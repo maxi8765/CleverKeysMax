@@ -109,6 +109,9 @@
     <string name="private_copy_expose_dialog_message">Esta entrada se copió de forma privada. Copiarla al portapapeles del sistema expone el texto a la app en primer plano y a otros gestores de portapapeles. ¿Copiar de todos modos?</string>
     <string name="private_copy_expose_dialog_confirm">Copiar de todos modos</string>
     <string name="private_copy_expose_dialog_cancel">Cancelar</string>
+    <string name="private_share_expose_dialog_title">¿Compartir texto privado?</string>
+    <string name="private_share_expose_dialog_message">Esta entrada se copió de forma privada. Al compartirla, el texto seleccionado se entrega a la app que elijas. ¿Compartir de todos modos?</string>
+    <string name="private_share_expose_dialog_confirm">Compartir de todos modos</string>
     <string name="private_copy_too_large">Elemento del portapapeles demasiado grande (%1$d KB). El límite es %2$d KB.</string>
     <!-- #156 Private-only filter -->
     <string name="clipboard_filter_private_only">Solo privados</string>
@@ -226,7 +229,7 @@
     <string name="clipboard_toggle_regex">Alternar búsqueda con regex</string>
     <string name="clipboard_date_filter">Filtro por fecha</string>
     <string name="clipboard_close">Cerrar portapapeles</string>
-    <string name="clipboard_media_thumbnail">Miniatura del medio</string>
+    <string name="clipboard_media_thumbnail">Miniatura del contenido multimedia</string>
     <string name="clipboard_animated">Animado</string>
     <string name="clipboard_private_entry">Entrada privada</string>
     <string name="clipboard_entry_expand_descr">Expandir o contraer entrada</string>
@@ -234,7 +237,7 @@
     <string name="clipboard_entry_pin_descr">Fijar entrada</string>
     <string name="clipboard_entry_unpin_descr">Desfijar entrada</string>
     <string name="clipboard_entry_todo_descr">Añadir a tareas</string>
-    <string name="clipboard_entry_done_descr">Alternar completada</string>
+    <string name="clipboard_entry_done_descr">Marcar o desmarcar como completada</string>
     <string name="clipboard_entry_status_descr">Cambiar estado de la tarea</string>
     <string name="clipboard_entry_tags_descr">Editar etiquetas</string>
 
@@ -252,6 +255,18 @@
     <!-- Emoji picker -->
     <string name="emoji_search_hint">Buscar emojis…</string>
     <string name="emoji_close">Cerrar selector de emojis</string>
+    <string name="emoji_tab_recent">Usados recientemente</string>
+    <string name="emoji_tab_smileys">Caritas</string>
+    <string name="emoji_tab_people">Personas</string>
+    <string name="emoji_tab_animals">Animales y naturaleza</string>
+    <string name="emoji_tab_food">Comida y bebida</string>
+    <string name="emoji_tab_travel">Viajes y lugares</string>
+    <string name="emoji_tab_activities">Actividades</string>
+    <string name="emoji_tab_objects">Objetos</string>
+    <string name="emoji_tab_symbols">Símbolos</string>
+    <string name="emoji_tab_flags">Banderas</string>
+    <string name="emoji_tab_new">Emojis nuevos</string>
+    <string name="emoji_tab_emoticons">Emoticonos</string>
     <string name="emoji_no_results_query">No se encontraron emojis para «%1$s»</string>
 
     <!-- GIF picker -->
@@ -335,6 +350,7 @@
     <string name="settings_search_words_hint">Buscar palabras…</string>
     <string name="settings_perf_stats_title">Estadísticas de rendimiento</string>
     <string name="settings_copy_version_desc">Copiar información de versión</string>
+    <string name="settings_version_long_click_label">copiar información de versión</string>
 
     <!-- Tarjetas de actividades -->
     <string name="activities_section_title">📱 Actividades</string>
@@ -498,13 +514,13 @@
     <string name="clipboard_max_item_size_title">Tamaño máximo de elemento</string>
     <string name="clipboard_max_item_size_desc">Tamaño máximo por entrada del portapapeles (límite Android Binder: ~1 MB)</string>
     <string name="clipboard_exclude_password_managers_title">Excluir gestores de contraseñas</string>
-    <string name="clipboard_exclude_password_managers_desc">Mejor esfuerzo: solo omite una copia cuando Android revela que un gestor de contraseñas conocido está en primer plano, algo raramente posible sin acceso de uso (nunca solicitado). Para una protección fiable usa el ajuste de contenido sensible de abajo.</string>
+    <string name="clipboard_exclude_password_managers_desc">En la medida de lo posible: solo omite una copia cuando Android revela que un gestor de contraseñas conocido está en primer plano, algo raramente posible sin acceso de uso (nunca solicitado). Para una protección fiable usa el ajuste de contenido sensible de abajo.</string>
     <string name="clipboard_respect_sensitive_title">Respetar marca de sensible</string>
     <string name="clipboard_respect_sensitive_desc">Omitir el portapapeles marcado como sensible por los gestores de contraseñas (Android 13+)</string>
     <string name="clipboard_text_only_title">Solo texto</string>
     <string name="clipboard_text_only_desc">Ocultar entradas multimedia y desactivar captura multimedia</string>
     <string name="clipboard_media_enabled_title">Guardar entradas multimedia</string>
-    <string name="clipboard_media_enabled_desc">Conservar imágenes y otros archivos multimedia copiados en el historial del portapapeles (cuando la vista solo-texto está desactivada)</string>
+    <string name="clipboard_media_enabled_desc">Conservar imágenes y otros archivos multimedia copiados en el historial del portapapeles (cuando la vista de solo texto está desactivada)</string>
     <string name="clipboard_max_media_size_title">Tamaño máx. de multimedia</string>
     <string name="clipboard_max_media_size_desc">Omitir multimedia copiado que supere este tamaño</string>
     <string name="clipboard_pinned_tab_title">Pestaña anclada</string>
@@ -542,7 +558,7 @@
     <string name="swipe_enable_desc_short_swipes_only">Desactivado mientras «Solo deslizamientos cortos» esté activo (Ajuste de gestos).</string>
     <string name="gesture_max_distance_desc_short_swipes_only">No se usa mientras «Solo deslizamientos cortos» esté activo: todo deslizamiento a partir de la distancia mínima es un deslizamiento corto.</string>
     <string name="gesture_vertical_threshold_title">Umbral vertical</string>
-    <string name="gesture_vertical_threshold_desc" formatted="false">% de la altura de tecla que el dedo debe mover para activar la selección de línea. Mayor = más difícil seleccionar líneas accidentalmente.</string>
+    <string name="gesture_vertical_threshold_desc" formatted="false">% de la altura de tecla que el dedo debe moverse para activar la selección de línea. Mayor = más difícil seleccionar líneas accidentalmente.</string>
     <string name="gesture_vertical_speed_title">Velocidad vertical</string>
     <string name="gesture_vertical_speed_desc">Multiplicador de velocidad para la selección de línea (menor = más lento). La selección de caracteres permanece a velocidad máxima.</string>
     <string name="gesture_selection_delete_mode_title">Movimiento de selección</string>
@@ -616,9 +632,9 @@
     <string name="input_long_press_timeout_title">Tiempo de espera de pulsación larga</string>
     <string name="input_long_press_timeout_desc">Duración para activar la pulsación larga (milisegundos)</string>
     <string name="input_long_press_interval_title">Intervalo de pulsación larga</string>
-    <string name="input_long_press_interval_desc">Intervalo de repetición de tecla al mantener pulsada (milisegundos)</string>
+    <string name="input_long_press_interval_desc">Intervalo de repetición de tecla al mantenerla pulsada (milisegundos)</string>
     <string name="input_key_repeat_title">Repetición de tecla activada</string>
-    <string name="input_key_repeat_desc">Permite que las teclas se repitan al mantener pulsadas. También es necesario para mover el cursor manteniendo pulsada la tecla de navegación (TrackPoint), para seleccionar texto deslizando y manteniendo sobre retroceso y para la breve espera en esas teclas que distingue un toque de un deslizamiento.</string>
+    <string name="input_key_repeat_desc">Permite que las teclas se repitan al mantenerlas pulsadas. También es necesario para mover el cursor manteniendo pulsada la tecla de navegación (TrackPoint), para seleccionar texto deslizando y manteniendo sobre retroceso y para la breve espera en esas teclas que distingue un toque de un deslizamiento.</string>
     <string name="input_backspace_only_repeat_title">Solo repetir retroceso</string>
     <string name="input_backspace_only_repeat_desc">Solo repite las teclas de retroceso/navegación, no las teclas de caracteres</string>
     <string name="input_double_tap_shift_title">Doble toque para bloquear Mayús, Ctrl y Fn</string>
@@ -724,7 +740,7 @@
     <string name="swipe_engine_fallback_title">Se usará el motor geométrico</string>
     <string name="swipe_engine_fallback_desc">CTC no tiene diccionario para %1$s, por lo que el gesto se decodificará con el motor geométrico. CTC admite: %2$s.</string>
     <string name="collision_warning_title">Se encontraron conflictos de contracciones</string>
-    <plurals name="collision_warning_body"><item quantity="one">%1$d atajo de un paquete importado habría sustituido una palabra real del otro idioma activo (%2$s). Ahora es una sugerencia opcional.</item><item quantity="many">%1$d atajos de un paquete importado habrían sustituido palabras reales del otro idioma activo (%2$s). Ahora son sugerencias opcionales.</item><item quantity="other">%1$d atajos de un paquete importado habrían sustituido palabras reales del otro idioma activo (%2$s). Ahora son sugerencias opcionales.</item></plurals>
+    <plurals name="collision_warning_body"><item quantity="one">%1$d atajo de un paquete importado habría sustituido una palabra real del otro idioma activo (%2$s). Ahora es una sugerencia opcional, así que ambas grafías siguen disponibles.</item><item quantity="many">%1$d atajos de un paquete importado habrían sustituido palabras reales del otro idioma activo (%2$s). Ahora son sugerencias opcionales, así que ambas grafías siguen disponibles.</item><item quantity="other">%1$d atajos de un paquete importado habrían sustituido palabras reales del otro idioma activo (%2$s). Ahora son sugerencias opcionales, así que ambas grafías siguen disponibles.</item></plurals>
     <string name="collision_warning_examples">Atajos afectados:</string>
     <string name="swipe_context_rescoring_title">Usar contexto para ordenar gestos</string>
     <string name="swipe_context_rescoring_desc">Reordena las sugerencias de deslizamiento con los pares de palabras que ya escribiste en este dispositivo. Solo desempata resultados muy próximos: un deslizamiento reconocido con claridad nunca se sustituye. No hace nada hasta que el teclado haya aprendido de tu escritura, lo que requiere activar el aprendizaje en el dispositivo.</string>
@@ -822,6 +838,7 @@
     <string name="backup_password_change_dialog_title">Cambiar contraseña de copia de seguridad</string>
     <string name="backup_password_remove_dialog_title">Quitar contraseña de copia de seguridad</string>
     <string name="backup_password_remove_dialog_body">La copia/restauración por automatización dejará de funcionar, y las nuevas exportaciones solo serán sin cifrar mediante la exclusión manual. Introduce la contraseña actual para confirmar.</string>
+    <string name="backup_password_remove_unreadable_body">La contraseña guardada ya no se puede leer en este dispositivo, por eso no se pide. Sin contraseña, la copia/restauración por automatización deja de funcionar y las nuevas exportaciones no se cifran. Las copias creadas con la contraseña anterior la siguen necesitando.</string>
     <string name="backup_password_current_label">Contraseña actual</string>
     <string name="backup_password_new_label">Contraseña nueva</string>
     <string name="backup_password_confirm_label">Confirmar contraseña</string>
@@ -845,11 +862,11 @@
     <string name="backup_section_clipboard_text_only">Solo texto (JSON)</string>
     <string name="backup_section_export_clip">Exportar historial</string>
     <string name="backup_section_import_clip">Importar historial</string>
-    <string name="backup_section_clipboard_zip">Copia completa (ZIP con medios)</string>
+    <string name="backup_section_clipboard_zip">Copia completa (ZIP con archivos multimedia)</string>
     <string name="backup_section_export_zip">Exportar ZIP</string>
     <string name="backup_section_import_zip">Importar ZIP</string>
     <string name="backup_section_full_backup">Copia de seguridad completa</string>
-    <string name="backup_section_full_backup_desc">Exporta todo (ajustes, diccionario, portapapeles, medios) en un único archivo ZIP con fecha.</string>
+    <string name="backup_section_full_backup_desc">Exporta todo (ajustes, diccionario, portapapeles, archivos multimedia) en un único archivo ZIP con fecha.</string>
     <string name="backup_section_export_full">Exportar copia completa</string>
     <string name="backup_section_import_full">Importar copia completa</string>
     <string name="backup_section_plaintext_armed">La próxima exportación será SIN CIFRAR — toca un botón de exportar</string>
@@ -1063,6 +1080,9 @@
     <string name="layout_manager_custom_desc">Crea un diseño de teclado personalizado en formato XML</string>
     <string name="layout_manager_create_custom">Crear diseño personalizado</string>
     <string name="layout_manager_editor_title">Editor de diseños personalizados</string>
+    <string name="layout_manager_intents_title">Teclas que inician otras apps</string>
+    <string name="layout_manager_intents_message">Al pulsar estas teclas se inician los siguientes intents. Guarda solo si confías en el origen de este diseño.</string>
+    <string name="layout_manager_intents_save">Guardar de todos modos</string>
     <string name="layout_manager_xml_label">XML del diseño</string>
     <string name="layout_manager_import_xml">Importar XML</string>
     <string name="layout_manager_export_xml">Exportar XML</string>
@@ -1081,7 +1101,7 @@
     <string name="import_preview_short_swipe_skip">Omitir — no importar</string>
     <string name="import_preview_short_swipe_merge">Combinar — en conflicto gana el archivo, el resto se conserva (recomendado)</string>
     <string name="import_preview_short_swipe_replace">Reemplazar — borra lo existente, instala el conjunto del archivo</string>
-    <plurals name="import_preview_short_swipe_warning"><item quantity="one">Esto REEMPLAZARÁ todas tus personalizaciones de deslizamiento corto por la %1$d asignación del archivo.</item><item quantity="many">Esto REEMPLAZARÁ todas tus personalizaciones de deslizamiento corto por las %1$d asignaciones del archivo.</item><item quantity="other">Esto REEMPLAZARÁ todas tus personalizaciones de deslizamiento corto por las %1$d asignaciones del archivo.</item></plurals>
+    <plurals name="import_preview_short_swipe_warning"><item quantity="one">Esto REEMPLAZARÁ todas tus personalizaciones de deslizamiento corto por %1$d asignación del archivo.</item><item quantity="many">Esto REEMPLAZARÁ todas tus personalizaciones de deslizamiento corto por las %1$d asignaciones del archivo.</item><item quantity="other">Esto REEMPLAZARÁ todas tus personalizaciones de deslizamiento corto por las %1$d asignaciones del archivo.</item></plurals>
     <plurals name="import_preview_custom_themes_count"><item quantity="one">%1$d tema personalizado en esta copia</item><item quantity="many">%1$d temas personalizados en esta copia</item><item quantity="other">%1$d temas personalizados en esta copia</item></plurals>
     <string name="import_preview_custom_themes_merge">Combinar — en conflicto gana el archivo, los demás temas se conservan (recomendado)</string>
     <string name="import_preview_custom_themes_replace">Reemplazar — borra tus temas personalizados, instala el conjunto del archivo</string>
@@ -1116,7 +1136,7 @@
     <string name="ctc_settings_threads_desc">Hilos de CPU para la inferencia XNNPACK en la sesión de ONNX Runtime que ejecuta el codificador CTC. Se aplica cuando se reconstruya la sesión (reinicia el teclado).</string>
     <string name="ctc_settings_reset">Restablecer al valor validado</string>
     <string name="geo_settings_title">Ajustes del motor geométrico</string>
-    <string name="geo_settings_intro">Ajusta el motor de deslizamiento geométrico (comparación de formas) usado en diseños no QWERTY en modo híbrido, o en todos los diseños en modo geométrico. Los demás parámetros del motor están calibrados con precisión medida y no son ajustables.</string>
+    <string name="geo_settings_intro">Ajusta el motor de deslizamiento geométrico (comparación de formas) usado en diseños no QWERTY en modo híbrido, o en todos los diseños en modo geométrico. Los demás parámetros del motor están calibrados según la precisión medida y no son ajustables.</string>
     <string name="geo_settings_decoding_section">Decodificación</string>
     <string name="geo_settings_max_suggestions_title">Máx. de sugerencias</string>
     <string name="geo_settings_max_suggestions_desc">Candidatas ordenadas emitidas por gesto (la barra de sugerencias muestra las primeras).</string>
@@ -1260,7 +1280,7 @@
     <string name="settings_faq_emoji_q">¿Cómo accedo a los emojis?</string>
     <string name="settings_faq_emoji_a">Desliza hacia el SUROESTE sobre la tecla Fn para abrir el selector de emojis. La búsqueda se rellena automáticamente con el texto cercano. El selector incluye categorías, recientes, búsqueda y 119 emoticonos de texto (kaomoji). Puedes buscar por palabra clave o por nombre del emoji.</string>
     <string name="settings_faq_clipboard_q">¿Cómo uso el portapapeles?</string>
-    <string name="settings_faq_clipboard_a">Desliza hacia el SUROESTE sobre la tecla Ctrl para abrir el historial del portapapeles. El panel tiene las pestañas Historial, Fijados y Tareas. Toca el contenido de un elemento para expandirlo; usa los botones de icono para pegar, mover a fijados o copiar como tarea. Nota: volver a copiar un texto que ya está en el historial no lo duplica ni lo reordena (consejo: usa la búsqueda). Los clips de gestores de contraseñas y los marcados como «sensibles» se excluyen de forma predeterminada.</string>
+    <string name="settings_faq_clipboard_a">Desliza hacia el SUROESTE sobre la tecla Ctrl para abrir el historial del portapapeles. El panel tiene las pestañas Historial, Fijados y Tareas. Toca el contenido de un elemento para expandirlo; usa los botones de icono para pegar, fijar (como copia: también se queda en el Historial) o copiar como tarea. Copiar un texto que ya está en el Historial sube esa entrada al principio en lugar de añadir un duplicado. Los clips de gestores de contraseñas y los marcados como «sensibles» se excluyen de forma predeterminada.</string>
     <string name="settings_faq_swipe_typing_q">¿Cómo funciona la escritura deslizante?</string>
     <string name="settings_faq_swipe_typing_a">Toca la primera letra de la palabra, desliza el dedo por cada letra sin levantarlo y suéltalo en la última letra. Ir más rápido puede dar mejores resultados. Para elegir el decodificador, ve a Ajustes → Escritura deslizante → Motor de predicción: CTC para los idiomas y distribuciones que admite, o Geométrico, que funciona con cualquier distribución.</string>
     <string name="settings_faq_other_languages_q">¿Puedo escribir deslizando en otros idiomas?</string>
@@ -1491,10 +1511,10 @@
     <string name="clipboard_backup_import_failed_title">Error al importar el portapapeles</string>
     <string name="clipboard_backup_import_failed">No se pudo importar el historial del portapapeles:\n\n%1$s\n\nAsegúrate de que el archivo sea una copia de seguridad válida del portapapeles de CleverKeys.</string>
     <string name="clipboard_backup_zip_export_success_title">Portapapeles completo exportado</string>
-    <string name="clipboard_backup_zip_saved">Copia del portapapeles con medios guardada.</string>
-    <string name="clipboard_backup_zip_restore_hint">Restaura con «Importar ZIP» para recuperar todas las entradas, incluidas imágenes, vídeos y otros medios.</string>
+    <string name="clipboard_backup_zip_saved">Copia del portapapeles con archivos multimedia guardada.</string>
+    <string name="clipboard_backup_zip_restore_hint">Restaura con «Importar ZIP» para recuperar todas las entradas, incluidas imágenes, vídeos y otros archivos multimedia.</string>
     <string name="clipboard_backup_zip_export_failed_title">Error al exportar el ZIP del portapapeles</string>
-    <string name="clipboard_backup_zip_export_failed">No se pudo exportar el historial del portapapeles con medios:\n\n%1$s</string>
+    <string name="clipboard_backup_zip_export_failed">No se pudo exportar el historial del portapapeles con archivos multimedia:\n\n%1$s</string>
     <string name="clipboard_backup_zip_import_success_title">Portapapeles completo importado</string>
     <string name="clipboard_backup_zip_import_completed">Importación completa del portapapeles finalizada.</string>
     <string name="clipboard_backup_zip_media_restored_note">Se restauraron todos los archivos multimedia y las miniaturas.</string>
@@ -1514,6 +1534,12 @@
     <string name="gif_replace_dialog_title">Paquete ya instalado</string>
     <string name="gif_replace_dialog_body">«%1$s» ya está instalado. ¿Reemplazarlo por el archivo seleccionado? (Volver a importar un paquete regenerado actualiza sus GIF).</string>
     <string name="gif_replace_dialog_confirm">Reemplazar</string>
+    <string name="pack_share_confirm_title">¿Importar este paquete?</string>
+    <string name="pack_share_confirm_body_language">Otra aplicación ha enviado un paquete de idioma a CleverKeys: %1$s. Impórtalo solo si confías en su origen.</string>
+    <string name="pack_share_confirm_body_voice">Otra aplicación ha enviado un paquete de voz a CleverKeys: %1$s. Impórtalo solo si confías en su origen.</string>
+    <string name="pack_share_confirm_body_gif">Otra aplicación ha enviado un paquete de GIF a CleverKeys: %1$s. Impórtalo solo si confías en su origen.</string>
+    <string name="pack_share_confirm_replaces">Reemplaza el paquete instalado %1$s.</string>
+    <string name="pack_share_confirm_import">Importar</string>
     <string name="gif_toast_pack_removed">Paquete de GIF eliminado</string>
     <string name="gif_toast_all_removed">Todos los datos de GIF eliminados</string>
     <string name="privacy_error_loading_data">Error al cargar los datos: %1$s</string>
@@ -1524,13 +1550,7 @@
     <string name="backup_headless_throttled">Acción de copia de seguridad limitada: inténtalo de nuevo en un momento</string>
     <string name="backup_headless_plaintext_rejected">Importación fallida: no se aceptan copias sin cifrar mediante automatización; usa el botón Importar de la app</string>
     <string name="backup_headless_invalid_base64">Datos base64 no válidos: %1$s</string>
-    <string name="backup_headless_failure_label">%1$s (%2$s)</string>
-    <string name="backup_headless_reason_malformed">datos de copia de seguridad mal formados</string>
     <string name="backup_headless_reason_unreadable">archivo no legible</string>
-    <string name="backup_headless_reason_access_denied">acceso denegado</string>
-    <string name="backup_headless_reason_io">error de E/S</string>
-    <string name="backup_headless_reason_invalid_input">entrada no válida</string>
-    <string name="backup_headless_reason_see_logcat">ver logcat</string>
     <string name="backup_headless_result_with_path">%1$s: %2$s</string>
     <string name="backup_headless_dict_exported">Diccionarios exportados: %1$d palabras personalizadas + %2$d desactivadas</string>
     <string name="backup_headless_dict_export_failed">Error al exportar el diccionario: %1$s</string>
@@ -1861,7 +1881,7 @@
     <string name="short_swipe_intent_app_not_found">No se encontró la app del intent</string>
     <string name="short_swipe_intent_permission_denied">Permiso denegado para el intent</string>
     <string name="short_swipe_intent_missing_target">El intent debe tener una acción o un nombre de paquete</string>
-    <string name="short_swipe_intent_package_missing">Paquete no instalado: %1$s</string>
+    <string name="short_swipe_intent_own_app">Un intent no puede abrir CleverKeys ni sus acciones internas. Asigna en su lugar el comando correspondiente.</string>
     <string name="short_swipe_intent_uri_no_scheme">URI no válida (falta el esquema): %1$s</string>
     <string name="short_swipe_pinned_read_failed">No se pudo leer la entrada fijada</string>
     <string name="intent_preset_open_browser">Abrir navegador</string>
@@ -2012,9 +2032,9 @@
     <string name="clipboard_filter_dialog_title">Filtros</string>
     <string name="clipboard_filter_match_all">Coincidir: todas</string>
     <string name="clipboard_filter_match_any">Coincidir: cualquiera</string>
-    <string name="clipboard_paste_media_unsupported">No se pueden pegar medios aquí</string>
+    <string name="clipboard_paste_media_unsupported">No se puede pegar contenido multimedia aquí</string>
     <string name="clipboard_paste_incomplete">Pegado incompleto: la aplicación no aceptó todo el recorte.</string>
-    <string name="clipboard_paste_media_private_refused">Esta app no acepta medios directamente: las entradas privadas nunca se colocan en el portapapeles del sistema</string>
+    <string name="clipboard_paste_media_private_refused">Esta app no acepta contenido multimedia directamente: las entradas privadas nunca se colocan en el portapapeles del sistema</string>
     <string name="clipboard_time_just_now">Ahora mismo</string>
     <string name="clipboard_time_yesterday">Ayer</string>
     <string name="clipboard_todo_prefix_done">[hecho]</string>
@@ -2348,8 +2368,8 @@
     <string name="cmd_combining_grave_desc">Añadir acento grave al carácter anterior</string>
     <string name="cmd_combining_circonflexe">Circunflejo combinante</string>
     <string name="cmd_combining_circonflexe_desc">Añadir circunflejo al carácter anterior</string>
-    <string name="cmd_combining_tilde">Tilde combinante</string>
-    <string name="cmd_combining_tilde_desc">Añadir tilde al carácter anterior</string>
+    <string name="cmd_combining_tilde">Virgulilla combinante</string>
+    <string name="cmd_combining_tilde_desc">Añadir virgulilla al carácter anterior</string>
     <string name="cmd_combining_trema">Diéresis combinante</string>
     <string name="cmd_combining_trema_desc">Añadir diéresis al carácter anterior</string>
     <string name="cmd_combining_cedille">Cedilla combinante</string>
@@ -2750,7 +2770,7 @@
     <string name="theme_pill_enter">Intro como píldora</string>
     <string name="theme_pill_action">Tecla de acción como píldora</string>
     <string name="theme_pill_numbers">Tecla 123 como píldora</string>
-    <string name="theme_letter_emoji">Tecla de emoji dibujada como una letra</string>
+    <string name="theme_letter_emoji">Tecla de emoji dibujada como una tecla de letra</string>
     <string name="theme_function_chars">Caracteres dibujados como teclas de función</string>
     <string name="theme_dynamic_color">Seguir los colores del fondo de pantalla (Android 12+)</string>
     <string name="theme_shape_function_label_scale">Tamaño del texto de teclas de función</string>
