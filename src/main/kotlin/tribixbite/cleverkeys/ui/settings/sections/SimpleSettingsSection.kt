@@ -1,6 +1,8 @@
 package tribixbite.cleverkeys.ui.settings.sections
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -84,85 +86,97 @@ internal fun SettingsActivity.SimpleSettingsSection() {
 
         Text("Key offsets", style = MaterialTheme.typography.titleMedium)
 
-        SettingsSlider(
-            title = "Vertical offset",
-            description = "Every second key sits lower, in % of a key's height. Keys get shorter as it grows, so the keyboard stays the same height. 0 is flat.",
-            value = offsetQwertyPercent.toFloat(),
-            valueRange = SettingsRanges.OFFSET_QWERTY_PERCENT.first.toFloat()..SettingsRanges.OFFSET_QWERTY_PERCENT.last.toFloat(),
-            increment = 5f,
-            onValueChange = {
-                offsetQwertyPercent = it.roundToInt()
-                saveSetting("offset_qwerty_percent", offsetQwertyPercent)
-            },
-            displayValue = "$offsetQwertyPercent%"
-        )
+        RsBox {
+            SettingsSlider(
+                title = "Vertical offset",
+                description = "Every second key sits lower, in % of a key's height. Keys get shorter as it grows, so the keyboard stays the same height. 0 is flat.",
+                value = offsetQwertyPercent.toFloat(),
+                valueRange = SettingsRanges.OFFSET_QWERTY_PERCENT.first.toFloat()..SettingsRanges.OFFSET_QWERTY_PERCENT.last.toFloat(),
+                increment = 5f,
+                onValueChange = {
+                    offsetQwertyPercent = it.roundToInt()
+                    saveSetting("offset_qwerty_percent", offsetQwertyPercent)
+                },
+                displayValue = "$offsetQwertyPercent%"
+            )
+        }
 
-        SettingsSlider(
-            title = "Horizontal offset",
-            description = "Every second letter row moves right, in % of a key's width. Keys get narrower as it grows, so the keyboard stays on screen. 0 is straight.",
-            value = horizontalOffsetPercent.toFloat(),
-            valueRange = SettingsRanges.HORIZONTAL_OFFSET_PERCENT.first.toFloat()..SettingsRanges.HORIZONTAL_OFFSET_PERCENT.last.toFloat(),
-            increment = 5f,
-            onValueChange = {
-                horizontalOffsetPercent = it.roundToInt()
-                saveSetting("horizontal_offset_percent", horizontalOffsetPercent)
-            },
-            displayValue = "$horizontalOffsetPercent%"
-        )
+        RsBox {
+            SettingsSlider(
+                title = "Horizontal offset",
+                description = "Every second letter row moves right, in % of a key's width. Keys get narrower as it grows, so the keyboard stays on screen. 0 is straight.",
+                value = horizontalOffsetPercent.toFloat(),
+                valueRange = SettingsRanges.HORIZONTAL_OFFSET_PERCENT.first.toFloat()..SettingsRanges.HORIZONTAL_OFFSET_PERCENT.last.toFloat(),
+                increment = 5f,
+                onValueChange = {
+                    horizontalOffsetPercent = it.roundToInt()
+                    saveSetting("horizontal_offset_percent", horizontalOffsetPercent)
+                },
+                displayValue = "$horizontalOffsetPercent%"
+            )
+        }
 
-        SettingsSlider(
-            title = "Keyboard height (portrait)",
-            description = "Percent of the screen height.",
-            value = keyboardHeight.toFloat(),
-            valueRange = SettingsRanges.KEYBOARD_HEIGHT.first.toFloat()..SettingsRanges.KEYBOARD_HEIGHT.last.toFloat(),
-            increment = 1f,
-            onValueChange = {
-                keyboardHeight = it.roundToInt()
-                saveSetting("keyboard_height", keyboardHeight)
-            },
-            displayValue = "$keyboardHeight%"
-        )
+        RsBox {
+            SettingsSlider(
+                title = "Keyboard height (portrait)",
+                description = "Percent of the screen height.",
+                value = keyboardHeight.toFloat(),
+                valueRange = SettingsRanges.KEYBOARD_HEIGHT.first.toFloat()..SettingsRanges.KEYBOARD_HEIGHT.last.toFloat(),
+                increment = 1f,
+                onValueChange = {
+                    keyboardHeight = it.roundToInt()
+                    saveSetting("keyboard_height", keyboardHeight)
+                },
+                displayValue = "$keyboardHeight%"
+            )
+        }
 
-        SettingsSlider(
-            title = "Keyboard height (landscape)",
-            description = "Percent of the screen height.",
-            value = keyboardHeightLandscape.toFloat(),
-            valueRange = SettingsRanges.KEYBOARD_HEIGHT.first.toFloat()..SettingsRanges.KEYBOARD_HEIGHT.last.toFloat(),
-            increment = 1f,
-            onValueChange = {
-                keyboardHeightLandscape = it.roundToInt()
-                saveSetting("keyboard_height_landscape", keyboardHeightLandscape)
-            },
-            displayValue = "$keyboardHeightLandscape%"
-        )
+        RsBox {
+            SettingsSlider(
+                title = "Keyboard height (landscape)",
+                description = "Percent of the screen height.",
+                value = keyboardHeightLandscape.toFloat(),
+                valueRange = SettingsRanges.KEYBOARD_HEIGHT.first.toFloat()..SettingsRanges.KEYBOARD_HEIGHT.last.toFloat(),
+                increment = 1f,
+                onValueChange = {
+                    keyboardHeightLandscape = it.roundToInt()
+                    saveSetting("keyboard_height_landscape", keyboardHeightLandscape)
+                },
+                displayValue = "$keyboardHeightLandscape%"
+            )
+        }
 
         Text("Autocorrect", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
 
-        SettingsSwitch(
-            title = "From swipe memory",
-            description = "Correct words as you type, and type the word you chose last time when the same swipe comes after the same word.",
-            checked = autoCorrectEnabled,
-            onCheckedChange = {
-                autoCorrectEnabled = it
-                saveSetting("autocorrect_enabled", it)
-            }
-        )
+        RsBox {
+            SettingsSwitch(
+                title = "From swipe memory",
+                description = "Correct words as you type, and type the word you chose last time when the same swipe comes after the same word.",
+                checked = autoCorrectEnabled,
+                onCheckedChange = {
+                    autoCorrectEnabled = it
+                    saveSetting("autocorrect_enabled", it)
+                }
+            )
+        }
 
         var holdMs by remember {
             mutableIntStateOf(Config.safeGetInt(prefs, "longpress_timeout", Defaults.LONGPRESS_TIMEOUT))
         }
-        SettingsSlider(
-            title = "Hold time",
-            description = "How long to hold a key for its symbol (for example ? on the full stop key).",
-            value = holdMs.toFloat(),
-            valueRange = 150f..800f,
-            increment = 50f,
-            onValueChange = {
-                holdMs = it.roundToInt()
-                saveSetting("longpress_timeout", holdMs)
-            },
-            displayValue = "$holdMs ms"
-        )
+        RsBox {
+            SettingsSlider(
+                title = "Hold time",
+                description = "How long to hold a key for its symbol (for example ? on the full stop key).",
+                value = holdMs.toFloat(),
+                valueRange = 150f..800f,
+                increment = 50f,
+                onValueChange = {
+                    holdMs = it.roundToInt()
+                    saveSetting("longpress_timeout", holdMs)
+                },
+                displayValue = "$holdMs ms"
+            )
+        }
 
         // Nano build only: Gemini Nano's state, checked off the main thread.
         val nano = remember { tribixbite.cleverkeys.sentencefix.ExternalProofreader.load(this@SimpleSettingsSection) }
@@ -182,46 +196,52 @@ internal fun SettingsActivity.SimpleSettingsSection() {
         var sentenceFix by remember {
             mutableStateOf(Config.safeGetBoolean(prefs, "sentence_fix_enabled", Defaults.SENTENCE_FIX_ENABLED))
         }
-        SettingsSwitch(
-            title = if (nano != null) "From grammar, language model, style and Gemini Nano" else "From grammar, language model and style",
-            description = "Rewrites earlier swiped words when the on-phone language model reads the sentence better another way. Backspace straight after puts the old words back.",
-            checked = sentenceFix,
-            onCheckedChange = {
-                sentenceFix = it
-                saveSetting("sentence_fix_enabled", it)
-            }
-        )
+        RsBox {
+            SettingsSwitch(
+                title = if (nano != null) "From grammar, language model, style and Gemini Nano" else "From grammar, language model and style",
+                description = "Rewrites earlier swiped words when the on-phone language model reads the sentence better another way. Backspace straight after puts the old words back.",
+                checked = sentenceFix,
+                onCheckedChange = {
+                    sentenceFix = it
+                    saveSetting("sentence_fix_enabled", it)
+                }
+            )
+        }
 
         var fixConfidence by remember {
             mutableIntStateOf(Config.safeGetInt(prefs, "sentence_fix_confidence_tenths", Defaults.SENTENCE_FIX_CONFIDENCE_TENTHS))
         }
-        SettingsSlider(
-            title = "Confidence needed to fix",
-            description = "How much more likely the fixed sentence must be. Lower fixes more, and sometimes changes words you meant.",
-            value = fixConfidence.toFloat(),
-            valueRange = 5f..60f,
-            increment = 5f,
-            onValueChange = {
-                fixConfidence = it.roundToInt()
-                saveSetting("sentence_fix_confidence_tenths", fixConfidence)
-            },
-            displayValue = "${kotlin.math.exp(fixConfidence / 10.0).roundToInt()}x"
-        )
+        RsBox {
+            SettingsSlider(
+                title = "Confidence needed to fix",
+                description = "How much more likely the fixed sentence must be. Lower fixes more, and sometimes changes words you meant.",
+                value = fixConfidence.toFloat(),
+                valueRange = 5f..60f,
+                increment = 5f,
+                onValueChange = {
+                    fixConfidence = it.roundToInt()
+                    saveSetting("sentence_fix_confidence_tenths", fixConfidence)
+                },
+                displayValue = "${kotlin.math.exp(fixConfidence / 10.0).roundToInt()}x"
+            )
+        }
         var swipeWeight by remember {
             mutableIntStateOf(Config.safeGetInt(prefs, "sentence_fix_swipe_weight_percent", Defaults.SENTENCE_FIX_SWIPE_WEIGHT_PERCENT))
         }
-        SettingsSlider(
-            title = "Trust in swipe shape",
-            description = "How much the shape of your swipe counts against what the sentence suggests. Lower lets the language model overrule sloppy swipes more.",
-            value = swipeWeight.toFloat(),
-            valueRange = 0f..150f,
-            increment = 10f,
-            onValueChange = {
-                swipeWeight = it.roundToInt()
-                saveSetting("sentence_fix_swipe_weight_percent", swipeWeight)
-            },
-            displayValue = "$swipeWeight%"
-        )
+        RsBox {
+            SettingsSlider(
+                title = "Trust in swipe shape",
+                description = "How much the shape of your swipe counts against what the sentence suggests. Lower lets the language model overrule sloppy swipes more.",
+                value = swipeWeight.toFloat(),
+                valueRange = 0f..150f,
+                increment = 10f,
+                onValueChange = {
+                    swipeWeight = it.roundToInt()
+                    saveSetting("sentence_fix_swipe_weight_percent", swipeWeight)
+                },
+                displayValue = "$swipeWeight%"
+            )
+        }
 
         val llmStatus = remember {
             getSharedPreferences(SuggestionHandler.LLM_STATUS_PREFS, android.content.Context.MODE_PRIVATE)
@@ -248,31 +268,35 @@ internal fun SettingsActivity.SimpleSettingsSection() {
         }
 
         var learnEverywhere by remember { mutableStateOf(prefs.getBoolean("rs_learn_everywhere", true)) }
-        SettingsSwitch(
-            title = "Learn in every app",
-            description = "Learn your corrections even in apps that ask keyboards not to learn (such as the Claude app and private browser tabs). Never in password boxes.",
-            checked = learnEverywhere,
-            onCheckedChange = {
-                learnEverywhere = it
-                saveSetting("rs_learn_everywhere", it)
-            }
-        )
+        RsBox {
+            SettingsSwitch(
+                title = "Learn in every app",
+                description = "Learn your corrections even in apps that ask keyboards not to learn (such as the Claude app and private browser tabs). Never in password boxes.",
+                checked = learnEverywhere,
+                onCheckedChange = {
+                    learnEverywhere = it
+                    saveSetting("rs_learn_everywhere", it)
+                }
+            )
+        }
 
         // RightSwipe test recording: swipes saved to a file to replay off the phone.
         var recording by remember {
             mutableStateOf(prefs.getBoolean(tribixbite.cleverkeys.ml.RightSwipeRecorder.PREF, false))
         }
         var recorded by remember { mutableIntStateOf(tribixbite.cleverkeys.ml.RightSwipeRecorder.count(this@SimpleSettingsSection)) }
-        SettingsSwitch(
-            title = "Record swipes for testing",
-            description = "Saves every swipe (the path and the word chosen) and the text before it, so the swipes can be replayed off the phone. Everything you swipe is saved while this is on. $recorded swipes recorded.",
-            checked = recording,
-            onCheckedChange = {
-                recording = it
-                prefs.edit().putBoolean(tribixbite.cleverkeys.ml.RightSwipeRecorder.PREF, it).apply()
-                recorded = tribixbite.cleverkeys.ml.RightSwipeRecorder.count(this@SimpleSettingsSection)
-            }
-        )
+        RsBox {
+            SettingsSwitch(
+                title = "Record swipes for testing",
+                description = "Saves every swipe (the path and the word chosen) and the text before it, so the swipes can be replayed off the phone. Everything you swipe is saved while this is on. $recorded swipes recorded.",
+                checked = recording,
+                onCheckedChange = {
+                    recording = it
+                    prefs.edit().putBoolean(tribixbite.cleverkeys.ml.RightSwipeRecorder.PREF, it).apply()
+                    recorded = tribixbite.cleverkeys.ml.RightSwipeRecorder.count(this@SimpleSettingsSection)
+                }
+            )
+        }
         androidx.compose.foundation.layout.Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
             Button(
                 onClick = {
@@ -323,3 +347,16 @@ private val COLOUR_CHOICES = listOf(
     "Jungle" to "jungle",
     "Desert" to "desert",
 )
+
+
+/** RightSwipe: a thin outlined box around one setting, so each slider sits with its own words. */
+@Composable
+private fun RsBox(content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(10.dp))
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+    ) { content() }
+}
