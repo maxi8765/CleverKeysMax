@@ -194,7 +194,7 @@ class SwipeCorrectionTracker(private val clock: () -> Long = System::currentTime
          * An undo not answered by a word within this window is abandoned. Retyping one word takes
          * a few seconds; half a minute of silence means the user moved on to something else.
          */
-        const val PENDING_TIMEOUT_MS = 30_000L
+        const val PENDING_TIMEOUT_MS = Long.MAX_VALUE // RightSwipe: a correction counts however long it takes
 
         /**
          * How many characters before the cursor form the anchor. Callers read the anchor with

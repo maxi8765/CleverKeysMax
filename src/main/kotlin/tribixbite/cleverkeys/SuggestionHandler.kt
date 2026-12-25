@@ -4650,7 +4650,6 @@ class SuggestionHandler(
 
     private fun rightSwipeTypedOverSwipe(word: String, ic: InputConnection?, editorInfo: EditorInfo?): Boolean {
         val last = rsLastSwipe ?: return false
-        if (android.os.SystemClock.uptimeMillis() - last.atMs > 120_000L) { rsLastSwipe = null; return false }
         if (word.equals(last.word, ignoreCase = true)) return false
         val before = editorTextBeforeCursor(ic, 300)?.trimEnd { it.isWhitespace() || it in ".,!?;:" } ?: return false
         if (!before.endsWith(word)) return false
