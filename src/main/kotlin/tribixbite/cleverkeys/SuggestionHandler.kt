@@ -4541,7 +4541,7 @@ class SuggestionHandler(
 
     /** One-for-one word replacements between two word lists, with the word before each. */
     private fun rsReplacedWords(was: List<String>, now: List<String>): List<Triple<String, String, String>> =
-        RsEditDiff.replacedWords(was, now)
+        tribixbite.cleverkeys.sentencefix.RsEditDiff.replacedWords(was, now)
 
     /** RightSwipe: the last swiped word and the text before it, to spot a word typed in its place. */
     private class RsLastSwipe(val word: String, val anchor: String, val atMs: Long, val slate: List<String>)
