@@ -4663,7 +4663,8 @@ class SuggestionHandler(
             return
         }
         val last = rsLastSwipe ?: return
-        val word = contextTracker.getCurrentWord()
+        // This letter is added to the word in progress only further down, so add it here.
+        val word = contextTracker.getCurrentWord() + text
         if (word.length < 2 || word.equals(last.word, ignoreCase = true)) return
         // The box may lag a letter behind: drop its trailing partial word to find the place.
         val before = editorTextBeforeCursor(ic, 300) ?: return
