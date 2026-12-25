@@ -3840,6 +3840,69 @@ class SuggestionHandler(
         }
     }
 
+    /**
+     * RightSwipe: check the word just TAPPED, as swiped words are checked. Its candidates are
+     * real words one slip away (a neighbouring key hit, a letter missed, doubled or extra, two
+     * letters swapped); each carries a touch score in place of the swipe-shape fit. SmolLM2
+     * judges them against the words before, with the same rules: only this word, the language
+     * model alone must prefer the change, and the total must clear the confidence margin.
+     */
+    private fun runTappedWordFix(ic: InputConnection?) {
+        if (!config.sentence_fix_enabled || isPasswordMode || llmState == LLM_UNAVAILABLE) return
+        val predictor = predictionCoordinator.getWordPredictor() ?: return
+        val text = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS) ?: return
+        val core = text.trimEnd().trimEnd { it in ".,!?;:" }
+        val words = SentenceText.currentSentenceWords(core)
+        if (words.size < 2) return
+        val typed = words.last().text
+        if (typed.length < 2 || !typed.all { it.isLetter() || it == '\'' || it == '’' }) return
+        val isWord = { w: String -> !predictor.isWordDisabled(w) && predictor.isInCombinedDictionary(w) }
+        val typedIsWord = isWord(typed)
+        val slips = tribixbite.cleverkeys.sentencefix.TapSlips.candidates(typed.lowercase()) { isWord(it) }
+        if (slips.isEmpty()) return
+        val cands = listOf(typed) + slips.map { it.first }
+        val scores = listOf(if (typedIsWord) 1000 else 3) +
+            slips.map { (_, cost) -> (1000.0 * kotlin.math.exp(-cost)).toInt().coerceAtLeast(1) }
+        val tokens = words.mapIndexed { i, w ->
+            if (i == words.size - 1) tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped(typed, cands, scores)
+            else tribixbite.cleverkeys.sentencefix.SentenceToken.Typed(w.text)
+        }
+        val memory = sentenceFixMemory()
+        val lm = memory.boost(sentenceFixLmOrNull() ?: WordContextLm { _, _ -> 0.0 })
+        llmExecutor().execute {
+            val scorer = ensureLlm() ?: return@execute
+            val started = android.os.SystemClock.uptimeMillis()
+            val render: (List<String>) -> String = { spellings ->
+                buildString {
+                    var at = words.first().start
+                    for ((i, w) in words.withIndex()) {
+                        append(text, at, w.start)
+                        append(spellings.getOrElse(i) { w.text })
+                        at = w.end
+                    }
+                }
+            }
+            val r = try {
+                LlmSentenceRepair.repair(
+                    tokens, tokens.size, scorer, lm, memory, null, null, 1,
+                    minGain = config.sentence_fix_confidence_tenths / 10.0,
+                    swipeWeight = config.sentence_fix_swipe_weight_percent / 100.0,
+                    render = render,
+                )
+            } catch (e: Throwable) {
+                setLlmStatus("ready, but a typed-word check failed (${e.javaClass.simpleName})")
+                return@execute
+            }
+            val took = android.os.SystemClock.uptimeMillis() - started
+            if (r == null) {
+                setLlmStatus("ready, typed word looked fine (${cands.size - 1} near spellings, ${took} ms)")
+                return@execute
+            }
+            setLlmStatus("ready, typed word: suggested ${r.label} (${took} ms)")
+            mainHandler.post { showLlmSentenceFix(took, text, r, words, tokens, ic) }
+        }
+    }
+
     /** The test build's outside proofreader (Gemini Nano), or null in the standard build. */
     private val externalProofreader by lazy { tribixbite.cleverkeys.sentencefix.ExternalProofreader.load(context) }
 
@@ -5937,6 +6000,7 @@ class SuggestionHandler(
                     // RightSwipe: any other word you changed by hand (anywhere in the text) is
                     // learned too.
                     if (rsCorrected) rsRefreshEditSnapshot(ic) else rsLearnFromEdits(ic, editorInfo)
+                    if (typedThisSession && learnWord.isNotEmpty()) runTappedWordFix(ic)
                     swipeOffer = if (rsCorrected) {
                         null
                     } else if (typedThisSession && learnWord.isNotEmpty()) {
