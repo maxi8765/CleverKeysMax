@@ -1657,6 +1657,7 @@ class SuggestionHandler(
                         editorTextBeforeCursor(ic, 300),
                     )
                     rememberSwipeForCorrection(committedWord, editorTextBeforeCursor(ic, 300), barWords)
+                    rsLearnFromEdits(ic, editorInfo)
                 }
                 inputCoordinator.resetSwipeData()
 
@@ -4030,6 +4031,7 @@ class SuggestionHandler(
         // Read it back: the command can be sent and still not applied.
         val after = editorTextBeforeCursor(ic, SENTENCE_FIX_WINDOW_CHARS)
         if (after == null || !after.endsWith(edit.insert)) return "the edit did not show up in the text"
+        rsRefreshEditSnapshot(ic)
         // The earlier swipes are now settled text; keep only the last one (its word is unchanged).
         // The fixed words stay open: their swipes now read as the new words (old word kept as a
         // candidate), so a later check with more of the sentence can still change them back.
@@ -4066,6 +4068,7 @@ class SuggestionHandler(
         // have been "date"): block this fix for these words, learn nothing about the target.
         rejectedSentenceFixes.add(fix.repair.label)
         tuneSentenceFix(undone = true)
+        rsRefreshEditSnapshot(ic)
         // RightSwipe: the undo is a correction too: here, in this app, the original word stood.
         if (fieldAllowsLearning && !isPasswordMode) {
             val memory = sentenceFixMemory()
@@ -4500,6 +4503,46 @@ class SuggestionHandler(
      *
      * Undo (tap the confirmation again) puts the word back to NORMAL; the word itself stays.
      */
+    /**
+     * RightSwipe "every correction": the words of the text box (around the cursor) as they were
+     * after the last thing the keyboard did. When a word has since been changed into another
+     * word by hand, anywhere in the text (cursor moved back, letters retyped, an autocorrection
+     * undone), that change is learned as a correction. The keyboard's own edits refresh the
+     * snapshot, so they are never learned; changes of case or punctuation alone are ignored.
+     */
+    private var rsEditSnapshot: List<String>? = null
+
+    private fun rsWindowWords(ic: InputConnection?): List<String>? {
+        if (ic == null) return null
+        val before = editorTextBeforeCursor(ic, 400) ?: return null
+        val after = try { ic.getTextAfterCursor(400, 0)?.toString() } catch (_: Exception) { null } ?: ""
+        // Markers for the true start and end of the text, so a first or last word can be compared.
+        val words = (before + after).split(Regex("\\s+")).filter { it.isNotEmpty() }
+        return (if (before.length < 400) listOf("zzrsstartzz") else emptyList()) + words +
+            (if (after.length < 400) listOf("zzrsendzz") else emptyList())
+    }
+
+    private fun rsRefreshEditSnapshot(ic: InputConnection?) {
+        rsEditSnapshot = rsWindowWords(ic)
+    }
+
+    private fun rsLearnFromEdits(ic: InputConnection?, editorInfo: EditorInfo?) {
+        val now = rsWindowWords(ic) ?: return
+        val was = rsEditSnapshot
+        rsEditSnapshot = now
+        if (was == null || isPasswordMode || !fieldAllowsLearning) return
+        for ((prev, old, new) in rsReplacedWords(was, now)) {
+            val rejected = SwipeCorrectionTracker.SwipeRecord(old, listOf(old, new), null)
+            recordSwipeCorrection(SwipeCorrectionTracker.Correction(new, listOf(rejected), prev), editorInfo)
+            tuneSentenceFix(undone = false)
+            vlog { "CORRECTION (edited by hand): '$old' -> '$new' after '$prev'" }
+        }
+    }
+
+    /** One-for-one word replacements between two word lists, with the word before each. */
+    private fun rsReplacedWords(was: List<String>, now: List<String>): List<Triple<String, String, String>> =
+        RsEditDiff.replacedWords(was, now)
+
     /** RightSwipe: the last swiped word and the text before it, to spot a word typed in its place. */
     private class RsLastSwipe(val word: String, val anchor: String, val atMs: Long, val slate: List<String>)
     private var rsLastSwipe: RsLastSwipe? = null
@@ -5885,6 +5928,9 @@ class SuggestionHandler(
                     // letter, held Backspace) is a correction, learned at once.
                     val rsCorrected = typedThisSession && learnWord.isNotEmpty() &&
                         rightSwipeTypedOverSwipe(learnWord, ic, editorInfo)
+                    // RightSwipe: any other word you changed by hand (anywhere in the text) is
+                    // learned too.
+                    if (rsCorrected) rsRefreshEditSnapshot(ic) else rsLearnFromEdits(ic, editorInfo)
                     swipeOffer = if (rsCorrected) {
                         null
                     } else if (typedThisSession && learnWord.isNotEmpty()) {
