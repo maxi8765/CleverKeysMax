@@ -4065,6 +4065,7 @@ class SuggestionHandler(
         // Undo says "not that fix", not what was meant ("Tara" undone from "tears" may still
         // have been "date"): block this fix for these words, learn nothing about the target.
         rejectedSentenceFixes.add(fix.repair.label)
+        tuneSentenceFix(undone = true)
         // RightSwipe: the undo is a correction too: here, in this app, the original word stood.
         if (fieldAllowsLearning && !isPasswordMode) {
             val memory = sentenceFixMemory()
@@ -4519,6 +4520,7 @@ class SuggestionHandler(
         rsLastSwipe = null
         val rejected = SwipeCorrectionTracker.SwipeRecord(last.word, last.slate.ifEmpty { listOf(last.word) }, null)
         recordSwipeCorrection(SwipeCorrectionTracker.Correction(word, listOf(rejected), last.anchor), editorInfo)
+        if (fieldAllowsLearning && !isPasswordMode) tuneSentenceFix(undone = false)
         vlog { "SWIPE CORRECTION (typed over): '${last.word}' -> '$word'" }
         return true
     }
@@ -4536,6 +4538,25 @@ class SuggestionHandler(
         }
         for (i in 0..w.length) for (c in letters) if (known(w.substring(0, i) + c + w.substring(i))) return true
         return false
+    }
+
+    /**
+     * RightSwipe self-tuning, in place of the two sliders. An undone fix (it changed a word you
+     * meant) makes fixes more careful and the swipe shape count for more; a word corrected by
+     * hand that the fix left alone makes fixes bolder and the language model count for more.
+     */
+    private fun tuneSentenceFix(undone: Boolean) {
+        try {
+            val prefs = DirectBootAwarePreferences.get_shared_preferences(context)
+            val conf = (config.sentence_fix_confidence_tenths + if (undone) 3 else -1).coerceIn(10, 60)
+            val trust = (config.sentence_fix_swipe_weight_percent + if (undone) 5 else -2).coerceIn(20, 150)
+            config.sentence_fix_confidence_tenths = conf
+            config.sentence_fix_swipe_weight_percent = trust
+            prefs.edit().putInt("sentence_fix_confidence_tenths", conf)
+                .putInt("sentence_fix_swipe_weight_percent", trust).apply()
+            vlog { "SENTENCE FIX tuned: confidence $conf, swipe trust $trust%" }
+        } catch (_: Exception) {
+        }
     }
 
     /** RightSwipe: add [word] to My words at HIGH swipe priority, with no prompt. */

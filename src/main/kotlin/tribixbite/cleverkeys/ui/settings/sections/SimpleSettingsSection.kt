@@ -146,19 +146,6 @@ internal fun SettingsActivity.SimpleSettingsSection() {
             )
         }
 
-        Text("Autocorrect", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
-
-        RsBox {
-            SettingsSwitch(
-                title = "From swipe memory",
-                description = "Correct words as you type, and type the word you chose last time when the same swipe comes after the same word.",
-                checked = autoCorrectEnabled,
-                onCheckedChange = {
-                    autoCorrectEnabled = it
-                    saveSetting("autocorrect_enabled", it)
-                }
-            )
-        }
 
         var holdMs by remember {
             mutableIntStateOf(Config.safeGetInt(prefs, "longpress_timeout", Defaults.LONGPRESS_TIMEOUT))
@@ -193,55 +180,15 @@ internal fun SettingsActivity.SimpleSettingsSection() {
             }
         }
 
-        var sentenceFix by remember {
-            mutableStateOf(Config.safeGetBoolean(prefs, "sentence_fix_enabled", Defaults.SENTENCE_FIX_ENABLED))
-        }
-        RsBox {
-            SettingsSwitch(
-                title = if (nano != null) "From grammar, language model, style and Gemini Nano" else "From grammar, language model and style",
-                description = "Rewrites earlier swiped words when the on-phone language model reads the sentence better another way. Backspace straight after puts the old words back.",
-                checked = sentenceFix,
-                onCheckedChange = {
-                    sentenceFix = it
-                    saveSetting("sentence_fix_enabled", it)
-                }
-            )
-        }
-
-        var fixConfidence by remember {
-            mutableIntStateOf(Config.safeGetInt(prefs, "sentence_fix_confidence_tenths", Defaults.SENTENCE_FIX_CONFIDENCE_TENTHS))
-        }
-        RsBox {
-            SettingsSlider(
-                title = "Confidence needed to fix",
-                description = "How much more likely the fixed sentence must be. Lower fixes more, and sometimes changes words you meant.",
-                value = fixConfidence.toFloat(),
-                valueRange = 5f..60f,
-                increment = 5f,
-                onValueChange = {
-                    fixConfidence = it.roundToInt()
-                    saveSetting("sentence_fix_confidence_tenths", fixConfidence)
-                },
-                displayValue = "${kotlin.math.exp(fixConfidence / 10.0).roundToInt()}x"
-            )
-        }
-        var swipeWeight by remember {
-            mutableIntStateOf(Config.safeGetInt(prefs, "sentence_fix_swipe_weight_percent", Defaults.SENTENCE_FIX_SWIPE_WEIGHT_PERCENT))
-        }
-        RsBox {
-            SettingsSlider(
-                title = "Trust in swipe shape",
-                description = "How much the shape of your swipe counts against what the sentence suggests. Lower lets the language model overrule sloppy swipes more.",
-                value = swipeWeight.toFloat(),
-                valueRange = 0f..150f,
-                increment = 10f,
-                onValueChange = {
-                    swipeWeight = it.roundToInt()
-                    saveSetting("sentence_fix_swipe_weight_percent", swipeWeight)
-                },
-                displayValue = "$swipeWeight%"
-            )
-        }
+        Text("Autocorrect", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
+        val fixConfidenceNow = Config.safeGetInt(prefs, "sentence_fix_confidence_tenths", Defaults.SENTENCE_FIX_CONFIDENCE_TENTHS)
+        val swipeTrustNow = Config.safeGetInt(prefs, "sentence_fix_swipe_weight_percent", Defaults.SENTENCE_FIX_SWIPE_WEIGHT_PERCENT)
+        Text(
+            "Corrections are always on and tune themselves: undoing a fix makes the keyboard more careful, correcting a word by hand makes it bolder. " +
+                "Now: confidence needed ${kotlin.math.exp(fixConfidenceNow / 10.0).roundToInt()}x, trust in swipe shape $swipeTrustNow%.",
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 4.dp),
+        )
 
         val llmStatus = remember {
             getSharedPreferences(SuggestionHandler.LLM_STATUS_PREFS, android.content.Context.MODE_PRIVATE)
