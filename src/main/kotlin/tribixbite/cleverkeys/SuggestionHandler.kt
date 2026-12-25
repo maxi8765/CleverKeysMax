@@ -4648,6 +4648,47 @@ class SuggestionHandler(
         rsLastSwipe = RsLastSwipe(word, anchor, android.os.SystemClock.uptimeMillis(), slate)
     }
 
+    /**
+     * RightSwipe: a word typed in place of a swiped one and then SENT (the app's send button, no
+     * space after it) never reaches the word-end check. While letters are typed, the word in
+     * progress is remembered when it sits where the last swiped word was; it is learned when
+     * the text box empties (sent), the field is left, or Enter is pressed.
+     */
+    private class RsPendingTyped(val word: String, val anchor: String, val rejected: RsLastSwipe)
+    private var rsPendingTyped: RsPendingTyped? = null
+
+    private fun rsNoteTypedLetters(text: String, ic: InputConnection?) {
+        if (text.isEmpty() || !text.all { it.isLetter() || it == '\'' || it == '’' }) {
+            if (text.isNotEmpty()) rsPendingTyped = null
+            return
+        }
+        val last = rsLastSwipe ?: return
+        val word = contextTracker.getCurrentWord()
+        if (word.length < 2 || word.equals(last.word, ignoreCase = true)) return
+        // The box may lag a letter behind: drop its trailing partial word to find the place.
+        val before = editorTextBeforeCursor(ic, 300) ?: return
+        val anchor = before.trimEnd { it.isLetter() || it == '\'' || it == '’' }
+        if (anchor.trimEnd().endsWith(last.word)) return
+        if (last.anchor != null && anchor.trimEnd() != last.anchor.trimEnd()) return
+        rsPendingTyped = RsPendingTyped(word, anchor, last)
+    }
+
+    private fun rsFinishPendingTyped(editorInfo: EditorInfo?) {
+        val p = rsPendingTyped ?: return
+        rsPendingTyped = null
+        if (rsLastSwipe !== p.rejected) return
+        rsLastSwipe = null
+        val rejected = SwipeCorrectionTracker.SwipeRecord(p.rejected.word, p.rejected.slate.ifEmpty { listOf(p.rejected.word) }, null)
+        recordSwipeCorrection(SwipeCorrectionTracker.Correction(p.word, listOf(rejected), p.anchor), editorInfo)
+        if (fieldAllowsLearning && !isPasswordMode) tuneSentenceFix(undone = false)
+        vlog { "SWIPE CORRECTION (typed over, sent): '${p.rejected.word}' -> '${p.word}'" }
+    }
+
+    /** RightSwipe: the cursor moved; an emptied text box means the message was sent. */
+    fun rsOnSelection(newSelStart: Int, newSelEnd: Int) {
+        if (newSelStart == 0 && newSelEnd == 0) rsFinishPendingTyped(null)
+    }
+
     private fun rightSwipeTypedOverSwipe(word: String, ic: InputConnection?, editorInfo: EditorInfo?): Boolean {
         val last = rsLastSwipe ?: return false
         if (word.equals(last.word, ignoreCase = true)) return false
@@ -5661,6 +5702,7 @@ class SuggestionHandler(
      * learned stores, so the flushed word is persisted with the rest.
      */
     fun flushTypedWordOnFinishInput(ic: InputConnection?) {
+        rsFinishPendingTyped(null)
         flushPendingTypedWord(ic)
         // Leaving the field ends every pending swipe correction (a kept re-swipe is recorded; its
         // offer, if earned, waits for the next field's idle bar).
@@ -5679,6 +5721,7 @@ class SuggestionHandler(
      * the same way sentence-final punctuation does (audit §4.6 — no bigram across it).
      */
     override fun onExplicitEdit() {
+        rsFinishPendingTyped(null)
         clearRejectedCommitState()
         predictionCoordinator.getWordPredictor()?.clearContext()
         suggestionBar?.clearSuggestions()
@@ -5748,6 +5791,7 @@ class SuggestionHandler(
         val completesPastedWord = pastedTextAtCaret
         pastedTextAtCaret = false
         contextTracker.noteTypedText(text)
+        rsNoteTypedLetters(text, ic)
         wordEditReceipt = null
         imeDeletionPending = false
         // Any typing dismisses an undoable "Added …" confirmation — BEFORE the prediction update
@@ -6026,6 +6070,7 @@ class SuggestionHandler(
                     // letter, held Backspace) is a correction, learned at once.
                     val rsCorrected = typedThisSession && learnWord.isNotEmpty() &&
                         rightSwipeTypedOverSwipe(learnWord, ic, editorInfo)
+                    rsPendingTyped = null
                     // RightSwipe: any other word you changed by hand (anywhere in the text) is
                     // learned too.
                     if (rsCorrected) rsRefreshEditSnapshot(ic) else rsLearnFromEdits(ic, editorInfo)
