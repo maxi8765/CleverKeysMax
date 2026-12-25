@@ -4619,12 +4619,21 @@ class SuggestionHandler(
     private fun rsReplacedWords(was: List<String>, now: List<String>): List<Triple<String, String, String>> =
         tribixbite.cleverkeys.sentencefix.RsEditDiff.replacedWords(was, now)
 
+    private var rsLastUserWords: Set<String>? = null
+
     private fun rsPreferUserWord(predictions: List<String>?, coordinator: InputCoordinator): List<String>? {
         val top = predictions?.firstOrNull() ?: return predictions
         val evidence = coordinator.committingSwipe?.ctc ?: return predictions
         val dictionary = predictionCoordinator.getDictionaryManager() ?: return predictions
-        val mine = try { dictionary.userWordList() } catch (_: Exception) { return predictions }
-            .filter { it.length >= 2 && !it.equals(top, ignoreCase = true) }
+        val stored = try { dictionary.userWordList() } catch (_: Exception) { return predictions }
+        // A list changed in the Dictionary Manager (a word deleted there) reaches the swipe
+        // decoder now, not at the next restart.
+        val storedSet = stored.toSet()
+        if (storedSet != rsLastUserWords) {
+            rsLastUserWords = storedSet
+            try { predictionCoordinator.refreshCustomWords() } catch (_: Exception) {}
+        }
+        val mine = stored.filter { it.length >= 2 && !it.equals(top, ignoreCase = true) }
         if (mine.isEmpty()) return predictions
         val byKey = (mine + top).associateBy { it.lowercase() }
         val fit = try { evidence.fit(byKey.keys) } catch (_: Exception) { return predictions }
