@@ -1420,7 +1420,10 @@ class SuggestionHandler(
         // now from the text box, a latched shift is ignored.
         val rsBefore = editorTextBeforeCursor(ic, 40)?.trimEnd()
         val rsMidSentence = !rsBefore.isNullOrEmpty() && rsBefore.last() !in ".?!\n" && rsBefore.last().isLetterOrDigit()
-        val rsShift = (shiftActive && !rsMidSentence) || autocapAtCursor
+        // The text box decides: mid-sentence no swiped word gets a capital from shift or
+        // autocap (both can read the box before the first word reaches it). Names keep their
+        // capitals from the dictionary.
+        val rsShift = (shiftActive || autocapAtCursor) && !rsMidSentence
         val transformedPredictions = casedPredictions.map {
             applyShiftTransformation(it, rsShift, shiftLocked)
         }
