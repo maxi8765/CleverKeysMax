@@ -285,6 +285,9 @@ class DictionaryManager(private val context: Context) {
      */
     fun isUserWord(word: String): Boolean = word in userWords
 
+    /** RightSwipe: the words in My words, as stored. */
+    fun userWordList(): List<String> = userWords.toList()
+
     /**
      * True when the user dictionary holds [word] in ANY casing.
      *

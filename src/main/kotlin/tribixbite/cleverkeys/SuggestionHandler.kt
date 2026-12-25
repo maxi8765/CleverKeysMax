@@ -187,6 +187,9 @@ class SuggestionHandler(
         const val LLM_STATUS_KEY = "status"
         const val NANO_STATUS_KEY = "nano_status"
 
+        /** How far below the decoder's top word a word from My words may fit and still win. */
+        private const val USER_WORD_FIT_MARGIN = 6.0
+
         /** RightSwipe: punctuation that ends a typed word as a space does. */
         private val RS_WORD_ENDERS = setOf(".", ",", "!", "?", ";", ":")
 
@@ -1340,6 +1343,10 @@ class SuggestionHandler(
         languages: List<String>? = null,
         commitGuard: EditorCommitGuard? = null
     ) {
+        // RightSwipe: a word from My words that fits this swipe nearly as well as the decoder's
+        // top word goes first (the decoder alone kept turning Indooroopilly into "Informally").
+        @Suppress("NAME_SHADOWING")
+        val predictions = rsPreferUserWord(predictions, inputCoordinator)
         // Swipe results replace whatever the bar shows — any next-word display state ends here,
         // and so does any temporary message, undoable or plain (the user moved on; a plain one
         // would make the bar refuse the slate below, review 2026-11-14 M10).
@@ -4612,14 +4619,33 @@ class SuggestionHandler(
     private fun rsReplacedWords(was: List<String>, now: List<String>): List<Triple<String, String, String>> =
         tribixbite.cleverkeys.sentencefix.RsEditDiff.replacedWords(was, now)
 
+    private fun rsPreferUserWord(predictions: List<String>?, coordinator: InputCoordinator): List<String>? {
+        val top = predictions?.firstOrNull() ?: return predictions
+        val evidence = coordinator.committingSwipe?.ctc ?: return predictions
+        val dictionary = predictionCoordinator.getDictionaryManager() ?: return predictions
+        val mine = try { dictionary.userWordList() } catch (_: Exception) { return predictions }
+            .filter { it.length >= 2 && !it.equals(top, ignoreCase = true) }
+        if (mine.isEmpty()) return predictions
+        val byKey = (mine + top).associateBy { it.lowercase() }
+        val fit = try { evidence.fit(byKey.keys) } catch (_: Exception) { return predictions }
+        val topFit = fit[top.lowercase()] ?: return predictions
+        val best = fit.filterKeys { it != top.lowercase() }.maxByOrNull { it.value } ?: return predictions
+        if (best.value < topFit - USER_WORD_FIT_MARGIN) return predictions
+        val word = byKey[best.key] ?: return predictions
+        vlog { "MY WORDS: '$word' (fit ${best.value}) over '$top' (fit $topFit)" }
+        return listOf(word) + predictions.filterNot { it.equals(word, ignoreCase = true) }
+    }
+
     /** RightSwipe: the last swiped word and the text before it, to spot a word typed in its place. */
-    private class RsLastSwipe(val word: String, val anchor: String, val atMs: Long, val slate: List<String>)
+    private class RsLastSwipe(val word: String, val anchor: String?, val atMs: Long, val slate: List<String>)
     private var rsLastSwipe: RsLastSwipe? = null
 
     private fun rememberSwipeForCorrection(word: String, textAfterCommit: String?, slate: List<String>) {
-        val t = textAfterCommit?.trimEnd() ?: return
-        if (!t.endsWith(word)) { rsLastSwipe = null; return }
-        rsLastSwipe = RsLastSwipe(word, t.dropLast(word.length), android.os.SystemClock.uptimeMillis(), slate)
+        // Some apps (the Claude app among them) report the text box before the word reaches it;
+        // then the place is worked out when the replacement is typed.
+        val t = textAfterCommit?.trimEnd()
+        val anchor = if (t != null && t.endsWith(word)) t.dropLast(word.length) else null
+        rsLastSwipe = RsLastSwipe(word, anchor, android.os.SystemClock.uptimeMillis(), slate)
     }
 
     private fun rightSwipeTypedOverSwipe(word: String, ic: InputConnection?, editorInfo: EditorInfo?): Boolean {
@@ -4628,10 +4654,14 @@ class SuggestionHandler(
         if (word.equals(last.word, ignoreCase = true)) return false
         val before = editorTextBeforeCursor(ic, 300)?.trimEnd { it.isWhitespace() || it in ".,!?;:" } ?: return false
         if (!before.endsWith(word)) return false
-        if (before.dropLast(word.length).trimEnd() != last.anchor.trimEnd()) return false
+        val anchor = before.dropLast(word.length)
+        if (last.anchor != null && anchor.trimEnd() != last.anchor.trimEnd()) return false
+        // With no recorded place, the swiped word must be gone from just before the typed one
+        // (a word typed after it, with the swiped word still there, is not a correction).
+        if (last.anchor == null && anchor.trimEnd().endsWith(last.word)) return false
         rsLastSwipe = null
         val rejected = SwipeCorrectionTracker.SwipeRecord(last.word, last.slate.ifEmpty { listOf(last.word) }, null)
-        recordSwipeCorrection(SwipeCorrectionTracker.Correction(word, listOf(rejected), last.anchor), editorInfo)
+        recordSwipeCorrection(SwipeCorrectionTracker.Correction(word, listOf(rejected), anchor), editorInfo)
         if (fieldAllowsLearning && !isPasswordMode) tuneSentenceFix(undone = false)
         vlog { "SWIPE CORRECTION (typed over): '${last.word}' -> '$word'" }
         return true
