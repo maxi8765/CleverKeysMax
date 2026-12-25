@@ -285,8 +285,12 @@ class DictionaryManager(private val context: Context) {
      */
     fun isUserWord(word: String): Boolean = word in userWords
 
-    /** RightSwipe: the words in My words, as stored. */
-    fun userWordList(): List<String> = userWords.toList()
+    /**
+     * RightSwipe: the words in My words, read fresh from storage, so a word deleted in the
+     * Dictionary Manager stops counting at once (the in-memory set is refreshed only on a
+     * language change or this keyboard's own writes).
+     */
+    fun userWordList(): List<String> = readStoredWordMap(getCustomWordsKey())?.keys?.toList() ?: userWords.toList()
 
     /**
      * True when the user dictionary holds [word] in ANY casing.
