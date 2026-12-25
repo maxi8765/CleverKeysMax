@@ -3739,7 +3739,7 @@ class SuggestionHandler(
         memory: SentenceFixMemory,
         seed: SentenceRepairResult?,
         rounds: Int,
-        editableSwipes: Int = SENTENCE_FIX_EDITABLE_SWIPES,
+        atSentenceEnd: Boolean = false,
     ) {
         val scorer = ensureLlm() ?: return
         val started = android.os.SystemClock.uptimeMillis()
@@ -3759,7 +3759,11 @@ class SuggestionHandler(
             // Only the latest SENTENCE_FIX_EDITABLE_SWIPES swiped words may change; earlier ones
             // still give context. A change far behind the cursor is easy to miss and hard to undo.
             val swipedAt = tokens.indices.filter { tokens[it] is tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped }
-            val editable = swipedAt.takeLast(editableSwipes).toSet()
+            // RightSwipe: a fix reaches back one word only, right where you are looking. While
+            // you swipe: the word before the one just swiped (it now has a word after it). At the
+            // full stop: the last word. Nothing further back is ever changed.
+            val target = if (atSentenceEnd) tokens.size - 1 else tokens.size - 2
+            val editable = swipedAt.filter { it == target }.toSet()
             val spanned = tokens.mapIndexed { i, t ->
                 if (t is tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped && i !in editable)
                     tribixbite.cleverkeys.sentencefix.SentenceToken.Typed(t.word) else t
@@ -3832,7 +3836,7 @@ class SuggestionHandler(
             // Swipes no finished check has seen yet (skipped while you typed fast) are covered
             // too, up to the usual five.
             val unchecked = (sentenceFixGeneration - checkedGeneration).coerceAtLeast(0)
-            runLlmFix(tokens, words, text, ic, lm, memory, null, 2, editableSwipes = (unchecked + 1).coerceIn(2, SENTENCE_FIX_EDITABLE_SWIPES))
+            runLlmFix(tokens, words, text, ic, lm, memory, null, 2, atSentenceEnd = true)
             runExternalProofread(text, words, tokens, ic)
         }
     }
