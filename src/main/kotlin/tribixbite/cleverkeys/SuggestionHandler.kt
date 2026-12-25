@@ -6206,6 +6206,10 @@ class SuggestionHandler(
      * Updates predictions as user deletes characters.
      */
     fun handleBackspace(ic: InputConnection? = null, editorInfo: EditorInfo? = null) {
+        // RightSwipe: a word in progress that is backspaced loses its last letter too.
+        rsPendingTyped?.let { p ->
+            rsPendingTyped = if (p.word.length > 2) RsPendingTyped(p.word.dropLast(1), p.anchor, p.rejected) else null
+        }
         // D4: Backspace (and its repeat) ends a dismissable prompt — except the offer this very
         // Backspace raised through its #110 autocorrect undo ([onAutocorrectUndone] runs first).
         val anchor = promptAnchor
