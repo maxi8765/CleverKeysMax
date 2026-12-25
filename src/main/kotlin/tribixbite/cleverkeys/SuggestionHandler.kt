@@ -882,6 +882,29 @@ class SuggestionHandler(
      * `EditorInfo.imeOptions`. While false, nothing typed in this field is
      * learned and no personalized next-word candidates are surfaced.
      */
+    /** RightSwipe: learning is kept per app and per kind of text box. */
+    fun setLearningScope(info: EditorInfo?) {
+        val m = sentenceFixMemory()
+        m.app = info?.packageName
+        m.mode = inputModeOf(info)
+    }
+
+    private fun inputModeOf(info: EditorInfo?): String {
+        val t = info?.inputType ?: return "text"
+        if (t and android.text.InputType.TYPE_MASK_CLASS != android.text.InputType.TYPE_CLASS_TEXT) return "other"
+        return when (t and android.text.InputType.TYPE_MASK_VARIATION) {
+            android.text.InputType.TYPE_TEXT_VARIATION_SHORT_MESSAGE -> "chat"
+            android.text.InputType.TYPE_TEXT_VARIATION_LONG_MESSAGE -> "message"
+            android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_SUBJECT -> "subject"
+            android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+            android.text.InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS -> "address"
+            android.text.InputType.TYPE_TEXT_VARIATION_URI -> "address"
+            android.text.InputType.TYPE_TEXT_VARIATION_FILTER -> "search"
+            else -> if (info.imeOptions and EditorInfo.IME_MASK_ACTION == EditorInfo.IME_ACTION_SEARCH) "search"
+                else if (t and android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE != 0) "long text" else "text"
+        }
+    }
+
     fun setFieldPersonalizedLearningAllowed(allowed: Boolean) {
         fieldAllowsPersonalizedLearning = allowed
         if (!allowed) vlog { "Field requests no personalized learning (incognito)" }
@@ -4042,6 +4065,16 @@ class SuggestionHandler(
         // Undo says "not that fix", not what was meant ("Tara" undone from "tears" may still
         // have been "date"): block this fix for these words, learn nothing about the target.
         rejectedSentenceFixes.add(fix.repair.label)
+        // RightSwipe: the undo is a correction too: here, in this app, the original word stood.
+        if (fieldAllowsLearning && !isPasswordMode) {
+            val memory = sentenceFixMemory()
+            var changed = false
+            for (i in fix.repair.changedIndices) {
+                val prev = if (i == 0) "" else fix.repair.original[i - 1]
+                changed = memory.record(prev, fix.repair.repaired[i], fix.repair.original[i]) || changed
+            }
+            if (changed) saveSentenceFixMemory(memory)
+        }
         vlog { "SENTENCE FIX: undone by Backspace" }
         return true
     }

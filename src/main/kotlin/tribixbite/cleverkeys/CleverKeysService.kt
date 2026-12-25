@@ -1218,6 +1218,7 @@ class CleverKeysService : InputMethodService(),
         _suggestionHandler?.setFieldPersonalizedLearningAllowed(
             LearningGate.fieldAllowsPersonalizedLearning(info.imeOptions)
         )
+        _suggestionHandler?.setLearningScope(info)
         // #39: Allow swipe predictions in password fields if enabled
         _suggestionBar?.setAllowSwipeInPasswordMode(_config?.swipe_on_password_fields ?: false)
         // Wire up InputConnectionProvider for accurate password text reading

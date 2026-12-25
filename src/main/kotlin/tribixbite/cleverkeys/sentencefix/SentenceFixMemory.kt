@@ -22,6 +22,17 @@ class SentenceFixMemory(initial: Map<String, Int> = emptyMap()) {
 
     private val counts = LinkedHashMap<String, Int>(initial)
 
+    /**
+     * RightSwipe: where the user is typing, as "app" and "app#mode" (mode = the kind of text
+     * box: chat, email, subject, search, address, text). A correction is kept for the mode, the
+     * app and everywhere; a lookup uses the narrowest of those that has learned anything.
+     */
+    @Volatile var app: String? = null
+    @Volatile var mode: String? = null
+    private fun scopes(): List<String> = listOfNotNull(
+        app?.let { a -> mode?.let { "$a#$it" } }, app,
+    )
+
     /** The stored entries (`prev|wrong|right` -> count), for saving. */
     val entries: Map<String, Int> get() = counts
 
@@ -44,8 +55,9 @@ class SentenceFixMemory(initial: Map<String, Int> = emptyMap()) {
         val w = wrong.lowercase()
         val r = right.lowercase()
         if (w.isBlank() || r.isBlank() || w == r) return false
-        val key = key(prev, w, r)
-        counts[key] = (counts[key] ?: 0) + 1
+        for (k in listOf(key(prev, w, r)) + scopes().map { "$it@" + key(prev, w, r) }) {
+            counts[k] = (counts[k] ?: 0) + 1
+        }
         trim()
         return true
     }
@@ -63,9 +75,16 @@ class SentenceFixMemory(initial: Map<String, Int> = emptyMap()) {
         val p = prev.lowercase()
         var best: String? = null
         var bestCount = 0
+        // Narrowest scope that learned anything about this swipe decides (this app in this
+        // mode, this app, then everywhere).
+        val scope = (scopes().map { "$it@" } + "").firstOrNull { sc ->
+            slate.drop(1).any { c ->
+                (counts["$sc" + key(p, top, c.lowercase())] ?: 0) + (counts["$sc" + key(ANY_PREV, top, c.lowercase())] ?: 0) > 0
+            }
+        } ?: return null
         for (candidate in slate.drop(1)) {
-            val c = (counts[key(p, top, candidate.lowercase())] ?: 0) +
-                (counts[key(ANY_PREV, top, candidate.lowercase())] ?: 0)
+            val c = (counts[scope + key(p, top, candidate.lowercase())] ?: 0) +
+                (counts[scope + key(ANY_PREV, top, candidate.lowercase())] ?: 0)
             if (c == 0) continue
             if (c > bestCount) {
                 best = candidate
@@ -79,12 +98,39 @@ class SentenceFixMemory(initial: Map<String, Int> = emptyMap()) {
     fun bonus(prev: String?, word: String): Double {
         val p = (prev ?: "").lowercase()
         val w = word.lowercase()
+        // Narrowest scope with any learning wins: this app in this mode, then this app, then
+        // every app (unscoped keys).
+        // A scope that learned anything about this word after this word (as the wrong or the
+        // right one) decides alone, so Gmail's "to date" is not undone by WhatsApp's "to Tara".
+        for (scope in scopes().map { "$it@" } + "") {
+            if (!touches(scope, p, w)) continue
+            return minOf(usesIn(scope, p, w) * BONUS_NATS_PER_USE, MAX_BONUS_NATS)
+        }
+        return 0.0
+    }
+
+    private fun touches(scope: String, p: String, w: String): Boolean {
+        val prefixes = listOf("$scope$p|", "$scope$ANY_PREV|")
+        for (k in counts.keys) {
+            if (prefixes.none { k.startsWith(it) }) continue
+            if (scope.isEmpty() && '@' in k.substringBefore('|')) continue
+            val parts = k.split('|')
+            if (parts.size == 3 && (parts[1] == w || parts[2] == w)) return true
+        }
+        return false
+    }
+
+    private fun usesIn(scope: String, p: String, w: String): Int {
         var uses = 0
         val suffix = "|$w"
-        val prefix = "$p|"
-        val anyPrefix = "$ANY_PREV|"
-        for ((k, c) in counts) if ((k.startsWith(prefix) || k.startsWith(anyPrefix)) && k.endsWith(suffix)) uses += c
-        return minOf(uses * BONUS_NATS_PER_USE, MAX_BONUS_NATS)
+        val prefix = "$scope$p|"
+        val anyPrefix = "$scope$ANY_PREV|"
+        for ((k, c) in counts) {
+            if (!(k.startsWith(prefix) || k.startsWith(anyPrefix)) || !k.endsWith(suffix)) continue
+            if (scope.isEmpty() && '@' in k.substringBefore('|')) continue
+            uses += c
+        }
+        return uses
     }
 
     /** [lm] with this memory's [bonus] added to every score. */
@@ -102,7 +148,7 @@ class SentenceFixMemory(initial: Map<String, Int> = emptyMap()) {
     companion object {
         const val BONUS_NATS_PER_USE = 1.0
         const val MAX_BONUS_NATS = 3.0
-        const val MAX_ENTRIES = 2000
+        const val MAX_ENTRIES = 6000
         /** Previous-word slot for corrections learned without one ([recordAnyContext]). */
         const val ANY_PREV = "*"
 
