@@ -54,6 +54,18 @@
     <!-- Setting this in the activity theme so it propagate to nested
          preference screens. -->
     <item name="android:fitsSystemWindows">true</item>
+    <!-- RightSwipe: dialogs (add a word, edit a word) in white on dark grey, readable. -->
+    <item name="android:alertDialogTheme">@style/rightSwipeDialog</item>
+  </style>
+
+  <style name="rightSwipeDialog" parent="android:Theme.DeviceDefault.Dialog.Alert">
+    <item name="android:colorBackground">#1E1E1E</item>
+    <item name="android:windowBackground">@android:color/transparent</item>
+    <item name="android:textColorPrimary">#FFFFFF</item>
+    <item name="android:textColorSecondary">#E0E0E0</item>
+    <item name="android:textColor">#FFFFFF</item>
+    <item name="android:textColorHint">#B0B0B0</item>
+    <item name="android:colorAccent">#64B5F6</item>
   </style>
 
   <!-- Swipe Debug Log screen: dark #1e1e1e window background painted by the theme

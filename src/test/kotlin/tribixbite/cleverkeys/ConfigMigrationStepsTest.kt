@@ -52,6 +52,14 @@ class ConfigMigrationStepsTest {
     }
 
     @Test
+    fun aFreshInstallKeepsTheNumberRowDefault() {
+        // CleverKeysMax: no stored number_row means nothing to migrate; writing
+        // "no_number_row" here used to switch the default number row off on every new install.
+        val after = migrated(mapOf("version" to 0))
+        assertThat(after).doesNotContainKey("number_row")
+    }
+
+    @Test
     fun version1_migratesNumberRowAndNumberEntryButNotLayouts() {
         val after = migrated(mapOf("version" to 1, "number_row" to false))
         assertThat(after["number_row"]).isEqualTo("no_number_row")

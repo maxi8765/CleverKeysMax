@@ -79,6 +79,13 @@ class LauncherActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // CleverKeysMax: no setup screen. Not yet enabled: the app icon opens Android's keyboard
+        // list so it can be switched on. Otherwise it opens Settings (pick the keyboard with
+        // the system's keyboard switcher, which needs no screen of ours).
+        if (isCleverKeysEnabledCompat()) launchAppSettings() else launchKeyboardSettings()
+        finish()
+        return
+
         // Edge-to-edge setup for Compose with Material3 theme
         window?.let { w ->
             // Tell the system we'll handle insets ourselves

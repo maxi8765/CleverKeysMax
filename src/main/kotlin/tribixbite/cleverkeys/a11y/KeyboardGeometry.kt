@@ -204,7 +204,7 @@ object KeyboardGeometry {
                             virtualId = virtualId++,
                             key = key,
                             kv = kv,
-                            bounds = KeyBounds(xLeft, yTop, xRight, yBottom),
+                            bounds = staggered(row, key, params, xLeft, yTop, xRight, yBottom),
                         )
                     )
                 }
@@ -235,12 +235,32 @@ object KeyboardGeometry {
             for (k in row.keys) {
                 val xLeft = x + k.shift * params.keyWidth
                 val xRight = xLeft + k.width * params.keyWidth
-                if (k === key) return KeyBounds(xLeft, yTop, xRight, yBottom)
+                if (k === key) return staggered(row, k, params, xLeft, yTop, xRight, yBottom)
                 x = xRight
             }
             y = yBottom
         }
         return null
+    }
+
+    /**
+     * A key's bounds inside its row band ([yTop]..[yBottom]): the whole band for an ordinary row;
+     * in an Offset QWERTY (staggered) row, [KeyboardData.Row.keyHeight] tall and placed the key's
+     * [KeyboardData.Key.voff] below the band's top. Shared by [computeKeyRects] (the swipe engines'
+     * key centres) and [keyBounds]; [keyAt] stays column-based so taps keep the whole band.
+     */
+    internal fun staggered(
+        row: KeyboardData.Row,
+        key: KeyboardData.Key,
+        params: Params,
+        xLeft: Float,
+        yTop: Float,
+        xRight: Float,
+        yBottom: Float,
+    ): KeyBounds {
+        if (row.stagger <= 0f) return KeyBounds(xLeft, yTop, xRight, yBottom)
+        val top = yTop + minOf(key.voff, row.stagger) * params.rowHeight
+        return KeyBounds(xLeft, top, xRight, top + row.keyHeight * params.rowHeight)
     }
 
     /**

@@ -541,6 +541,7 @@ class ClipboardStoredLimitsTest {
 
     @Test
     fun aClipIsStoredWhenConfigWasNeverInitialised() {
+        settings.values["clipboard_history_enabled"] = true // CleverKeysMax: history is off by default
         every { Config.globalConfig() } throws IllegalStateException("Config not initialised")
         every { Config.globalConfigOrNull() } returns null
         realSanitizer()
@@ -552,6 +553,7 @@ class ClipboardStoredLimitsTest {
 
     @Test
     fun aRestoredSanitizeSwitchCleansTheStoredLink() {
+        settings.values["clipboard_history_enabled"] = true // CleverKeysMax: history is off by default
         // The stale Config (relaxed) has sanitizing off; the restore turned it on.
         settings.values["clipboard_sanitize_links_enabled"] = true
         settings.values["clipboard_sanitize_system_clipboard"] = false
@@ -564,6 +566,7 @@ class ClipboardStoredLimitsTest {
 
     @Test
     fun theCachedRulesetFollowsTheStoredSwitches() {
+        settings.values["clipboard_history_enabled"] = true // CleverKeysMax: history is off by default
         settings.values["clipboard_sanitize_system_clipboard"] = false
         realSanitizer()
         service.addClip("https://example.com/a?utm_source=x")

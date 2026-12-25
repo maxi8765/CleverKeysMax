@@ -95,9 +95,13 @@ class ProbabilisticKeyDetector(
                     continue
                 }
 
-                // Calculate key center
+                // Calculate key center (Offset QWERTY: a staggered row's key centre is its own)
                 val keyCenterX = x + keyWidth / 2
-                val keyCenterY = y + rowHeight / 2
+                val keyCenterY = if (row.stagger > 0f) {
+                    y + (minOf(key.voff, row.stagger) + row.keyHeight / 2) * scaleY
+                } else {
+                    y + rowHeight / 2
+                }
 
                 // Calculate distance from point to key center
                 val dx = point.x - keyCenterX

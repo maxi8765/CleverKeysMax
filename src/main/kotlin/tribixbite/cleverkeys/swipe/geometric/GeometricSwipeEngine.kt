@@ -102,6 +102,55 @@ class GeometricSwipeEngine(
         return ranker.rank(topK.toList(), gesture.reversalCount)
     }
 
+    /** The ranker's softmax temperature: S(w) differences divided by it are log-odds. */
+    val scoreTemperature: Float get() = config.softmaxTemperature
+
+    /**
+     * RightSwipe sentence fix: the [k] best dictionary words for the trace with their raw
+     * S(w) (higher is better), best first, plus S(w) for each of [extraWords] (words the
+     * language model proposed; absent from the map when untypeable on this layout). Empty
+     * for a degenerate trace or layout. Same preprocessing, pruning and scoring as [decode].
+     */
+    fun scoreForSentenceFix(
+        request: GeometricSwipeRequest,
+        k: Int,
+        extraWords: Collection<String>,
+        ordinals: Map<String, Int>,
+    ): Map<String, Float> {
+        val points = request.points
+        if (points.size < 3 || request.keyAreaWidthPx <= 0f || request.keyAreaHeightPx <= 0f) return emptyMap()
+        for (p in points) if (!p.x.isFinite() || !p.y.isFinite()) return emptyMap()
+        val layout = request.layout
+        val dictionary = request.dictionary
+        if (dictionary.size == 0 || layout.letterNodeCount < 2) return emptyMap()
+        val cached = cache.getOrBuild(layout, dictionary)
+        val index = cached.index
+        if (index.deadLayout || index.typeableCount == 0) return emptyMap()
+        val gesture = preprocessor.process(points, request.keyAreaWidthPx, request.keyAreaHeightPx, layout)
+        if (gesture.pathLengthKw <= 0f) return emptyMap()
+        val scorer = PathScorer(config)
+        val out = LinkedHashMap<String, Float>()
+        val topK = TopKScored(k)
+        for (ordinal in pruner.prune(gesture, index, layout)) {
+            val template = cached.template(ordinal) ?: continue
+            val sc = scorer.score(gesture, template, layout, ordinal) + dictionary.swipeBonus(ordinal)
+            if (sc.isFinite()) topK.offer(ordinal, dictionary.word(ordinal), sc)
+        }
+        for (c in topK.toList().sortedByDescending { it.score }) out.putIfAbsent(c.word.lowercase(), c.score)
+        val generator = TemplateGenerator(config)
+        for (w in extraWords) {
+            val key = w.lowercase()
+            if (key in out) continue
+            val letters = key.filter { it.isLetter() } // "i'm" is swiped as i-m
+            if (letters.isEmpty()) continue
+            val rank = ordinals[key] ?: ordinals[letters] ?: dictionary.size
+            val template = generator.generate(letters, rank, layout) ?: continue
+            val sc = scorer.score(gesture, template, layout, rank)
+            if (sc.isFinite()) out[key] = sc
+        }
+        return out
+    }
+
     override fun warmUp(layout: LayoutGeometry, dictionary: GeometricDictionary): WarmUpResult =
         cache.warmUp(layout, dictionary)
 

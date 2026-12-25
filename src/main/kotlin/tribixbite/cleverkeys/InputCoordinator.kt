@@ -662,6 +662,20 @@ class InputCoordinator(
             }
             return
         }
+        // RightSwipe: keep this swipe's shape for the sentence fix under the swipe's own number
+        // (its place in the commit order), so later checks score words against THIS gesture.
+        try {
+            val kb = keyboardView.getKeyboard()
+            val params = keyboardView.geometryParams()
+            if (kb != null && params != null && swipePath != null && timestamps != null) {
+                geometricAdapterOrCreate().captureShape(
+                    kb, params, keyboardView.width.toFloat(), keyboardView.height.toFloat(),
+                    swipePath, timestamps,
+                    predictionCoordinator.getDictionaryManager()?.getCurrentLanguage() ?: config.primary_language,
+                )?.let { synchronized(swipeEvidence) { swipeEvidence[sequence] = SwipeFixEvidence(sequence, it, null) } }
+            }
+        } catch (e: Exception) {
+        }
         // No live `swipe_typing_enabled` check here (robustness audit 2026-12-10, F8): the touch
         // layer decided this gesture was a word under the snapshot it captured at touch-down
         // (Pointers only latches or classifies a word with swipe typing on). Re-reading the live
@@ -736,10 +750,16 @@ class InputCoordinator(
         if (!commitOrder().isPending(sequence)) { control?.complete(null); return }
         commitOrder().deliver(sequence) {
             if (closed || control?.isCurrent() == false) { control?.complete(null); return@deliver }
+            val evidence = synchronized(swipeEvidence) { swipeEvidence.remove(sequence) }
             if (isReplayInputStillCurrent(ic, editorInfo)) {
                 currentSwipeData = capture
                 control?.prepareCommit()
-                commit()
+                committingSwipe = evidence
+                try {
+                    commit()
+                } finally {
+                    committingSwipe = null
+                }
                 control?.complete(contextTracker.getLastAutoInsertedWord())
             } else {
                 // A continuous phrase waits for this acknowledgement; never leave it pending.
@@ -751,6 +771,7 @@ class InputCoordinator(
 
     /** Swipe [sequence] ends with nothing to commit (later swipes stop waiting for it). */
     private fun abandonSwipe(sequence: Long, control: SwipeCommitControl?) {
+        synchronized(swipeEvidence) { swipeEvidence.remove(sequence) }
         commitOrder().abandon(sequence)
         control?.complete(null)
     }
@@ -848,6 +869,37 @@ class InputCoordinator(
     // ── WP9 R-1 steps 7-8: geometric engine path (non-QWERTY layouts) ──────────────────
 
     private var geometricAdapter: GeometricEngineAdapter? = null
+
+    /**
+     * RightSwipe: what the sentence fix keeps about one swipe: its number (the commit-order
+     * sequence, assigned at finger lift), its shape, and its CTC letter scores when CTC decoded it.
+     */
+    class SwipeFixEvidence(
+        val id: Long,
+        val shape: GeometricEngineAdapter.SwipeShape?,
+        val ctc: tribixbite.cleverkeys.swipe.ctc.CtcSwipeEvidence?,
+    )
+
+    /** Evidence by swipe number until that swipe commits or is abandoned. */
+    private val swipeEvidence = HashMap<Long, SwipeFixEvidence>()
+
+    /** RightSwipe: the evidence of the swipe being committed right now, else null. */
+    var committingSwipe: SwipeFixEvidence? = null
+        private set
+
+    private fun attachCtcEvidence(sequence: Long, ctc: tribixbite.cleverkeys.swipe.ctc.CtcSwipeEvidence?) {
+        if (ctc == null) return
+        synchronized(swipeEvidence) {
+            val prev = swipeEvidence[sequence]
+            swipeEvidence[sequence] = SwipeFixEvidence(sequence, prev?.shape, ctc)
+        }
+    }
+
+    /** RightSwipe sentence fix (background thread): [GeometricEngineAdapter.sentenceFixScores]. */
+    fun sentenceFixShapeScores(
+        shape: GeometricEngineAdapter.SwipeShape,
+        extraWords: Collection<String>,
+    ): Map<String, Double>? = geometricAdapter?.sentenceFixScores(shape, extraWords, 30, 4000L)
 
     private fun geometricAdapterOrCreate(): GeometricEngineAdapter =
         geometricAdapter ?: GeometricEngineAdapter(context).also { geometricAdapter = it }
@@ -1067,6 +1119,7 @@ class InputCoordinator(
             // decode, goes first). The replayed InputConnection/EditorInfo are checked at commit
             // time (audit M-2): the cold path builds the ONNX session + 98k-word trie, and a
             // same-field restart or an app switch replaces both handles.
+            attachCtcEvidence(sequence, result.evidence)
             deliverSlate(sequence, control, ic, editorInfo, "CTC", capture) {
                 handlePredictionResults(
                     result.words, result.scores, ic, editorInfo, resources,

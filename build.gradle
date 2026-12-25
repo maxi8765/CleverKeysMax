@@ -232,6 +232,8 @@ android {
   // Removed explicit buildToolsVersion - both GitHub and F-Droid use AGP 8.8.2 default
 
   defaultConfig {
+    // RightSwipe: the commit each build came from, shown in Settings.
+    buildConfigField "String", "RS_BUILD", "\"" + (System.getenv("GITHUB_SHA") ?: "local").take(7) + "\""
     applicationId "tribixbite.cleverkeys"
     // ARC-113 (2026-09-03): maintainer approved 21 → 24 to unblock the 16 KB-page-
     // aligned onnxruntime upgrade (see the dependency-line note above). README /
@@ -281,6 +283,9 @@ android {
   aaptOptions {
     // REPRODUCIBILITY: Disable PNG crunching for deterministic output
     cruncherEnabled = false
+    // RightSwipe: the sentence language model is copied out of the APK with openFd's length
+    // check, so it is stored uncompressed (it does not compress anyway).
+    noCompress "onnx"
     // REPRODUCIBILITY: Force consistent platformBuildVersionCode/Name across environments
     // This ensures GitHub Actions and F-Droid produce identical AndroidManifest.xml
     additionalParameters "--no-auto-version",
@@ -292,7 +297,11 @@ android {
     // build). Keep it out of the APK: this is AGP's default pattern plus `!prefix_boosts`.
     // Remove both (and scripts/langpack-sv.zip) once an fdroiddata MR drops those lines.
     // TODO: delete after the fdroiddata recipe no longer lists prefix_boosts / langpack-sv.zip.
-    ignoreAssetsPattern "!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:!prefix_boosts"
+    // CleverKeysMax ENGLISH ONLY (2026-12-16): the bundled non-English dictionaries, static LMs,
+    // contraction tables and word-origin files (~11 MB) are kept out of the APK. They stay in
+    // src/main/assets, so the pure tests that read them from disk still run. aapt's pattern
+    // matches file NAMES, hence one entry per file; `lm/<lang>.json` is the LM sidecar.
+    ignoreAssetsPattern "!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:!de.cklm:!fr.cklm:!it.cklm:!pt.cklm:!sv.cklm:!de.json:!fr.json:!it.json:!pt.json:!sv.json:!de_enhanced.bin:!es_enhanced.bin:!fr_enhanced.bin:!it_enhanced.bin:!pt_enhanced.bin:!sv_enhanced.bin:!contractions_de.json:!contractions_es.json:!contractions_fr.json:!contractions_id.json:!contractions_it.json:!contractions_ms.json:!contractions_nl.json:!contractions_pt.json:!contractions_sv.json:!contractions_sw.json:!contractions_tl.json:!contraction_collisions_de.json:!contraction_collisions_fr.json:!contraction_collisions_it.json:!contraction_frequencies_fr.json:!contraction_pairs_fr.json:!contraction_pairs_it.json:!word_origins_de.tsv:!word_origins_es.tsv:!word_origins_fr.tsv:!word_origins_it.tsv:!word_origins_pt.tsv:!word_origins_sv.tsv:!prefix_boosts"
   }
 
   packaging {
@@ -513,7 +522,7 @@ android {
       shrinkResources true
       debuggable false
       proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-      resValue "string", "app_name", "CleverKeys"
+      resValue "string", "app_name", "RightSwipe"
       // Verbose logging: enabled for local builds, disabled for CI/production
       buildConfigField "boolean", "ENABLE_VERBOSE_LOGGING", isLocalBuild ? "true" : "false"
       // REPRODUCIBILITY: Only sign during build if non-empty keystore provided
@@ -534,7 +543,7 @@ android {
       // Translation QA (2026-09-29): generate en-XA (accented, ~30% longer) and ar-XB (RTL)
       // pseudolocales for visual long-text/RTL checks. DEBUG ONLY — release stays false.
       pseudoLocalesEnabled true
-      resValue "string", "app_name", "CleverKeys (Debug)"
+      resValue "string", "app_name", "RightSwipe"
       resValue "bool", "debug_logs", "true"
       buildConfigField "boolean", "ENABLE_VERBOSE_LOGGING", "true"
       signingConfig signingConfigs.debug
@@ -1536,6 +1545,13 @@ tasks.register('runPureTests', JavaExec) {
     // log-linear math, the identity property at empty stores, and the rank-1 guard that
     // protects auto-commit. Default-OFF feature, not yet wired — these ARE the evidence.
     'tribixbite.cleverkeys.swipe.SwipeContextRescorerTest',
+    // Sentence-level swipe repair (CleverKeysMax): search, guards, read-back, edit plan.
+    'tribixbite.cleverkeys.sentencefix.SentenceRepairTest',
+    'tribixbite.cleverkeys.sentencefix.SentenceFixMemoryTest',
+    'tribixbite.cleverkeys.sentencefix.LlmSentenceRepairTest',
+    'tribixbite.cleverkeys.swipe.ctc.CtcWordScorerTest',
+    'tribixbite.cleverkeys.sentencefix.WordPieceTokenizerTest',
+    'tribixbite.cleverkeys.gesture.DownSwipeHideTest',
     // Step 2: the evidence lookup and its NON-LOADING store peeks — the main-thread swipe
     // path must never trigger a persisted-blob load (the first-swipe jank hazard).
     'tribixbite.cleverkeys.contextaware.ContextEvidenceLookupTest',
@@ -2794,4 +2810,30 @@ if (project.hasProperty('androidTestCoverage')) {
       logger.lifecycle("jacocoDebug: instrumented ${instrumented} app classes AGP's R/Manifest patterns had skipped")
     }
   }
+}
+
+// RightSwipe Nano: a PRIVATE test build with Google's on-device Proofreading API (Gemini Nano
+// through ML Kit), built only with -PnanoBuild. It installs beside RightSwipe (own app id),
+// needs Android 8.0+ (ML Kit's minimum) and is never part of the standard build or a release:
+// Google's ML Kit GenAI terms restrict these APIs to adults and limit production use of
+// preview APIs.
+if (project.hasProperty('nanoBuild')) {
+  android {
+    defaultConfig {
+      minSdk 26
+      applicationIdSuffix '.nano'
+    }
+    buildTypes {
+      debug { resValue "string", "app_name", "RightSwipe Nano" }
+    }
+    sourceSets {
+      main { kotlin.srcDirs += 'src/nano/kotlin' }
+    }
+  }
+  dependencies {
+    implementation "com.google.mlkit:genai-proofreading:1.0.0-beta1"
+  }
+  // The dependency lock pins the standard build; Google's library brings its own tree
+  // (Play services, Firebase transport), so this test build alone resolves without it.
+  configurations.all { resolutionStrategy.deactivateDependencyLocking() }
 }

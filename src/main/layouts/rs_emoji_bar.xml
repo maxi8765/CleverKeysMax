@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RightSwipe: the bottom row left under the emoji pane. The pane takes the place of the number
+and letter rows; ABC or the emoji key returns to the letters. -->
+<keyboard bottom_row="false" locale_extra_keys="false">
+  <row height="0.95">
+    <key width="1.5" key0="switch_back_emoji"/>
+    <key key0="," hold="config" indication="&#x2699;"/>
+    <key key0="switch_emoji"/>
+    <key width="4" key0="space" key5="cursor_left" key6="cursor_right" hold="hide_keyboard"/>
+    <key key0="."/>
+    <key width="1.5" key0="enter"/>
+  </row>
+</keyboard>

@@ -25,14 +25,14 @@ class ConfigDefaultsTest {
     }
 
     @Test
-    fun `keyboard height portrait default is 27 percent`() {
+    fun `keyboard height portrait default is 22 percent`() {
         // 2026-05-15: lowered from 30 to 27 — less cramped on most phones.
-        assertThat(Defaults.KEYBOARD_HEIGHT_PORTRAIT).isEqualTo(27)
+        assertThat(Defaults.KEYBOARD_HEIGHT_PORTRAIT).isEqualTo(22)
     }
 
     @Test
-    fun `keyboard height landscape default is 40 percent`() {
-        assertThat(Defaults.KEYBOARD_HEIGHT_LANDSCAPE).isEqualTo(40)
+    fun `keyboard height landscape default is 32 percent`() {
+        assertThat(Defaults.KEYBOARD_HEIGHT_LANDSCAPE).isEqualTo(32)
     }
 
     @Test
@@ -106,8 +106,8 @@ class ConfigDefaultsTest {
     }
 
     @Test
-    fun `number row default is no_number_row`() {
-        assertThat(Defaults.NUMBER_ROW).isEqualTo("no_number_row")
+    fun `number row default is numbers only`() {
+        assertThat(Defaults.NUMBER_ROW).isEqualTo("no_symbols")
     }
 
     @Test
@@ -583,9 +583,9 @@ class ConfigDefaultsTest {
     // =========================================================================
 
     @Test
-    fun `clipboard history enabled by default`() {
-        // wiki: "Clipboard History | On"
-        assertThat(Defaults.CLIPBOARD_HISTORY_ENABLED).isTrue()
+    fun `clipboard history off by default`() {
+        // CleverKeysMax: no clipboard manager by default (upstream wiki: "Clipboard History | On").
+        assertThat(Defaults.CLIPBOARD_HISTORY_ENABLED).isFalse()
     }
 
     @Test

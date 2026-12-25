@@ -71,19 +71,23 @@ object LayoutModifier {
         )
         layoutCache.get(cacheKey)?.let { return it }
 
+        // CleverKeysMax: Offset QWERTY's stagger follows the user's slider (configVersion in the
+        // cache key changes with it).
+        @Suppress("NAME_SHADOWING")
+        val kw = if (kw.rows.any { it.stagger > 0f }) {
+            // RightSwipe: the letter layout takes both offsets; other pages (symbols) neither.
+            kw.withStagger(globalConfig.offset_qwerty_percent / 100f)
+                .withHorizontalOffset(globalConfig.horizontal_offset_percent / 100f)
+        } else kw
+
         // Extra keys are removed from the set as they are encountered during the
         // first iteration then automatically added.
         val extra_keys = TreeMap<KeyValue, KeyboardData.PreferredPos>()
         val remove_keys = mutableSetOf<KeyValue>()
 
-        // Make sure the config key is accessible to avoid being locked in a custom layout.
-        extra_keys[KeyValue.getKeyByName("config")] = KeyboardData.PreferredPos.ANYWHERE
-        extra_keys.putAll(globalConfig.extra_keys_param)
-        extra_keys.putAll(globalConfig.extra_keys_custom)
-        // #169: with one layout the switch keys are no-ops; keep them out of the extra-keys
-        // map so the default-ON checkboxes don't re-add what modify_key strips below.
-        ExtraKeysPreference.dropLayoutSwitchKeys(extra_keys, globalConfig.layouts.size)
-
+        // RightSwipe: keys show exactly what the layout file gives them, as on Gboard. No extra
+        // keys (clipboard actions, accents, the config key) are tucked into key corners; Settings
+        // opens from a hold on the comma.
         // Number row and numpads are added after the modification pass to allow
         // removing the number keys from the main layout.
         var added_number_row: KeyboardData.Row? = null
@@ -107,19 +111,6 @@ object LayoutModifier {
         // Compose keys to add to the layout
         // 'extra_keys_keyset' reflects changes made to 'extra_keys'
         val extra_keys_keyset = extra_keys.keys
-        // 'kw_keys' contains the keys present on the layout without any extra keys
-        val kw_keys = kw.getKeys().keys
-
-        val extraKeysSubtype = globalConfig.extra_keys_subtype
-        if (extraKeysSubtype != null && kw.locale_extra_keys) {
-            val present = mutableSetOf<KeyValue>()
-            present.addAll(kw_keys)
-            present.addAll(extra_keys_keyset)
-            extraKeysSubtype.compute(
-                extra_keys,
-                ExtraKeys.Query(kw.script, present)
-            )
-        }
 
         newKw = newKw.mapKeys(object : KeyboardData.MapKeyValues() {
             override fun apply(key: KeyValue, localized: Boolean): KeyValue? {

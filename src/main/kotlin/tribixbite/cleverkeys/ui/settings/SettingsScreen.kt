@@ -69,6 +69,7 @@ import tribixbite.cleverkeys.ui.settings.sections.PrivacySection
 import tribixbite.cleverkeys.ui.settings.sections.SwipeTrailSection
 import tribixbite.cleverkeys.ui.settings.sections.TestKeyboardSection
 import tribixbite.cleverkeys.ui.settings.sections.VersionActionsSection
+import tribixbite.cleverkeys.ui.settings.sections.SimpleSettingsSection
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -124,19 +125,14 @@ internal fun SettingsActivity.SettingsScreen() {
         ) {
             // Header
             Text(
-                text = stringResource(R.string.settings_title),
-                fontSize = 28.sp,
+                text = "RightSwipe settings",
+                fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
+                color = androidx.compose.ui.graphics.Color.White
             )
 
-            Text(
-                text = stringResource(R.string.settings_description),
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                lineHeight = 20.sp
-            )
-
+            // CleverKeysMax: no search on the short Settings screen.
+            if (SHOW_SETTINGS_SEARCH) {
             // Settings Search Bar
             val filteredSettings = getFilteredSettings(settingsSearchQuery)
             val showResults = settingsSearchQuery.isNotBlank() && filteredSettings.isNotEmpty()
@@ -241,61 +237,13 @@ internal fun SettingsActivity.SettingsScreen() {
                 }
             }
 
-            // Test Keyboard Section (#1134: test input without leaving settings)
-            TestKeyboardSection()
+            }
 
-            // Activities Section (Special Feature Managers) - at top for quick access
-            ActivitiesSection()
-
-            // Swipe Typing Section (Collapsible, default expanded)
-            SwipeTypingSection()
-
-            // Appearance Section (Collapsible) - height/visual settings
-            AppearanceSection()
-
-            // Swipe Trail Section (Collapsible)
-            SwipeTrailSection()
-
-            // Input Behavior Section (Collapsible)
-            InputBehaviorSection()
-
-            // Auto-Correction Section (consolidated from Input + Swipe Corrections)
-            AutoCorrectionSection()
-
-            // Gesture Tuning Section (Collapsible)
-            GestureTuningSection()
-
-            // Accessibility Section (Collapsible)
-            AccessibilitySection()
-
-            // Clipboard Section (Collapsible)
-            ClipboardSection()
-
-            // GIF Panel Section (Collapsible) — opt-in, off by default
-            GifPanelSection()
-
-            // Voice Input Section (Collapsible) — opt-in, off by default (docs/specs/voice-input.md)
-            VoiceInputSection()
-
-            // Backup & Restore Section (Collapsible)
-            BackupRestoreSection()
-
-            // Multi-Language Section (Collapsible)
-            MultiLanguageSection()
-
-            // Privacy Section (Collapsible)
-            PrivacySection()
-
-            // Advanced Section (Collapsible)
-            AdvancedSection()
-
-            // Version and Actions Section (Collapsible)
-            VersionActionsSection()
-
-            // Help Section (Collapsible) - FAQ and Wiki
-            HelpSection()
-
-            // Support CleverKeys: tip / recurring donation links (always shown, below Help)
-            SupportSection()
+            // CleverKeysMax: the short Settings screen (layout, offset, height, sentence fix,
+            // autocorrect, suggestions, my words). Everything else keeps its default.
+            SimpleSettingsSection()
         }
     }
+
+/** CleverKeysMax: the search bar is not shown on the short Settings screen. */
+private const val SHOW_SETTINGS_SEARCH = false

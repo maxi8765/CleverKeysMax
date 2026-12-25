@@ -29,8 +29,23 @@ object Defaults {
     const val THEME = tribixbite.cleverkeys.theme.KeyboardLooks.CLEVERKEYS
     // 2026-05-15: lowered from 30% to 27% — feels less cramped on most phones
     // and gives the input field more breathing room above.
-    const val KEYBOARD_HEIGHT_PORTRAIT = 27
-    const val KEYBOARD_HEIGHT_LANDSCAPE = 40
+    const val KEYBOARD_HEIGHT_PORTRAIT = 22 // CleverKeysMax: compact (was 27)
+    /**
+     * Offset QWERTY (CleverKeysMax): how far the lowered keys of a staggered layout sit below
+     * the raised ones, in percent of a key's height (`offset_qwerty_percent`). The layout file's
+     * own offsets are rescaled to this.
+     */
+    const val OFFSET_QWERTY_PERCENT = 40
+    /** RightSwipe: how far every second letter row shifts sideways, % of a key's width. */
+    const val HORIZONTAL_OFFSET_PERCENT = 0
+
+    /** CleverKeysMax: the sentence-repair chip (`sentence_fix_enabled`). */
+    const val SENTENCE_FIX_ENABLED = true
+    /** RightSwipe: a rewrite needs the new sentence this many tenths of a nat better (20 = e^2, about 7x). */
+    const val SENTENCE_FIX_CONFIDENCE_TENTHS = 20
+    /** RightSwipe: how much the swipe-shape fit counts against the language model, %. */
+    const val SENTENCE_FIX_SWIPE_WEIGHT_PERCENT = 50
+    const val KEYBOARD_HEIGHT_LANDSCAPE = 32 // CleverKeysMax: compact (was 40)
     const val LABEL_BRIGHTNESS = 100
     const val KEYBOARD_OPACITY = 100  // #51: Must be fully opaque by default
     const val KEY_OPACITY = 100
@@ -88,7 +103,7 @@ object Defaults {
     // Layout
     const val SHOW_NUMPAD = "never"
     const val NUMPAD_LAYOUT = "default"
-    const val NUMBER_ROW = "no_number_row"
+    const val NUMBER_ROW = "no_symbols" // CleverKeysMax: number row on (numbers only) by default
     const val NUMBER_ENTRY_LAYOUT = "pin"
     // Scale numeric keyboards (PIN/numpad) to fill full keyboard height
     const val SCALE_NUMPAD_HEIGHT = true
@@ -124,7 +139,7 @@ object Defaults {
     // word recognition, which teaches new users the gesture worked. The
     // "distracting" concern is best handled per-user via the toggle.
     const val HAPTIC_SWIPE_COMPLETE = true
-    const val LONGPRESS_TIMEOUT = 600
+    const val LONGPRESS_TIMEOUT = 300
     const val LONGPRESS_INTERVAL = 25
     const val KEYREPEAT_ENABLED = true
     // 2026-05-15: changed default to true — letter auto-repeat is rarely
@@ -364,7 +379,7 @@ object Defaults {
     // Clipboard
     // Issue #71: Made defaults more robust to prevent TransactionTooLargeException
     // Android Binder has ~1MB limit; conservative defaults prevent crashes
-    const val CLIPBOARD_HISTORY_ENABLED = true
+    const val CLIPBOARD_HISTORY_ENABLED = false // CleverKeysMax: no clipboard manager by default
     // History limit: 0 = unlimited (no pruning), >0 = max entry count.
     // applySizeLimit() skips when limit <= 0. SettingsActivity slider: 0..500 where 0 = "Unlimited".
     // Backup/restore preserves the raw int (0 for unlimited). DO NOT add "limit > 0" guards that
@@ -797,6 +812,11 @@ object SettingsRanges {
      * imported out-of-range value cannot produce a height the UI cannot show (audit M1, 2026-10-20).
      */
     val KEYBOARD_HEIGHT: IntRange = 20..60
+
+    /** Offset QWERTY stagger, % of key height (`offset_qwerty_percent`). */
+    val OFFSET_QWERTY_PERCENT: IntRange = 0..60
+    /** Horizontal row offset, % of key width (`horizontal_offset_percent`). */
+    val HORIZONTAL_OFFSET_PERCENT: IntRange = 0..60
 
     /** Key-repeat interval in ms (`longpress_interval`). Matches the slider. */
     val LONGPRESS_INTERVAL: IntRange = 25..200
@@ -1282,7 +1302,7 @@ class Config private constructor(
     @JvmField var vibrate_custom = Defaults.VIBRATE_CUSTOM
     @JvmField var vibrate_duration = Defaults.VIBRATE_DURATION.toLong()
     // Master haptic toggle - disables ALL vibration when false
-    @JvmField var haptic_enabled = Defaults.HAPTIC_ENABLED
+    @JvmField var haptic_enabled = false // CleverKeysMax: no vibration
     // Per-event haptic feedback toggles (only checked if haptic_enabled is true)
     @JvmField var haptic_key_press = Defaults.HAPTIC_KEY_PRESS
     @JvmField var haptic_prediction_tap = Defaults.HAPTIC_PREDICTION_TAP
@@ -1384,6 +1404,16 @@ class Config private constructor(
     @JvmField var clipboard_history_enabled = Defaults.CLIPBOARD_HISTORY_ENABLED
     @JvmField var clipboard_history_limit = Defaults.CLIPBOARD_HISTORY_LIMIT_FALLBACK
     @JvmField var clipboard_pane_height_percent = Defaults.CLIPBOARD_PANE_HEIGHT_PERCENT
+    /** Offset QWERTY stagger in % of key height ([Defaults.OFFSET_QWERTY_PERCENT]). */
+    @JvmField var offset_qwerty_percent = Defaults.OFFSET_QWERTY_PERCENT
+    /** Horizontal row offset in % of key width ([Defaults.HORIZONTAL_OFFSET_PERCENT]). */
+    @JvmField var horizontal_offset_percent = Defaults.HORIZONTAL_OFFSET_PERCENT
+    /** Sentence-repair chip on/off ([Defaults.SENTENCE_FIX_ENABLED]). */
+    @JvmField var sentence_fix_enabled = Defaults.SENTENCE_FIX_ENABLED
+    @JvmField var sentence_fix_confidence_tenths = Defaults.SENTENCE_FIX_CONFIDENCE_TENTHS
+    @JvmField var sentence_fix_swipe_weight_percent = Defaults.SENTENCE_FIX_SWIPE_WEIGHT_PERCENT
+    /** RightSwipe: learn corrections even in apps that ask keyboards not to (never in password fields). */
+    @JvmField var rs_learn_everywhere = true
     @JvmField var clipboard_max_item_size_kb = Defaults.CLIPBOARD_MAX_ITEM_SIZE_KB_FALLBACK
     @JvmField var clipboard_limit_type: String? = Defaults.CLIPBOARD_LIMIT_TYPE
     @JvmField var clipboard_size_limit_mb = Defaults.CLIPBOARD_SIZE_LIMIT_MB_FALLBACK
@@ -1682,7 +1712,8 @@ class Config private constructor(
         scale_numpad_height = safeGetBoolean(_prefs, "scale_numpad_height", Defaults.SCALE_NUMPAD_HEIGHT)
 
         val number_row = safeGetString(_prefs, "number_row", Defaults.NUMBER_ROW)
-        add_number_row = number_row != "no_number_row"
+        // CleverKeysMax: the number row is always shown (the stored choice only picks symbols).
+        add_number_row = true
         number_row_symbols = number_row == "symbols"
 
         val dpi_ratio = maxOf(dm.xdpi, dm.ydpi) / minOf(dm.xdpi, dm.ydpi)
@@ -1703,7 +1734,8 @@ class Config private constructor(
         vibrate_custom = safeGetBoolean(_prefs, "vibrate_custom", Defaults.VIBRATE_CUSTOM)
         vibrate_duration = safeGetInt(_prefs, "vibrate_duration", Defaults.VIBRATE_DURATION).toLong()
         // Master haptic toggle - "vibration_enabled" key from Settings UI
-        haptic_enabled = safeGetBoolean(_prefs, "vibration_enabled", Defaults.HAPTIC_ENABLED)
+        // CleverKeysMax: no vibration, ever (the stored toggle is ignored).
+        haptic_enabled = false
         // Per-event haptic feedback toggles (only matter if haptic_enabled is true)
         haptic_key_press = safeGetBoolean(_prefs, "haptic_key_press", Defaults.HAPTIC_KEY_PRESS)
         haptic_prediction_tap = safeGetBoolean(_prefs, "haptic_prediction_tap", Defaults.HAPTIC_PREDICTION_TAP)
@@ -1777,7 +1809,8 @@ class Config private constructor(
         // The global theme preference. The EFFECTIVE theme (themeName/theme) is resolved at the
         // end of refresh, once the layouts, the selection and wide_screen are known.
         user_theme_name = safeGetString(_prefs, "theme", Defaults.THEME)
-        autocapitalisation = safeGetBoolean(_prefs, "autocapitalisation", Defaults.AUTOCAPITALISATION)
+        // CleverKeysMax: auto capitals always on (no setting).
+        autocapitalisation = true
         switch_input_immediate = safeGetBoolean(_prefs, "switch_input_immediate", Defaults.SWITCH_INPUT_IMMEDIATE)
         enter_always_newline = safeGetBoolean(_prefs, "enter_always_newline", Defaults.ENTER_ALWAYS_NEWLINE)
         extra_keys_param = ExtraKeysPreference.get_extra_keys(_prefs) ?: emptyMap()
@@ -1797,6 +1830,13 @@ class Config private constructor(
 
         clipboard_pane_height_percent = safeGetInt(_prefs, "clipboard_pane_height_percent", Defaults.CLIPBOARD_PANE_HEIGHT_PERCENT)
             .coerceIn(SettingsRanges.CLIPBOARD_PANE_HEIGHT_PERCENT)
+        offset_qwerty_percent = safeGetInt(_prefs, "offset_qwerty_percent", Defaults.OFFSET_QWERTY_PERCENT)
+            .coerceIn(SettingsRanges.OFFSET_QWERTY_PERCENT)
+        horizontal_offset_percent = safeGetInt(_prefs, "horizontal_offset_percent", Defaults.HORIZONTAL_OFFSET_PERCENT)
+            .coerceIn(SettingsRanges.HORIZONTAL_OFFSET_PERCENT)
+        sentence_fix_enabled = safeGetBoolean(_prefs, "sentence_fix_enabled", Defaults.SENTENCE_FIX_ENABLED)
+        sentence_fix_confidence_tenths = safeGetInt(_prefs, "sentence_fix_confidence_tenths", Defaults.SENTENCE_FIX_CONFIDENCE_TENTHS).coerceIn(5, 60)
+        sentence_fix_swipe_weight_percent = safeGetInt(_prefs, "sentence_fix_swipe_weight_percent", Defaults.SENTENCE_FIX_SWIPE_WEIGHT_PERCENT).coerceIn(0, 150)
 
         clipboard_max_item_size_kb = clipboardLimits.maxItemSizeKb
         clipboard_limit_type = clipboardLimits.limitType
@@ -1828,7 +1868,8 @@ class Config private constructor(
             .coerceIn(SettingsRanges.GIF_THUMBNAIL_COLUMNS)
 
         continuous_swipe_enabled = safeGetBoolean(_prefs, "continuous_swipe_enabled", Defaults.CONTINUOUS_SWIPE_ENABLED)
-        swipe_typing_enabled = safeGetBoolean(_prefs, "swipe_typing_enabled", Defaults.SWIPE_TYPING_ENABLED)
+        // CleverKeysMax: swipe typing always on (no setting).
+        swipe_typing_enabled = true
         swipe_on_password_fields = safeGetBoolean(_prefs, "swipe_on_password_fields", Defaults.SWIPE_ON_PASSWORD_FIELDS)
         swipe_show_debug_scores = safeGetBoolean(_prefs, "swipe_show_debug_scores", Defaults.SWIPE_SHOW_DEBUG_SCORES)
         suggestion_provenance_markers = safeGetBoolean(_prefs, "suggestion_provenance_markers", Defaults.SUGGESTION_PROVENANCE_MARKERS)
@@ -1871,6 +1912,13 @@ class Config private constructor(
         autocorrect_confidence_min_frequency = safeGetInt(_prefs, "autocorrect_confidence_min_frequency", Defaults.AUTOCORRECT_MIN_FREQUENCY)
         // Issue #72: Auto-capitalize "I" words
         autocapitalize_i_words = safeGetBoolean(_prefs, "autocapitalize_i_words", Defaults.AUTOCAPITALIZE_I_WORDS)
+        autocapitalize_i_words = true // RightSwipe: "i" is always "I"
+        // RightSwipe: learning from your corrections is always on (there is no switch for it, and
+        // the CleverKeys default of off meant no correction was ever learned).
+        on_device_learning_enabled = true
+        sentence_fix_enabled = true // RightSwipe: corrections always on (no switches)
+        autocorrect_enabled = true
+        rs_learn_everywhere = safeGetBoolean(_prefs, "rs_learn_everywhere", true)
 
         autocorrect_max_length_diff = safeGetIntIn(_prefs, "autocorrect_max_length_diff", Defaults.AUTOCORRECT_MAX_LENGTH_DIFF,
             SettingsRanges.AUTOCORRECT_MAX_LENGTH_DIFF)
@@ -1906,6 +1954,12 @@ class Config private constructor(
         if (short_swipes_only) swipe_typing_enabled = false
 
         subkey_popover_enabled = safeGetBoolean(_prefs, "subkey_popover_enabled", Defaults.SUBKEY_POPOVER_ENABLED)
+        // RightSwipe: Gboard key rules. Holding a key types its one printed symbol (or repeats
+        // Backspace); no subkey popover, no short-swipes-only mode, repeat on Backspace only.
+        subkey_popover_enabled = false
+        short_swipes_only = false
+        keyrepeat_backspace_only = true
+        swipe_typing_enabled = true
         subkey_popover_neutral_width = safeGetIntIn(_prefs, "subkey_popover_neutral_width", Defaults.SUBKEY_POPOVER_NEUTRAL_WIDTH,
             SettingsRanges.SUBKEY_POPOVER_NEUTRAL_PERCENT)
         subkey_popover_neutral_height = safeGetIntIn(_prefs, "subkey_popover_neutral_height", Defaults.SUBKEY_POPOVER_NEUTRAL_HEIGHT,
@@ -1932,6 +1986,7 @@ class Config private constructor(
         double_space_threshold = safeGetIntIn(_prefs, "double_space_threshold", Defaults.DOUBLE_SPACE_THRESHOLD,
             SettingsRanges.ImportEnvelope.DOUBLE_SPACE_THRESHOLD).toLong()
         smart_punctuation = safeGetBoolean(_prefs, "smart_punctuation", Defaults.SMART_PUNCTUATION)
+        smart_punctuation = true // RightSwipe: punctuation always attaches to the word
         space_before_opening_punctuation = safeGetBoolean(_prefs,
             "space_before_opening_punctuation", Defaults.SPACE_BEFORE_OPENING_PUNCTUATION,
         )
@@ -1966,7 +2021,8 @@ class Config private constructor(
         ) as? TerminalUtils.PackageListResult.Valid)?.packages ?: emptySet()
         auto_space_after_suggestion = safeGetBoolean(_prefs, "auto_space_after_suggestion", Defaults.AUTO_SPACE_AFTER_SUGGESTION)
         auto_space_before_suggestion = safeGetBoolean(_prefs, "auto_space_before_suggestion", Defaults.AUTO_SPACE_BEFORE_SUGGESTION)
-        backspace_undo_swipe = safeGetBoolean(_prefs, "backspace_undo_swipe", Defaults.BACKSPACE_UNDO_SWIPE)
+        // RightSwipe: Backspace always deletes one character, even straight after a swipe.
+        backspace_undo_swipe = false
         backspace_undo_autocorrect = safeGetBoolean(_prefs, "backspace_undo_autocorrect", Defaults.BACKSPACE_UNDO_AUTOCORRECT)
         delete_word_url_pairs = safeGetBoolean(_prefs, "delete_word_url_pairs", Defaults.DELETE_WORD_URL_PAIRS)
         swipe_debug_detailed_logging = safeGetBoolean(_prefs, "swipe_debug_detailed_logging", Defaults.SWIPE_DEBUG_DETAILED_LOGGING)
@@ -2827,9 +2883,11 @@ class Config private constructor(
                     l.add(LayoutsPreference.CustomLayout.parse(custom_layout))
                 LayoutsPreference.saveToPreferences(e, l)
             }
-            if (saved_version < 2) {
-                // v2: the number_row boolean becomes a choice.
-                val add_number_row = prefs.getBoolean("number_row", false)
+            if (saved_version < 2 && prefs.all["number_row"] is Boolean) {
+                // v2: the number_row boolean becomes a choice. Only an install that actually
+                // stored the old boolean is migrated (CleverKeysMax): a fresh install has no
+                // number_row at all, and writing "no_number_row" for it overrode the default.
+                val add_number_row = prefs.all["number_row"] == true
                 e.putString("number_row", if (add_number_row) "no_symbols" else "no_number_row")
             }
             if (saved_version < 3 && !prefs.contains("number_entry_layout")) {

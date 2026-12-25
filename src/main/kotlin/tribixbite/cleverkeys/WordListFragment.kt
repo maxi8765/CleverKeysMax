@@ -352,7 +352,7 @@ class WordListFragment : Fragment() {
 
         AlertDialog.Builder(requireContext())
             .setTitle(R.string.dict_add_word_title)
-            .setView(layout)
+            .setView(readable(layout))
             .setPositiveButton(R.string.dict_add_word_confirm) { _, _ ->
                 val word = wordInput.text.toString().trim()
                 val freqText = freqInput.text.toString().trim()
@@ -434,7 +434,7 @@ class WordListFragment : Fragment() {
 
         AlertDialog.Builder(requireContext())
             .setTitle(R.string.dict_edit_word_title)
-            .setView(layout)
+            .setView(readable(layout))
             .setPositiveButton(R.string.common_save) { _, _ ->
                 val newWord = wordInput.text.toString().trim()
                 val freqText = freqInput.text.toString().trim()
@@ -600,7 +600,7 @@ class WordListFragment : Fragment() {
 
         AlertDialog.Builder(ctx)
             .setTitle(R.string.dict_legacy_freq_dialog_title)
-            .setView(scroll)
+            .setView(readable(scroll))
             .setPositiveButton(R.string.dict_legacy_freq_raise) { _, _ ->
                 lifecycleScope.launch {
                     try {
@@ -705,4 +705,18 @@ internal fun sortWordsForDisplay(
         // Alphabetical descending
         words.sortedByDescending { it.word.lowercase() }
     }
+}
+
+
+/** RightSwipe: dialog content in white on the dark dialog (it drew grey on black). */
+private fun readable(view: android.view.View): android.view.View {
+    when (view) {
+        is android.widget.EditText -> {
+            view.setTextColor(android.graphics.Color.WHITE)
+            view.setHintTextColor(0xFFB0B0B0.toInt())
+        }
+        is android.widget.TextView -> view.setTextColor(android.graphics.Color.WHITE)
+        is android.view.ViewGroup -> for (k in 0 until view.childCount) readable(view.getChildAt(k))
+    }
+    return view
 }

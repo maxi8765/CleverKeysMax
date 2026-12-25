@@ -213,7 +213,9 @@ class ExtraKeysPreference(context: Context, attrs: AttributeSet?) : PreferenceCa
         @JvmStatic
         fun defaultChecked(name: String): Boolean {
             return when (name) {
-                "voice_typing", "change_method", "switch_clipboard", "compose",
+                // CleverKeysMax: no voice typing key by default (voice_typing removed from this list).
+                // CleverKeysMax: no clipboard key by default either (switch_clipboard removed).
+                "change_method", "compose",
                 "tab", "esc", "f11_placeholder", "f12_placeholder",
                 "cut", "copy", "paste", "undo",
                 "home", "end", "page_up", "page_down", "menu" -> true

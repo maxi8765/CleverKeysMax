@@ -4,6 +4,7 @@
   <string-array name="pref_layout_values">
     <item>system</item>
     <item>latn_qwerty_us</item>
+    <item>latn_qwerty_offset</item>
     <item>latn_colemak</item>
     <item>latn_dvorak</item>
     <item>arab_alt</item>
@@ -96,6 +97,7 @@
   <string-array name="pref_layout_entries">
     <item>@string/pref_layout_e_system</item>
     <item>QWERTY (US)</item>
+    <item>Offset QWERTY (US)</item>
     <item>Colemak</item>
     <item>Dvorak</item>
     <item>Arabic Alt</item>
@@ -188,6 +190,7 @@
   <integer-array name="layout_ids">
     <item>-1</item>
     <item>@raw/latn_qwerty_us</item>
+    <item>@raw/latn_qwerty_offset</item>
     <item>@raw/latn_colemak</item>
     <item>@raw/latn_dvorak</item>
     <item>@raw/arab_alt</item>

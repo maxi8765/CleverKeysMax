@@ -30,7 +30,8 @@ if [ -f "$dest/$VOICE_PACK" ] && pinned "$dest/$VOICE_PACK"; then
 fi
 
 # GITHUB_REPOSITORY on CI; otherwise the checkout's own GitHub remote.
-repo="${GITHUB_REPOSITORY:-$(cd "$repo_dir" && gh repo view --json nameWithOwner -q .nameWithOwner)}"
+# CleverKeysMax: the fork has no `langpacks` release, so the pack comes from upstream.
+repo="${VOICE_PACK_REPO:-tribixbite/CleverKeys}"
 mkdir -p "$dest"
 # Downloaded beside the destination and renamed into place only once verified, so an
 # interrupted or tampered download never sits where the build reads it.

@@ -34,7 +34,7 @@ class Autocapitalisation(
     fun started(info: EditorInfo, ic: InputConnection) {
         this.ic = ic
         // Check inputType for CAP_MODE flags
-        capsMode = info.inputType and SUPPORTED_CAPS_MODES
+        capsMode = effectiveCapsMode(info)
         val autocapEnabled = Config.globalConfig().autocapitalisation
 
         vlog { "AUTOCAP started: setting=$autocapEnabled, capsMode=$capsMode, inputType=0x${info.inputType.toString(16)}" }
@@ -68,7 +68,10 @@ class Autocapitalisation(
         when (code) {
             KeyEvent.KEYCODE_DEL -> {
                 if (cursor > 0) cursor--
-                shouldUpdateCapsMode = true
+                // RightSwipe: deleting never turns capitals on (only an emptied field does,
+                // through [selection_updated]); it turns a pending auto-capital off.
+                shouldUpdateCapsMode = false
+                shouldEnableShift = false
             }
             KeyEvent.KEYCODE_ENTER -> {
                 shouldUpdateCapsMode = true
@@ -232,6 +235,26 @@ class Autocapitalisation(
          * device-confirmed as a swiped "bowie" committing lowercase at a sentence start.
          * Pinned by SwipeAutocapCommitTest.
          */
+        /**
+         * RightSwipe: the caps modes to use for [info]. The field's own flags when it declares
+         * any; otherwise sentence capitals for any ordinary text box (many chat apps declare
+         * none), but never for passwords, email addresses, web addresses or non-text fields.
+         */
+        @JvmStatic
+        fun effectiveCapsMode(info: EditorInfo): Int {
+            val declared = info.inputType and SUPPORTED_CAPS_MODES
+            if (declared != 0) return declared
+            if (info.inputType and InputType.TYPE_MASK_CLASS != InputType.TYPE_CLASS_TEXT) return 0
+            return when (info.inputType and InputType.TYPE_MASK_VARIATION) {
+                InputType.TYPE_TEXT_VARIATION_NORMAL,
+                InputType.TYPE_TEXT_VARIATION_SHORT_MESSAGE,
+                InputType.TYPE_TEXT_VARIATION_LONG_MESSAGE,
+                InputType.TYPE_TEXT_VARIATION_EMAIL_SUBJECT,
+                InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT -> InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                else -> 0
+            }
+        }
+
         @JvmStatic
         fun shouldCapitalizeAtCursor(
             ic: InputConnection?,
@@ -239,7 +262,7 @@ class Autocapitalisation(
             autocapEnabled: Boolean
         ): Boolean {
             if (!autocapEnabled || ic == null || info == null) return false
-            val capsMode = info.inputType and SUPPORTED_CAPS_MODES
+            val capsMode = effectiveCapsMode(info)
             if (capsMode == 0) return false
             return try {
                 ic.getCursorCapsMode(capsMode) != 0

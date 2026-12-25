@@ -113,6 +113,25 @@ jobs:
     - name: Clean Gradle
       run: ./gradlew clean
 
+    - name: Fetch the sentence language model (SmolLM2-135M int8, Apache-2.0)
+      run: |
+        curl -fsSL --retry 3 -o src/main/assets/llm/smollm2-135m-int8.onnx \
+          https://huggingface.co/onnx-community/SmolLM2-135M-ONNX/resolve/main/onnx/model_int8.onnx
+        ls -l src/main/assets/llm/
+
+    - name: Build the masked-word model (MobileBERT uncased with its word head, Apache-2.0)
+      run: |
+        python3 -m pip install --quiet onnx onnxruntime h5py numpy
+        mkdir -p /tmp/bert
+        curl -fsSL --retry 3 -o /tmp/bert/encoder.onnx \
+          https://huggingface.co/onnx-community/mobilebert-uncased-ONNX/resolve/main/onnx/model_int8.onnx
+        curl -fsSL --retry 3 -o /tmp/bert/tf_model.h5 \
+          https://huggingface.co/google/mobilebert-uncased/resolve/main/tf_model.h5
+        python3 scripts/build_mobilebert_mlm.py /tmp/bert/encoder.onnx /tmp/bert/tf_model.h5 \
+          src/main/assets/llm/mobilebert-mlm-int8.onnx
+        rm -f src/main/assets/llm/mobilebert-mlm-int8.onnx.fp.onnx
+        ls -l src/main/assets/llm/
+
     - name: Build debug APK
       run: ./gradlew assembleDebug
       env:
@@ -130,18 +149,48 @@ jobs:
         cd build/outputs/apk/debug
         for apk in *.apk; do
           if [[ "$apk" == *"universal"* ]]; then
-            mv "$apk" "CleverKeys-${{ steps.sha.outputs.short }}-universal.apk"
+            mv "$apk" "rightswipe-${{ steps.sha.outputs.short }}-universal.apk"
           elif [[ "$apk" == *"arm64-v8a"* ]]; then
-            mv "$apk" "CleverKeys-${{ steps.sha.outputs.short }}-arm64.apk"
+            mv "$apk" "rightswipe-${{ steps.sha.outputs.short }}-arm64.apk"
           elif [[ "$apk" == *"armeabi-v7a"* ]]; then
-            mv "$apk" "CleverKeys-${{ steps.sha.outputs.short }}-armv7.apk"
+            mv "$apk" "rightswipe-${{ steps.sha.outputs.short }}-armv7.apk"
           elif [[ "$apk" == *"x86_64"* ]]; then
-            mv "$apk" "CleverKeys-${{ steps.sha.outputs.short }}-x86_64.apk"
+            mv "$apk" "rightswipe-${{ steps.sha.outputs.short }}-x86_64.apk"
           else
-            mv "$apk" "CleverKeys-${{ steps.sha.outputs.short }}.apk"
+            mv "$apk" "rightswipe-${{ steps.sha.outputs.short }}.apk"
           fi
         done
         ls -la *.apk
+
+    - name: Build the private RightSwipe Nano test APK (Gemini Nano proofreading, arm64 only)
+      continue-on-error: true
+      run: |
+        # The second assemble replaces the output folder: keep the standard APKs aside.
+        mkdir -p /tmp/standard-apks && cp build/outputs/apk/debug/rightswipe-*.apk /tmp/standard-apks/
+        ./gradlew assembleDebug -PnanoBuild
+        echo "Permissions in the Nano build's merged manifest:"
+        find build/intermediates -path '*debug*' -name AndroidManifest.xml -newer build.gradle \
+          | grep -i merged | head -1 | xargs grep -o 'uses-permission[^>]*' || true
+        cd build/outputs/apk/debug
+        for apk in *.apk; do
+          case "$apk" in
+            rightswipe-*) ;;
+            *arm64-v8a*) mv "$apk" "rightswipe-nano-${{ steps.sha.outputs.short }}-arm64.apk" ;;
+            *) rm -f "$apk" ;;
+          esac
+        done
+        cp /tmp/standard-apks/*.apk .
+        ls -la *.apk
+      env:
+        DEBUG_KEYSTORE: "debug.keystore"
+        DEBUG_KEYSTORE_PASSWORD: debug0
+        DEBUG_KEY_ALIAS: debug
+        DEBUG_KEY_PASSWORD: debug0
+
+    - name: Make sure the standard APKs are in the release folder
+      run: |
+        if [ -d /tmp/standard-apks ]; then cp -n /tmp/standard-apks/*.apk build/outputs/apk/debug/ || true; fi
+        ls -la build/outputs/apk/debug/
 
     - name: Upload debug APKs
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

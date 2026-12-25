@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Offset QWERTY (US) (RightSwipe): Gboard-style keys. Each letter shows one symbol, typed by holding the
+letter. Every second key sits lower (voff); the stagger follows the Offset slider. -->
+<keyboard name="Offset QWERTY (US)" script="latin">
+  <row>
+    <key voff="0" c="q" hold="%" indication="%"/>
+    <key voff="0.4" c="w" hold="\\" indication="\"/>
+    <key voff="0" c="e" hold="|" indication="|"/>
+    <key voff="0.4" c="r" hold="=" indication="="/>
+    <key voff="0" c="t" hold="[" indication="["/>
+    <key voff="0.4" c="y" hold="]" indication="]"/>
+    <key voff="0" c="u" hold="&lt;" indication="&lt;"/>
+    <key voff="0.4" c="i" hold="&gt;" indication="&gt;"/>
+    <key voff="0" c="o" hold="{" indication="{"/>
+    <key voff="0.4" c="p" hold="}" indication="}"/>
+  </row>
+  <row>
+    <key width="1.1111" voff="0" c="a" hold="\@" indication="@"/>
+    <key voff="0.4" width="1.1111" c="s" hold="\#" indication="#"/>
+    <key width="1.1111" voff="0" c="d" hold="$" indication="$"/>
+    <key width="1.1111" voff="0.4" c="f" hold="_" indication="_"/>
+    <key width="1.1111" voff="0" c="g" hold="&amp;" indication="&amp;"/>
+    <key width="1.1111" voff="0.4" c="h" hold="-" indication="-"/>
+    <key width="1.1111" voff="0" c="j" hold="+" indication="+"/>
+    <key width="1.1111" voff="0.4" c="k" hold="(" indication="("/>
+    <key width="1.1111" voff="0" c="l" hold=")" indication=")"/>
+  </row>
+  <row>
+    <key voff="0.2" width="1.5" c="shift"/>
+    <key voff="0" c="z" hold="*" indication="*"/>
+    <key voff="0.4" c="x" hold="&quot;" indication="&quot;"/>
+    <key voff="0" c="c" hold="'" indication="'"/>
+    <key voff="0.4" c="v" hold=":" indication=":"/>
+    <key voff="0" c="b" hold=";" indication=";"/>
+    <key voff="0.4" c="n" hold="!" indication="!"/>
+    <key voff="0" c="m" hold="\?" indication="?"/>
+    <key voff="0.2" width="1.5" c="backspace" key5="delete_word" hold="delete_word"/>
+  </row>
+</keyboard>

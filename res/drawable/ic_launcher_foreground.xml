@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RightSwipe mark: a swipe trail that ends as a tick. 108dp adaptive canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+  <group android:translateX="54" android:translateY="54" android:scaleX="1.18" android:scaleY="1.18">
+    <group android:translateX="-54.5" android:translateY="-53.5">
+      <path android:pathData="M33,55 C38,60 43,66 48,68.5 C51,70 53,68 56,64 L76,38"
+          android:strokeColor="#FFFFFF" android:strokeWidth="7"
+          android:strokeLineCap="round" android:strokeLineJoin="round"/>
+      <path android:fillColor="#FFFFFF" android:pathData="M27.8,55 a5.2,5.2 0 1,0 10.4,0 a5.2,5.2 0 1,0 -10.4,0"/>
+      <path android:fillColor="#3DDC84" android:pathData="M70.8,38 a5.2,5.2 0 1,0 10.4,0 a5.2,5.2 0 1,0 -10.4,0"/>
+    </group>
+  </group>
+</vector>
