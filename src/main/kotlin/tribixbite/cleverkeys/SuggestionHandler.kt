@@ -1392,8 +1392,14 @@ class SuggestionHandler(
             ?.applyUserWordCaseToList(predictions) ?: predictions
         val autocapAtCursor = !shiftActive && !shiftLocked &&
             Autocapitalisation.shouldCapitalizeAtCursor(ic, editorInfo, config.autocapitalisation)
+        // RightSwipe: autocap can latch shift after the first word from a stale (empty) read of
+        // the text box, capitalising the second word ("Give Me", "Is There"). Mid-sentence, read
+        // now from the text box, a latched shift is ignored.
+        val rsBefore = editorTextBeforeCursor(ic, 40)?.trimEnd()
+        val rsMidSentence = !rsBefore.isNullOrEmpty() && rsBefore.last() !in ".?!\n" && rsBefore.last().isLetterOrDigit()
+        val rsShift = (shiftActive && !rsMidSentence) || autocapAtCursor
         val transformedPredictions = casedPredictions.map {
-            applyShiftTransformation(it, shiftActive || autocapAtCursor, shiftLocked)
+            applyShiftTransformation(it, rsShift, shiftLocked)
         }
 
         // Step 4: context rescoring of the ENGINE slate, before the augment.
@@ -3678,7 +3684,7 @@ class SuggestionHandler(
         // newest request runs (an older one still queued is skipped), and its answer is applied
         // even if more words were swiped meanwhile, as long as the words it read are unchanged.
         // It may also fix the word just swiped. Once it is loaded, it alone decides.
-        if (llmState != LLM_UNAVAILABLE && sentence.tokens.size >= 3) {
+        if (llmState != LLM_UNAVAILABLE && sentence.tokens.size >= 2) {
             val tokens = sentence.tokens
             val words = sentence.words
             llmExecutor().execute {
@@ -3686,10 +3692,10 @@ class SuggestionHandler(
                 runLlmFix(tokens, words, text, ic, lm, memory, bigramRepair, LlmSentenceRepair.MAX_ROUNDS)
                 checkedGeneration = generation
             }
-            if (llmState == LLM_READY) return null
         }
-        val repair = bigramRepair ?: return null
-        if (repair.label !in rejectedSentenceFixes) applySentenceFixAuto(repair, sentence.words, ic)
+        // RightSwipe: the small word-pair model never rewrites text on its own (it turned "two
+        // things" into "too things" and "if you want" into "if your wants" while SmolLM2 was
+        // still loading). Only SmolLM2, which must itself prefer each change, edits the text.
         return null
     }
 

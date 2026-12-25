@@ -33,7 +33,7 @@ object LlmSentenceRepair {
     const val MAX_SINGLES = 6
 
     /** The least the language model alone must gain from each changed word. */
-    const val LM_MIN_GAIN_NATS = 1.5
+    const val LM_MIN_GAIN_NATS = 2.5
     const val SWIPE_WEIGHT = 0.5
     const val MIN_GAIN_NATS = 2.0
     const val MAX_ROUNDS = 3

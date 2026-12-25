@@ -229,6 +229,11 @@ internal fun SettingsActivity.SimpleSettingsSection() {
                 ?: "not started yet (it loads on the third swipe of a sentence)"
         }
         Text(
+            "RightSwipe build ${tribixbite.cleverkeys.BuildConfig.RS_BUILD}",
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        Text(
             "Language model: $llmStatus",
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(top = 4.dp),

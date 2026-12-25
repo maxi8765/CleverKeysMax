@@ -232,6 +232,8 @@ android {
   // Removed explicit buildToolsVersion - both GitHub and F-Droid use AGP 8.8.2 default
 
   defaultConfig {
+    // RightSwipe: the commit each build came from, shown in Settings.
+    buildConfigField "String", "RS_BUILD", "\"" + (System.getenv("GITHUB_SHA") ?: "local").take(7) + "\""
     applicationId "tribixbite.cleverkeys"
     // ARC-113 (2026-09-03): maintainer approved 21 → 24 to unblock the 16 KB-page-
     // aligned onnxruntime upgrade (see the dependency-line note above). README /
