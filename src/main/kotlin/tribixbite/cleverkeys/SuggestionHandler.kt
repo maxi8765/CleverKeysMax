@@ -3759,10 +3759,9 @@ class SuggestionHandler(
             // Only the latest SENTENCE_FIX_EDITABLE_SWIPES swiped words may change; earlier ones
             // still give context. A change far behind the cursor is easy to miss and hard to undo.
             val swipedAt = tokens.indices.filter { tokens[it] is tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped }
-            // RightSwipe: a fix reaches back one word only, right where you are looking. While
-            // you swipe: the word before the one just swiped (it now has a word after it). At the
-            // full stop: the last word. Nothing further back is ever changed.
-            val target = if (atSentenceEnd) tokens.size - 1 else tokens.size - 2
+            // RightSwipe: only the word just swiped may change, judged by the words before it, so
+            // a wrong fix is right where you are looking. Nothing earlier is ever changed.
+            val target = tokens.size - 1
             val editable = swipedAt.filter { it == target }.toSet()
             val spanned = tokens.mapIndexed { i, t ->
                 if (t is tribixbite.cleverkeys.sentencefix.SentenceToken.Swiped && i !in editable)
