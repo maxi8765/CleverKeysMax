@@ -3751,6 +3751,7 @@ class SuggestionHandler(
         rounds: Int,
         atSentenceEnd: Boolean = false,
     ) {
+        if (!config.sentence_fix_enabled) return
         val scorer = ensureLlm() ?: return
         val started = android.os.SystemClock.uptimeMillis()
         var widenMs = 0L

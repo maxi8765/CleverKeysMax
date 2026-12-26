@@ -214,6 +214,19 @@ internal fun SettingsActivity.SimpleSettingsSection() {
             )
         }
 
+        var llmFix by remember { mutableStateOf(prefs.getBoolean("sentence_fix_enabled", true)) }
+        RsBox {
+            SettingsSwitch(
+                title = "LLM fix",
+                description = "Let the on-phone language model fix the last word you swiped or typed. Off: words go in as the swipe decoder and My words choose them.",
+                checked = llmFix,
+                onCheckedChange = {
+                    llmFix = it
+                    saveSetting("sentence_fix_enabled", it)
+                }
+            )
+        }
+
         var learnEverywhere by remember { mutableStateOf(prefs.getBoolean("rs_learn_everywhere", true)) }
         RsBox {
             SettingsSwitch(

@@ -1916,7 +1916,7 @@ class Config private constructor(
         // RightSwipe: learning from your corrections is always on (there is no switch for it, and
         // the CleverKeys default of off meant no correction was ever learned).
         on_device_learning_enabled = true
-        sentence_fix_enabled = true // RightSwipe: corrections always on (no switches)
+        sentence_fix_enabled = safeGetBoolean(_prefs, "sentence_fix_enabled", true) // RightSwipe: LLM fix switch
         autocorrect_enabled = true
         rs_learn_everywhere = safeGetBoolean(_prefs, "rs_learn_everywhere", true)
 

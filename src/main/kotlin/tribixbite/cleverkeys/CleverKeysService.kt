@@ -493,6 +493,7 @@ class CleverKeysService : InputMethodService(),
 
         // RightSwipe rebuild: a clean start for learned words, before anything loads them.
         RightSwipeFreshStart.runOnce(this)
+        ProperNouns.load(this)
 
         // Store instance for static access (needed by ShortSwipeCustomizationActivity)
         _instance = this
