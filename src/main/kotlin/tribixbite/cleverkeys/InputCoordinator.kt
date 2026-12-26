@@ -336,6 +336,9 @@ class InputCoordinator(
 
     // v1.32.926: Track if shift was active when current swipe started (for capitalize first letter)
     private var wasShiftActiveAtSwipeStart: Boolean = false
+    /** RightSwipe: Shift at swipe start was pressed by the user, not latched by auto-capitalisation. */
+    @Volatile var rsManualShiftAtSwipeStart: Boolean = false
+        private set
     // v1.33.8: Track if shift was LOCKED (caps lock) when swipe started (for ALL CAPS output)
     private var wasShiftLockedAtSwipeStart: Boolean = false
 
@@ -642,6 +645,9 @@ class InputCoordinator(
         val sequence = commitOrder().claim()
         // v1.32.926: Store shift state for capitalize first letter in onSuggestionSelected
         wasShiftActiveAtSwipeStart = wasShiftActive
+        rsManualShiftAtSwipeStart = try {
+            keyboardView.userHeldModifiers().any { it.value.getKind() == KeyValue.Kind.Modifier && it.value.getModifier() == KeyValue.Modifier.SHIFT }
+        } catch (_: Exception) { false }
         // v1.33.8: Store caps lock state for ALL CAPS transformation in onSuggestionSelected
         wasShiftLockedAtSwipeStart = wasShiftLocked
 

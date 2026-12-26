@@ -188,7 +188,7 @@ class SuggestionHandler(
         const val NANO_STATUS_KEY = "nano_status"
 
         /** How far below the decoder's top word a word from My words may fit and still win. */
-        private const val USER_WORD_FIT_MARGIN = 6.0
+        private const val USER_WORD_FIT_MARGIN = 3.0
 
         /** RightSwipe: punctuation that ends a typed word as a space does. */
         private val RS_WORD_ENDERS = setOf(".", ",", "!", "?", ";", ":")
@@ -1428,10 +1428,12 @@ class SuggestionHandler(
         // now from the text box, a latched shift is ignored.
         val rsBefore = editorTextBeforeCursor(ic, 40)?.trimEnd()
         val rsMidSentence = !rsBefore.isNullOrEmpty() && rsBefore.last() !in ".?!\n" && rsBefore.last().isLetterOrDigit()
-        // The text box decides: mid-sentence no swiped word gets a capital from shift or
-        // autocap (both can read the box before the first word reaches it). Names keep their
+        // The text box decides: mid-sentence an automatic capital (autocap's latched Shift or
+        // the autocap check above) is ignored, as both can read the box before the first word
+        // reaches it. A Shift the user pressed keeps its capital anywhere. Names keep their
         // capitals from the dictionary.
-        val rsShift = (shiftActive || autocapAtCursor) && !rsMidSentence
+        val rsManualShift = shiftActive && inputCoordinator.rsManualShiftAtSwipeStart
+        val rsShift = rsManualShift || ((shiftActive || autocapAtCursor) && !rsMidSentence)
         val transformedPredictions = casedPredictions.map {
             applyShiftTransformation(it, rsShift, shiftLocked)
         }
@@ -4000,9 +4002,13 @@ class SuggestionHandler(
             // Only plain lower-case words may replace a swipe: capitals from the language
             // models' vocabularies ("This", "Thurs", "Yest") never ride into the sentence. The
             // always-capitalised words (I, I'm, Friday) are the exception.
+            val wordCase = predictionCoordinator.getWordPredictor()
             val plain = { w: String ->
                 w == t.word || w.all { it.isLowerCase() || it == '\'' || it == '\u2019' } ||
-                    tribixbite.cleverkeys.sentencefix.RightSwipeCase.fixed(w.lowercase()) == w
+                    tribixbite.cleverkeys.sentencefix.RightSwipeCase.fixed(w.lowercase()) == w ||
+                    // A word the dictionary keeps capitalised (a name added to My words) in
+                    // that exact casing, as AOSP LatinIME keeps a word only known capitalised.
+                    (w.any { it.isUpperCase() } && wordCase?.applyUserWordCaseToList(listOf(w.lowercase()))?.firstOrNull() == w)
             }
             val pool = LinkedHashSet<String>().apply {
                 add(t.word)
@@ -4217,11 +4223,18 @@ class SuggestionHandler(
     private fun showLlmSentenceFix(
         tookMs: Long,
         readText: String,
-        repair: SentenceRepairResult,
+        repairIn: SentenceRepairResult,
         words: List<SentenceText.EditorWord>,
         tokens: List<tribixbite.cleverkeys.sentencefix.SentenceToken>,
         ic: InputConnection?,
     ) {
+        // A changed word the dictionary keeps capitalised (a name in My words) goes in with
+        // that capital, unless it was already given one (sentence start, shift).
+        val wordCase = predictionCoordinator.getWordPredictor()
+        val repair = repairIn.copy(repaired = repairIn.repaired.mapIndexed { i, w ->
+            if (i !in repairIn.changedIndices || w.any { it.isUpperCase() }) w
+            else wordCase?.applyUserWordCaseToList(listOf(w))?.firstOrNull() ?: w
+        })
         if (!config.sentence_fix_enabled) {
             setLlmStatus("ready, fix not applied (sentence fix is off): ${repair.label}")
             return
@@ -4643,13 +4656,27 @@ class SuggestionHandler(
         }
         val mine = stored.filter { it.length >= 2 && !it.equals(top, ignoreCase = true) }
         if (mine.isEmpty()) return predictions
-        val byKey = (mine + top).associateBy { it.lowercase() }
-        val fit = try { evidence.fit(byKey.keys) } catch (_: Exception) { return predictions }
+        // 1. Corner check: the word must explain the swipe's changes of direction and have each
+        //    of its own needed turns in the swipe (start and end letters included).
+        val swipe = coordinator.getCurrentSwipeData()
+        val geometry = swipe?.getKeyGeometry() ?: return predictions
+        val trace = swipe.getRawTracePoints() ?: swipe.getTracePoints()
+        if (trace.size < 2) return predictions
+        val keyWidth = geometry.map { (it.right - it.left).toDouble() }.sorted().let { it[it.size / 2] }
+        val keyCentres = geometry.filter { it.label.length == 1 }
+            .associate { it.label[0].lowercaseChar() to tribixbite.cleverkeys.swipe.SwipeCorners.P(((it.left + it.right) / 2).toDouble(), ((it.top + it.bottom) / 2).toDouble()) }
+        val points = trace.map { tribixbite.cleverkeys.swipe.SwipeCorners.P((it.x * swipe.screenWidthPx).toDouble(), (it.y * swipe.screenHeightPx).toDouble()) }
+        val corners = tribixbite.cleverkeys.swipe.SwipeCorners.corners(points, keyWidth)
+        val shaped = mine.filter { tribixbite.cleverkeys.swipe.SwipeCorners.passes(it, corners, keyCentres, keyWidth) }
+        if (shaped.isEmpty()) return predictions
+        // 2. Shape-only fit (no per-letter bonus), within USER_WORD_FIT_MARGIN of the top word.
+        val byKey = (shaped + top).associateBy { it.lowercase() }
+        val fit = try { evidence.shapeFit(byKey.keys) } catch (_: Exception) { return predictions }
         val topFit = fit[top.lowercase()] ?: return predictions
         val best = fit.filterKeys { it != top.lowercase() }.maxByOrNull { it.value } ?: return predictions
         if (best.value < topFit - USER_WORD_FIT_MARGIN) return predictions
         val word = byKey[best.key] ?: return predictions
-        vlog { "MY WORDS: '$word' (fit ${best.value}) over '$top' (fit $topFit)" }
+        vlog { "MY WORDS: '$word' (shape fit ${best.value}) over '$top' (shape fit $topFit), corners ${corners.size}" }
         return listOf(word) + predictions.filterNot { it.equals(word, ignoreCase = true) }
     }
 
@@ -4762,7 +4789,10 @@ class SuggestionHandler(
     /** RightSwipe: add [word] to My words at HIGH swipe priority, with no prompt. */
     private fun autoLearnTypedWord(word: String, editorInfo: EditorInfo?) {
         val dictionary = predictionCoordinator.getDictionaryManager() ?: return
-        val stored = userWordStorageForm(word, null, editorInfo)
+        // AOSP's rule: a capital that only came from a sentence start is dropped; one typed
+        // mid-sentence or with Shift is kept. Read from the live text box.
+        val live = (context as? android.inputmethodservice.InputMethodService)?.currentInputConnection
+        val stored = userWordStorageForm(word, live, editorInfo)
         try {
             dictionary.addUserWordOutcome(stored)
             dictionary.setSwipePriority(stored, SwipePriority.HIGH)
