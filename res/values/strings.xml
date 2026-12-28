@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name" translatable="false">CleverKeys</string>
+    <string name="app_name" translatable="false">RightSwipe</string>
     <string name="pref_layout_e_system">System settings</string>
     <string name="pref_layout_e_custom">Custom layout</string>
     <string name="pref_layouts_add">Add an alternate layout</string>
@@ -22,7 +22,7 @@
     <string name="key_descr_change_method">Switch keyboard</string>
     <string name="key_descr_voice_typing">Voice typing</string>
     <string name="key_descr_copy">Copy</string>
-    <string name="key_descr_copy_private">Private copy (into CleverKeys only, not the system clipboard)</string>
+    <string name="key_descr_copy_private">Private copy (into RightSwipe only, not the system clipboard)</string>
     <string name="key_descr_paste">Paste</string>
     <string name="key_descr_cut">Cut</string>
     <string name="key_descr_selectAll">Select all</string>
@@ -97,8 +97,8 @@
     <string name="clipboard_edit_error">Failed to update entry</string>
 
     <!-- #156 Private copy -->
-    <string name="private_copy_toolbar_label">CleverKeys: Private copy</string>
-    <string name="private_copy_toast">Copied privately to CleverKeys</string>
+    <string name="private_copy_toolbar_label">RightSwipe: Private copy</string>
+    <string name="private_copy_toast">Copied privately to RightSwipe</string>
     <string name="private_copy_expose_dialog_title">Copy to system clipboard?</string>
     <string name="private_copy_expose_dialog_message">This entry was copied privately. Copying it to the system clipboard exposes the text to the foreground app and other clipboard managers. Copy anyway?</string>
     <string name="private_copy_expose_dialog_confirm">Copy anyway</string>
@@ -117,7 +117,7 @@
     <!-- Swipe Engine Settings (Material 3) -->
 
     <!-- Settings Activity (Material 3) -->
-    <string name="settings_title">⚙️ CleverKeys Settings</string>
+    <string name="settings_title">⚙️ RightSwipe Settings</string>
     <string name="settings_description">Configure your keyboard settings for optimal typing experience.</string>
 
     <!-- Swipe Typing Section -->
@@ -468,7 +468,7 @@
     <string name="short_swipe_reset_all_undo">Undo</string>
     <string name="short_swipe_tap_hint">Tap any key below to customize its short swipe gestures</string>
     <string name="short_swipe_instruction_title">Type any key to customize it</string>
-    <string name="short_swipe_instruction_body">The keyboard below is your actual CleverKeys keyboard.\nTap a key to add short swipe actions to it.</string>
+    <string name="short_swipe_instruction_body">The keyboard below is your actual RightSwipe keyboard.\nTap a key to add short swipe actions to it.</string>
 
     <!-- ThemeSettingsActivity -->
     <string name="theme_settings_title">Keyboard Themes</string>
@@ -570,7 +570,7 @@
     <!-- AdvancedSection (debug controls — kept translatable to match the
          settings_debug_* siblings already in this file) -->
     <string name="advanced_ime_prompt_title">Default keyboard reminder</string>
-    <string name="advanced_ime_prompt_desc">Remind once per boot to set CleverKeys as the default keyboard. Turn off to never ask again.</string>
+    <string name="advanced_ime_prompt_desc">Remind once per boot to set RightSwipe as the default keyboard. Turn off to never ask again.</string>
     <string name="advanced_swipe_debug_log_title">Swipe Debug Log</string>
     <string name="advanced_swipe_debug_log_desc">Real-time pipeline analysis for swipe gestures (requires logcat)</string>
     <string name="advanced_detailed_logging_title">Detailed Logging</string>
@@ -673,11 +673,11 @@
     <string name="appearance_look_show_hints_title">Show gesture hints on familiar looks</string>
     <string name="appearance_look_show_hints_desc">iOS-, Gboard-, SwiftKey- and Samsung-style looks hide corner hints as those keyboards do; turn on to show every hint. Gestures work either way.</string>
     <string name="appearance_look_key_preview_title">Key-press preview</string>
-    <string name="appearance_look_key_preview_desc">The CleverKeys look and the iOS-, Gboard-, SwiftKey- and Samsung-style looks show the pressed character in a pop-up above the key.</string>
+    <string name="appearance_look_key_preview_desc">The RightSwipe look and the iOS-, Gboard-, SwiftKey- and Samsung-style looks show the pressed character in a pop-up above the key.</string>
     <string name="appearance_look_space_language_title">Language name on the space bar</string>
     <string name="appearance_look_space_language_desc">Samsung-style shows the current language on the space bar, as Samsung Keyboard does.</string>
     <string name="appearance_look_backdrop_motion_title">Animated scenes</string>
-    <string name="appearance_look_backdrop_motion_desc">The Scenes themes (CleverKeys Aurora, Meadow, Stream, River rocks, Forest, Snow, Beach) move gently: curtains and water drift, grass and leaves sway, snow and rain fall. They pause while you type and rest after 20 seconds without typing; they stay still in battery saver, when the phone is hot or when the battery is low. Uses a little extra battery while moving. Android 10 or later.</string>
+    <string name="appearance_look_backdrop_motion_desc">The Scenes themes (RightSwipe Aurora, Meadow, Stream, River rocks, Forest, Snow, Beach) move gently: curtains and water drift, grass and leaves sway, snow and rain fall. They pause while you type and rest after 20 seconds without typing; they stay still in battery saver, when the phone is hot or when the battery is low. Uses a little extra battery while moving. Android 10 or later.</string>
     <string name="appearance_look_motion_speed_title">Scene Speed</string>
     <string name="appearance_look_motion_speed_desc">How fast the scenes move</string>
     <string name="appearance_look_motion_intensity_title">Scene Motion Intensity</string>
@@ -789,11 +789,11 @@
     <string name="clipboard_reorder_unavailable">Clear the search and filters to reorder</string>
     <string name="clipboard_reorder_moved">Moved to position %1$d of %2$d</string>
     <string name="clipboard_private_copy_other_apps_title">Private copy in other apps</string>
-    <string name="clipboard_private_copy_other_apps_desc">Add \"Private copy\" to other apps\' text-selection menus. Copies selected text into CleverKeys only — never the system clipboard. Enabling adds an app entry other apps can see.</string>
+    <string name="clipboard_private_copy_other_apps_desc">Add \"Private copy\" to other apps\' text-selection menus. Copies selected text into RightSwipe only — never the system clipboard. Enabling adds an app entry other apps can see.</string>
     <string name="clipboard_sanitize_links_title">Sanitize tracking parameters</string>
     <string name="clipboard_sanitize_links_desc">Strip utm_*, fbclid, etc. from URLs you copy. Powered by ClearURLs.</string>
     <string name="clipboard_sanitize_system_title">Also clean system clipboard</string>
-    <string name="clipboard_sanitize_system_desc">When a copied URL is cleaned, overwrite the system clipboard too, so pastes in any app are sanitized — not just CleverKeys\' panel.</string>
+    <string name="clipboard_sanitize_system_desc">When a copied URL is cleaned, overwrite the system clipboard too, so pastes in any app are sanitized — not just RightSwipe\' panel.</string>
     <string name="clipboard_embed_enrich_title">Enrich embeds for sharing</string>
     <string name="clipboard_embed_enrich_desc">Rewrite x.com → fxtwitter.com, reddit.com → rxddit.com, etc.</string>
     <string name="clipboard_custom_rules_title">Use custom rules</string>
@@ -1218,7 +1218,7 @@
     <string name="gif_remove_pack_body">This will delete all GIFs from this pack and reclaim storage space.</string>
 
     <!-- PrivacySection.kt — privacy/telemetry-free data controls -->
-    <string name="privacy_section_intro">CleverKeys is fully offline — no data ever leaves your device. These optional settings keep data locally so you can review, export or delete it; exported swipe data can be used to train models elsewhere.</string>
+    <string name="privacy_section_intro">RightSwipe is fully offline — no data ever leaves your device. These optional settings keep data locally so you can review, export or delete it; exported swipe data can be used to train models elsewhere.</string>
     <string name="privacy_on_device_learning_header">On-Device Learning</string>
     <string name="privacy_forget_learned_title">Also forget learned data?</string>
     <string name="privacy_forget_learned_body">Learning is now off — nothing new will be recorded. Do you also want to delete everything already learned (phrase patterns, word usage, suggestion-selection history and swipe corrections)? This cannot be undone.</string>
@@ -1286,7 +1286,7 @@
     <string name="help_open_wiki">Open Full Wiki</string>
     <string name="help_third_party_data">Third-party data: word lists come from wordfreq (CC BY-SA 4.0), OpenSubtitles via FrequencyWords (CC BY-SA 4.0), AOSP LatinIME (Apache-2.0) and Swwiki (CC BY-SA 3.0); English, German, French, Italian, Portuguese and Swedish word context comes from the Leipzig Corpora Collection (CC BY 4.0) and Tatoeba (CC BY 2.0 FR). Full attribution is in the NOTICE file of the source code.</string>
     <string name="licenses_title">Open-source licenses</string>
-    <string name="licenses_intro">CleverKeys is free software under the GNU General Public License v3.0. It includes the third-party components and data listed below; the full text of every license they use follows the notices.</string>
+    <string name="licenses_intro">RightSwipe is free software under the GNU General Public License v3.0. It includes the third-party components and data listed below; the full text of every license they use follows the notices.</string>
     <string name="licenses_notices_header">Notices</string>
     <string name="licenses_texts_header">License texts</string>
     <string name="licenses_text_missing">This text is missing from the app package.</string>
@@ -1605,7 +1605,7 @@
     <string name="calibration_max_readout">Max: %1$d%%</string>
 
     <!-- LauncherActivity.kt — first-run setup screen -->
-    <string name="launcher_logo_desc">CleverKeys Logo</string>
+    <string name="launcher_logo_desc">RightSwipe Logo</string>
     <string name="launcher_tagline">Privacy, power, and control— with a brain.</string>
     <string name="launcher_step_enable">Enable Keyboard</string>
     <string name="launcher_step_select">Select Keyboard</string>
@@ -1817,11 +1817,11 @@
     <string name="clipboard_entry_duration_desc_default">How long entries persist before auto-deletion (-1 = never)</string>
     <string name="clipboard_entry_duration_never">Never expire</string>
     <string name="clipboard_private_copy_header">🔒 Private copy</string>
-    <string name="clipboard_private_copy_in_app_note">In-app: the \"Private copy\" editing action can be bound to a short swipe or extra key (Short Swipe Customization). It stores the current selection into CleverKeys\' private clipboard without touching the system clipboard. Private entries show a 🔒 badge; exporting one to the system clipboard always asks first, and plaintext backups exclude them (encrypted backups include them).</string>
+    <string name="clipboard_private_copy_in_app_note">In-app: the \"Private copy\" editing action can be bound to a short swipe or extra key (Short Swipe Customization). It stores the current selection into RightSwipe\' private clipboard without touching the system clipboard. Private entries show a 🔒 badge; exporting one to the system clipboard always asks first, and plaintext backups exclude them (encrypted backups include them).</string>
     <string name="clipboard_url_handling_header">URL handling</string>
     <string name="clipboard_custom_rules_browse">Browse for custom.substitutions.json</string>
     <string name="clipboard_custom_rules_replace">Replace custom rules</string>
-    <string name="clipboard_url_handling_note">Note: cleaning runs when CleverKeys saves a clip to its history, so pastes from CleverKeys\' panel are always sanitized. With \"Also clean system clipboard\" on, the Android system clipboard is overwritten with the cleaned URL too, so pastes in other apps are sanitized as well (best-effort — only while the keyboard has clipboard access). With it off, other apps still see the original URL.</string>
+    <string name="clipboard_url_handling_note">Note: cleaning runs when RightSwipe saves a clip to its history, so pastes from RightSwipe\' panel are always sanitized. With \"Also clean system clipboard\" on, the Android system clipboard is overwritten with the cleaned URL too, so pastes in other apps are sanitized as well (best-effort — only while the keyboard has clipboard access). With it off, other apps still see the original URL.</string>
     <string name="input_context_source_both">Built-in + Learned</string>
     <string name="input_context_source_learned_only">Learned Only</string>
     <string name="input_context_source_static_only">Built-in Only</string>
@@ -1915,7 +1915,7 @@
     <string name="backup_section_label_learned_data">learned language data</string>
     <string name="backup_result_oversized_excluded">• Clipboard entries too large to read, not in this backup: %1$d</string>
     <string name="backup_result_source_oversized">• Clipboard entries this backup left out as too large to read: %1$d</string>
-    <string name="backup_headless_private_target_refused">Refused: that location is inside the private storage of CleverKeys. Use a shared folder such as /sdcard/Download.</string>
+    <string name="backup_headless_private_target_refused">Refused: that location is inside the private storage of RightSwipe. Use a shared folder such as /sdcard/Download.</string>
     <string name="backup_result_full_clipboard_imported">• Clipboard imported: %1$d</string>
     <string name="backup_result_full_clipboard_skipped">• Clipboard skipped: %1$d (duplicates)</string>
     <string name="backup_result_media_restored">• Media files restored: %1$d</string>
@@ -1935,7 +1935,7 @@
     <string name="clipboard_backup_import_completed">Clipboard import completed.</string>
     <string name="clipboard_backup_import_merge_note">Imports merge with existing history without overwriting.</string>
     <string name="clipboard_backup_import_failed_title">Clipboard Import Failed</string>
-    <string name="clipboard_backup_import_failed">Failed to import clipboard history:\n\n%1$s\n\nMake sure the file is a valid CleverKeys clipboard backup.</string>
+    <string name="clipboard_backup_import_failed">Failed to import clipboard history:\n\n%1$s\n\nMake sure the file is a valid RightSwipe clipboard backup.</string>
     <string name="clipboard_backup_zip_export_success_title">Full Clipboard Export Successful</string>
     <string name="clipboard_backup_zip_saved">Clipboard backup with media saved.</string>
     <string name="clipboard_backup_zip_restore_hint">Restore via Import ZIP to recover all entries including images, videos, and other media.</string>
@@ -1945,7 +1945,7 @@
     <string name="clipboard_backup_zip_import_completed">Full clipboard import completed.</string>
     <string name="clipboard_backup_zip_media_restored_note">All media files and thumbnails have been restored.</string>
     <string name="clipboard_backup_zip_import_failed_title">Clipboard ZIP Import Failed</string>
-    <string name="clipboard_backup_zip_import_failed">Failed to import clipboard ZIP:\n\n%1$s\n\nMake sure the file is a valid CleverKeys clipboard ZIP backup.</string>
+    <string name="clipboard_backup_zip_import_failed">Failed to import clipboard ZIP:\n\n%1$s\n\nMake sure the file is a valid RightSwipe clipboard ZIP backup.</string>
     <string name="dictionary_backup_export_success_title">Dictionary Export Successful</string>
     <string name="dictionary_backup_export_disabled_words">Disabled words: %1$d</string>
     <string name="dictionary_backup_export_failed_title">Dictionary Export Failed</string>
@@ -1962,9 +1962,9 @@
     <string name="gif_replace_dialog_confirm">Replace</string>
     <!-- A pack ZIP another app opened with or shared to Settings: asked before anything is imported. -->
     <string name="pack_share_confirm_title">Import this pack?</string>
-    <string name="pack_share_confirm_body_language">Another app sent a language pack to CleverKeys: %1$s. Import it only if you trust where it came from.</string>
-    <string name="pack_share_confirm_body_voice">Another app sent a voice pack to CleverKeys: %1$s. Import it only if you trust where it came from.</string>
-    <string name="pack_share_confirm_body_gif">Another app sent a GIF pack to CleverKeys: %1$s. Import it only if you trust where it came from.</string>
+    <string name="pack_share_confirm_body_language">Another app sent a language pack to RightSwipe: %1$s. Import it only if you trust where it came from.</string>
+    <string name="pack_share_confirm_body_voice">Another app sent a voice pack to RightSwipe: %1$s. Import it only if you trust where it came from.</string>
+    <string name="pack_share_confirm_body_gif">Another app sent a GIF pack to RightSwipe: %1$s. Import it only if you trust where it came from.</string>
     <string name="pack_share_confirm_replaces">It replaces the installed pack %1$s.</string>
     <string name="pack_share_confirm_import">Import</string>
     <string name="gif_toast_pack_removed">GIF pack removed</string>
@@ -2096,7 +2096,7 @@
     </plurals>
 
     <!-- 2026-09-29 hardcoded-UI sweep (activities): launcher, dictionary, layouts, short swipes, themes, playground, manifest labels (reviewer=model) -->
-    <string name="launcher_step_enable_desc">Turn on CleverKeys in system settings</string>
+    <string name="launcher_step_enable_desc">Turn on RightSwipe in system settings</string>
     <string name="launcher_step_select_desc">Switch your default input method</string>
     <string name="launcher_step_calibrate_desc">Configure up to 8 subkey actions per key</string>
     <string name="dict_tab_active">Active</string>
@@ -2171,9 +2171,9 @@
     <string name="calibration_legend_short_range">Min - Max</string>
     <string name="calibration_legend_long_range">&gt; Max</string>
     <string name="calibration_percent_value">%1$d%%</string>
-    <string name="theme_builtin_cleverkeysdark_name">CleverKeys Dark</string>
+    <string name="theme_builtin_cleverkeysdark_name">RightSwipe Dark</string>
     <string name="theme_builtin_cleverkeysdark_desc">Deep purple with silver accents</string>
-    <string name="theme_builtin_cleverkeyslight_name">CleverKeys Light</string>
+    <string name="theme_builtin_cleverkeyslight_name">RightSwipe Light</string>
     <string name="theme_builtin_cleverkeyslight_desc">Silver keys with purple accents</string>
     <string name="theme_builtin_dark_name">Dark</string>
     <string name="theme_builtin_dark_desc">Classic dark theme with blue accents</string>
@@ -2210,8 +2210,8 @@
     <string name="theme_section_looks">Familiar looks</string>
     <string name="theme_looks_desc">Colours and key shapes of familiar phone keyboards; light or dark follows the system. Not affiliated with Apple, Google, Microsoft or Samsung.</string>
     <string name="theme_section_scenes">Scenes</string>
-    <string name="theme_scenes_desc">CleverKeys keys over a painted scene that shows through them. It moves gently; Appearance → Animated scenes turns that off.</string>
-    <string name="theme_look_aurora_name" translatable="false">CleverKeys Aurora</string>
+    <string name="theme_scenes_desc">RightSwipe keys over a painted scene that shows through them. It moves gently; Appearance → Animated scenes turns that off.</string>
+    <string name="theme_look_aurora_name" translatable="false">RightSwipe Aurora</string>
     <string name="theme_look_aurora_desc">Aurora curtains and shimmering stars behind keys drawn by their outline</string>
     <string name="theme_look_meadow_name">Meadow</string>
     <string name="theme_look_meadow_desc">A sunlit meadow at golden hour: swaying grass, wildflowers and drifting pollen</string>
@@ -2230,12 +2230,12 @@
     <string name="theme_look_swiftkey_name">SwiftKey-style</string>
     <string name="theme_look_samsung_name">Samsung-style</string>
     <string name="theme_look_ios18_name">iOS 18-style</string>
-    <string name="theme_look_cleverkeys_name" translatable="false">CleverKeys</string>
+    <string name="theme_look_cleverkeys_name" translatable="false">RightSwipe</string>
     <string name="theme_look_cleverkeys_desc">Modern rounded keys; light or dark follows the system (default)</string>
     <string name="theme_toast_applying">Applying theme: %1$s</string>
     <string name="theme_default_custom_name">My Theme</string>
     <string name="theme_save_failed">Could not save the theme. Your changes are still open.</string>
-    <string name="theme_limit_reached">You have the most custom themes CleverKeys keeps. Delete one to save a new theme.</string>
+    <string name="theme_limit_reached">You have the most custom themes RightSwipe keeps. Delete one to save a new theme.</string>
     <string name="swipe_debug_session_intro">=== Swipe Playground Session Started ===\nSwipe in the text field above. Each swipe shows its candidate ranking\nand is recorded (points + key geometry + ranking + committed word).</string>
     <string name="swipe_debug_log_cleared_banner">Logs cleared. Waiting for swipe input...</string>
     <string name="swipe_debug_toast_logs_cleared">Logs cleared</string>
@@ -2250,7 +2250,7 @@
     <string name="swipe_debug_clear_traces_playground">Playground only</string>
     <string name="swipe_debug_clear_traces_all">All swipe data</string>
     <string name="swipe_debug_clear_traces_message">Delete recorded swipe traces from this device?\n\n“%1$s” removes traces recorded on this screen; “%2$s” also removes traces from the global ML collection.</string>
-    <string name="manifest_ime_service_label">CleverKeys Keyboard</string>
+    <string name="manifest_ime_service_label">RightSwipe</string>
     <string name="manifest_backup_restore_label">Backup &amp; Restore</string>
     <plurals name="swipe_debug_toast_cleared_traces">
         <item quantity="one">Cleared %1$d trace</item>
@@ -2286,7 +2286,7 @@
     <string name="short_swipe_intent_app_not_found">App not found for intent</string>
     <string name="short_swipe_intent_permission_denied">Permission denied for intent</string>
     <string name="short_swipe_intent_missing_target">Intent must have either an action or a package name</string>
-    <string name="short_swipe_intent_own_app">An intent cannot open CleverKeys itself or its internal actions. Assign the matching command instead.</string>
+    <string name="short_swipe_intent_own_app">An intent cannot open RightSwipe itself or its internal actions. Assign the matching command instead.</string>
     <string name="short_swipe_intent_uri_no_scheme">Invalid URI (missing scheme): %1$s</string>
     <string name="short_swipe_pinned_read_failed">Failed to read pinned entry</string>
     <string name="intent_preset_open_browser">Open Browser</string>
@@ -2462,11 +2462,11 @@
     </plurals>
     <!-- 2026-09-30 i18n: typed import/export/backup failure reasons and settings-import skip kinds (reviewer=model) -->
     <string name="io_error_file_not_found">The file could not be found or opened.</string>
-    <string name="io_error_permission_denied">CleverKeys is not allowed to access this file.</string>
+    <string name="io_error_permission_denied">RightSwipe is not allowed to access this file.</string>
     <string name="io_error_invalid_format">The file is not in the expected format, or it is damaged.</string>
-    <string name="io_error_newer_version">The file was made by a newer version of CleverKeys. Update the app and try again.</string>
+    <string name="io_error_newer_version">The file was made by a newer version of RightSwipe. Update the app and try again.</string>
     <string name="io_error_out_of_space">Not enough storage space.</string>
-    <string name="io_error_too_large">The file is larger than CleverKeys can safely import.</string>
+    <string name="io_error_too_large">The file is larger than RightSwipe can safely import.</string>
     <string name="io_error_wrong_password_or_corrupt">Wrong backup password, or the file is damaged or was altered.</string>
     <string name="io_error_no_backup_password">This backup is encrypted and no backup password is available.</string>
     <string name="io_error_backup_password_unreadable">The saved backup password can no longer be read on this device. Set it again in Settings → Backup &amp; Restore.</string>
@@ -2513,7 +2513,7 @@
     <string name="cmd_copy">Copy</string>
     <string name="cmd_copy_desc">Copy selected text to clipboard</string>
     <string name="cmd_copy_private">Private Copy</string>
-    <string name="cmd_copy_private_desc">Copy selection to CleverKeys only — never the system clipboard</string>
+    <string name="cmd_copy_private_desc">Copy selection to RightSwipe only — never the system clipboard</string>
     <string name="cmd_paste">Paste</string>
     <string name="cmd_paste_desc">Paste from clipboard</string>
     <string name="cmd_cut">Cut</string>
@@ -3208,7 +3208,7 @@
     <string name="voice_status_loading">Loading voice model…</string>
     <string name="voice_status_listening">Listening…</string>
     <!-- Voice keys (2026-10-30): the built-in engine in the voice_typing_chooser list. -->
-    <string name="voice_chooser_builtin">CleverKeys voice (offline)</string>
+    <string name="voice_chooser_builtin">RightSwipe voice (offline)</string>
     <!-- The typed word in quotation marks on a look bar that quotes it (iOS look): this
          language's primary marks (CLDR), opening and closing. -->
     <string name="bar_quote_open">“</string>
@@ -3222,7 +3222,7 @@
     <string name="voice_msg_need_pack">No voice pack installed. Import one in Settings → Voice input.</string>
     <string name="voice_msg_tap_again">Tap the key again to open it.</string>
     <string name="voice_msg_permission">Voice input needs access to the microphone.</string>
-    <string name="voice_msg_blocked">Microphone access is blocked. Allow it in the system settings for CleverKeys.</string>
+    <string name="voice_msg_blocked">Microphone access is blocked. Allow it in the system settings for RightSwipe.</string>
     <string name="voice_msg_password">Voice input is not available in password fields.</string>
     <string name="voice_msg_mic_unavailable">The microphone is not available right now.</string>
     <string name="voice_msg_engine_error">Voice input stopped: the speech model failed.</string>
@@ -3244,21 +3244,21 @@
     <string name="voice_pack_languages">Languages: %1$s</string>
     <string name="voice_pack_license">License: %1$s</string>
     <string name="voice_pack_notice">License and notice</string>
-    <string name="voice_pack_unsupported">%1$s needs a newer version of CleverKeys and cannot be used.</string>
-    <string name="voice_permission_blocked_desc">Microphone access is blocked for CleverKeys. Allow it in the system settings to use voice input.</string>
+    <string name="voice_pack_unsupported">%1$s needs a newer version of RightSwipe and cannot be used.</string>
+    <string name="voice_permission_blocked_desc">Microphone access is blocked for RightSwipe. Allow it in the system settings to use voice input.</string>
     <string name="voice_open_app_settings">Open app settings</string>
     <!-- A request Android refused without a prompt ("don't ask again"); docs/specs/voice-input.md FR-7 -->
     <string name="voice_permission_blocked_title">Microphone access is blocked</string>
-    <string name="voice_permission_blocked_steps">Android no longer shows the microphone request for CleverKeys. In App info, open Permissions → Microphone and choose Allow. Voice input turns on when you come back.</string>
+    <string name="voice_permission_blocked_steps">Android no longer shows the microphone request for RightSwipe. In App info, open Permissions → Microphone and choose Allow. Voice input turns on when you come back.</string>
     <string name="voice_pack_error_not_voice_pack">This file is not a voice pack.</string>
     <string name="voice_pack_error_invalid_manifest">The voice pack\'s manifest is damaged or invalid.</string>
     <string name="voice_pack_error_invalid_id">The voice pack declares an invalid id: %1$s</string>
     <string name="voice_pack_error_sample_rate">The voice pack records at %1$d Hz; only 16000 Hz is supported.</string>
-    <string name="voice_pack_error_needs_newer_app">This voice pack needs a newer version of CleverKeys.</string>
+    <string name="voice_pack_error_needs_newer_app">This voice pack needs a newer version of RightSwipe.</string>
     <string name="voice_pack_error_too_many_entries">The voice pack contains more than %1$d files.</string>
-    <!-- Settings → Support CleverKeys card (below Help & FAQ), 2026-12-05. -->
-    <string name="settings_support_title">Support CleverKeys</string>
-    <string name="settings_support_body">CleverKeys is free, open-source, ad-free and privacy-first. Help support ongoing development.</string>
+    <!-- Settings → Support RightSwipe card (below Help & FAQ), 2026-12-05. -->
+    <string name="settings_support_title">Support RightSwipe</string>
+    <string name="settings_support_body">RightSwipe is free, open-source, ad-free and privacy-first. Help support ongoing development.</string>
     <string name="settings_support_tip_title">Leave a tip</string>
     <string name="settings_support_tip_desc">Ko-fi · One-time donation</string>
     <string name="settings_support_recurring_title">Become a supporter</string>
