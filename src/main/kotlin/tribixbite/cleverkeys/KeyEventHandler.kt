@@ -702,6 +702,16 @@ class KeyEventHandler(
                 }
             }
 
+            // RightSwipe (spec, Spacing): a space before . , ! ? ; or : is always removed,
+            // typed by hand or not, when it follows a word.
+            if (!attachedCloser && char in RS_NO_SPACE_BEFORE) {
+                val before = conn.getTextBeforeCursor(2, 0)?.toString()
+                if (before != null && RightSwipeText.spaceToRemoveBefore(before)) {
+                    deleteBeforeCursor(conn, 1)
+                    attachedCloser = true
+                }
+            }
+
             // Feature C: an opening mark straight after a keyboard-committed word, or after the
             // closing mark attached to it, gets a space before it (`hello,` + `(` → `hello, (`).
             // A closing mark typed there extends the word end instead (`hello` + `,`).
@@ -2241,6 +2251,8 @@ class KeyEventHandler(
     }
 
     companion object {
+        /** RightSwipe: marks that never have a space before them (spec, Spacing). */
+        private const val RS_NO_SPACE_BEFORE = ".,!?;:"
         private const val TAG = "KeyEventHandler"
         /** Chars read on each side of the cursor when looking for a Replace-popup span. */
         private const val REPLACE_SPAN_PROBE_CHARS = 64

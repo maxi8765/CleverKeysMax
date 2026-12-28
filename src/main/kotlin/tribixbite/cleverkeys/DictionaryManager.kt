@@ -348,6 +348,17 @@ class DictionaryManager(private val context: Context) {
     }
 
     /**
+     * RightSwipe: re-read the stored word list (the Dictionary Manager may have changed it) and
+     * adopt it when it differs from what the keyboard holds. True when it changed.
+     */
+    fun rsSyncFromStore(): Boolean {
+        val stored = readStoredWordMap(getCustomWordsKey()) ?: return false
+        if (stored.keys == userWords) return false
+        mutateUserWords { clear(); addAll(stored.keys) }
+        return true
+    }
+
+    /**
      * Get the custom words key for current language.
      * Uses LanguagePreferenceKeys for consistency with CustomDictionarySource.
      */
