@@ -991,8 +991,77 @@ class SuggestionHandler(
         if (predictor.isInCombinedDictionary(word) || predictor.isInCombinedDictionary(word.lowercase())) return
         val dictionary = predictionCoordinator.getDictionaryManager() ?: return
         if (dictionary.isUserWordIgnoringCase(word)) return
-        dictionary.addUserWord(ProperNouns.cased(word))
+        // AOSP's rule: a capital that came only from a sentence start is dropped; one typed
+        // mid-sentence or with Shift is kept. Proper nouns keep theirs.
+        val live = (context as? android.inputmethodservice.InputMethodService)?.currentInputConnection
+        val stored = ProperNouns.cased(userWordStorageForm(word, live, RsSwipeMemory.editorInfo).let {
+            if (it == word && it.length > 1 && it[0].isUpperCase() && it.drop(1).all { c -> !c.isUpperCase() } &&
+                ProperNouns.cased(it.lowercase()) != it && rsAtSentenceStart(live, word)) it.lowercase() else it
+        })
+        dictionary.addUserWord(stored)
         predictionCoordinator.refreshCustomWords()
+    }
+
+    /** Whether [word], just before the cursor, starts a sentence (only a sentence end or nothing before it). */
+    private fun rsAtSentenceStart(ic: InputConnection?, word: String): Boolean {
+        val text = editorTextBeforeCursor(ic, word.length + 40) ?: return false
+        val at = text.lastIndexOf(word)
+        if (at < 0) return false
+        val before = text.substring(0, at).trimEnd()
+        return before.isEmpty() || before.last() in ".!?\n"
+    }
+
+    /** RightSwipe: pick up Dictionary Manager changes (a deleted word stops at once). */
+    private var rsLastDictionarySync = 0L
+    private fun rsSyncDictionary() {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - rsLastDictionarySync < 1500) return
+        rsLastDictionarySync = now
+        try {
+            if (predictionCoordinator.getDictionaryManager()?.rsSyncFromStore() == true) {
+                predictionCoordinator.refreshCustomWords()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "RightSwipe dictionary sync failed", e)
+        }
+    }
+
+    /** The words around the cursor at the last keyboard action, for edits made anywhere. */
+    @Volatile private var rsEditSnapshot: List<String>? = null
+    /** Word changes the keyboard itself made or already learned, so the edit diff skips them. */
+    private val rsKnownPairs = ArrayDeque<Pair<String, String>>()
+
+    private fun rsNoteKnownPair(old: String, new: String) {
+        synchronized(rsKnownPairs) {
+            rsKnownPairs.addLast(old.lowercase() to new.lowercase())
+            while (rsKnownPairs.size > 20) rsKnownPairs.removeFirst()
+        }
+    }
+
+    /**
+     * RightSwipe: learn a word the user changed anywhere in the text since the last keyboard
+     * action (RsEditDiff), then take a new snapshot. Called at every keyboard action.
+     */
+    private fun rsLearnFromEdits(ic: InputConnection?) {
+        try {
+            val before = editorTextBeforeCursor(ic, 400) ?: return
+            val after = try { ic?.getTextAfterCursor(400, 0)?.toString() } catch (_: Exception) { null } ?: ""
+            val now = RsEditDiff.words(before + " " + after)
+            val old = rsEditSnapshot
+            rsEditSnapshot = now
+            if (old == null || !rsLearningAllowed()) return
+            for (c in RsEditDiff.changes(old, now)) {
+                val key = c.wrong.lowercase() to c.right.lowercase()
+                val known = synchronized(rsKnownPairs) { key in rsKnownPairs }
+                if (known) continue
+                rsNoteKnownPair(c.wrong, c.right)
+                RsSwipeMemory.recordCorrection(context, c.prev, c.wrong, c.right)
+                rsAddWordIfNew(c.right)
+                vlog { "RS EDIT: '${c.wrong}' changed to '${c.right}' after '${c.prev}'" }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "RightSwipe edit learning failed", e)
+        }
     }
 
     /** The text before the last swiped word (trimmed), that word, and the word before it. */
@@ -1028,6 +1097,7 @@ class SuggestionHandler(
         rsSwipeAnchor = null
         if (swiped.equals(word, ignoreCase = true) || !rsLearningAllowed()) return false
         try {
+            rsNoteKnownPair(swiped, word)
             RsSwipeMemory.recordCorrection(context, rsSwipeAnchorPrev, swiped, word)
             rsAddWordIfNew(word)
             vlog { "RS CORRECTION: swiped '$swiped' typed over as '$word'" }
@@ -1059,6 +1129,7 @@ class SuggestionHandler(
      */
     private fun rsTapChoice(typed: String): String {
         if (typed.isEmpty() || !typed.all { it.isLetter() } || isPasswordMode) return typed
+        rsSyncDictionary()
         val centres = RsSwipeMemory.centres
         val kw = RsSwipeMemory.keyWidth
         if (centres.isEmpty() || kw <= 0.0) return typed
@@ -1082,6 +1153,7 @@ class SuggestionHandler(
             val win = ranked.first().word
             if (win == lower) return typed
             rsLastTapPrev = prev
+            rsNoteKnownPair(lower, win)
             val cased = ProperNouns.cased(win)
             when {
                 typed.length > 1 && typed.all { it.isUpperCase() } -> cased.uppercase()
@@ -1099,6 +1171,8 @@ class SuggestionHandler(
      * is still exactly the decoder's (so per-word languages stay aligned).
      */
     private fun rsChooseSwipe(predictions: List<String>, scores: List<Int>?, ic: InputConnection?): Triple<List<String>, List<Int>?, Boolean> {
+        rsSyncDictionary()
+        rsLearnFromEdits(ic)
         val ev = RsSwipeMemory.lastEvidence ?: return Triple(predictions, scores, true)
         RsSwipeMemory.lastEvidence = null
         return try {
@@ -1131,6 +1205,7 @@ class SuggestionHandler(
                 !oldWord.equals(winner, ignoreCase = true) && rsLearningAllowed()
             ) {
                 // The last swiped word was deleted and this swipe went in its place.
+                rsNoteKnownPair(oldWord, winner)
                 RsSwipeMemory.recordCorrection(context, rsSwipeAnchorPrev, oldWord, winner)
             }
             rsSwipeAnchor = before
@@ -4829,6 +4904,8 @@ class SuggestionHandler(
      */
     fun flushTypedWordOnFinishInput(ic: InputConnection?) {
         rsCheckTypedOverSwipe(contextTracker.getCurrentWord(), ic)
+        rsLearnFromEdits(ic)
+        rsEditSnapshot = null
         flushPendingTypedWord(ic)
         // RightSwipe: the text was sent or the box left: remembered swipes are saved.
         try { RsSwipeMemory.flush(context) } catch (e: Exception) { Log.w(TAG, "RightSwipe flush failed", e) }
@@ -4859,6 +4936,7 @@ class SuggestionHandler(
     override fun onEditorWordBoundary(ic: InputConnection?) {
         // RightSwipe: a word typed over a swiped word and then sent (Enter / send) is a correction.
         rsCheckTypedOverSwipe(contextTracker.getCurrentWord(), ic)
+        rsLearnFromEdits(ic)
         flushPendingTypedWord(ic)
         predictionCoordinator.getWordPredictor()?.onSentenceBoundary()
         // Swipe corrections resolved here are recorded; the offer is not shown now (the editor is
@@ -4892,6 +4970,7 @@ class SuggestionHandler(
         // RightSwipe: undoing a fix teaches the original in that spot, and adds it if new.
         if (rsLearningAllowed()) {
             try {
+                rsNoteKnownPair(correctedWord, originalWord)
                 RsSwipeMemory.recordCorrection(context, rsLastTapPrev, correctedWord, originalWord)
                 rsAddWordIfNew(originalWord)
             } catch (e: Exception) {
@@ -5078,6 +5157,7 @@ class SuggestionHandler(
                     // RightSwipe: a word typed where a swiped word was deleted is a correction,
                     // learned, and kept exactly as typed.
                     val rsTypedOver = rsCheckTypedOverSwipe(completedWord, ic)
+                    rsLearnFromEdits(ic)
 
                     // Auto-correct the typed word if feature is enabled
                     // DISABLED in Termux app due to erratic behavior with terminal input

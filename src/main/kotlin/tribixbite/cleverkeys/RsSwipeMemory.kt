@@ -88,7 +88,12 @@ object RsSwipeMemory {
         }
     }
 
+    /** The editor the keyboard is typing in now. */
+    @Volatile var editorInfo: EditorInfo? = null
+        private set
+
     fun setScope(info: EditorInfo?) {
+        editorInfo = info
         val app = info?.packageName ?: ""
         scopes = if (app.isEmpty()) listOf("*") else listOf("$app#${boxKind(info)}", app, "*")
     }

@@ -18,4 +18,8 @@ object RightSwipeText {
         while (i < before.length && before[i] == ' ' && i > 0) i++
         return before.length - i
     }
+
+    /** Whether the last two characters before the cursor are a word's end and one space. */
+    fun spaceToRemoveBefore(lastTwo: String): Boolean =
+        lastTwo.length == 2 && lastTwo[1] == ' ' && (lastTwo[0].isLetterOrDigit() || lastTwo[0] in ")\"'’")
 }
