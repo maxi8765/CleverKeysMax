@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- RightSwipe symbols pane, reached by tapping Shift twice (lower case, upper case, symbols).
-Gboard's ?123 page with the number row kept on top. The Shift position goes back to the
-letters; 123+ goes on to the number pad. Unnamed, so it is not in the layout picker. -->
-<keyboard bottom_row="false">
+<!-- RightSwipe symbols pane 1, reached by tapping Shift twice (lower case, upper case,
+symbols): Gboard's ?123 page (Ian's screenshot, 28 Dec 2026). =\< turns to page 2; ABC goes
+back to the letters; 123+ goes on to the number pad. Unnamed, so not in the layout picker. -->
+<keyboard bottom_row="false" symbols="rs_symbols_2">
   <row>
     <key c="1"/><key c="2"/><key c="3"/><key c="4"/><key c="5"/>
     <key c="6"/><key c="7"/><key c="8"/><key c="9"/><key c="0"/>
@@ -12,19 +12,16 @@ letters; 123+ goes on to the number pad. Unnamed, so it is not in the layout pic
     <key c="-"/><key c="+"/><key c="("/><key c=")"/><key c="/"/>
   </row>
   <row>
-    <key c="%"/><key c="^"/><key c="~"/><key c="|"/><key c="["/>
-    <key c="]"/><key c="&lt;"/><key c="&gt;"/><key c="{"/><key c="}"/>
-  </row>
-  <row>
-    <key width="1.5" c="abc:switch_text"/>
+    <key width="1.5" c="=\\&lt;:switch_symbols"/>
     <key c="*"/><key c="&quot;"/><key c="'"/><key c=":"/><key c=";"/><key c="!"/><key c="\?"/>
     <key width="1.5" c="backspace"/>
   </row>
   <row height="0.95">
-    <key width="1.5" c="123+:switch_numeric"/>
-    <key c="," ne="config"/>
-    <key width="5" c="space" ne="hide_keyboard" w="cursor_left" e="cursor_right"/>
-    <key c="." ne="\?"/>
+    <key width="1.5" c="ABC:switch_text"/>
+    <key c=","/>
+    <key c="123+:switch_numeric"/>
+    <key width="4" c="space" ne="hide_keyboard" w="cursor_left" e="cursor_right"/>
+    <key c="."/>
     <key width="1.5" c="enter"/>
   </row>
 </keyboard>
