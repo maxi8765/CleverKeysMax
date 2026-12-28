@@ -638,6 +638,7 @@ class Pointers(
             // (short_gesture_min_distance is % of key diagonal — convert, don't compare raw)
             if (movementDist < shortGestureMinDistancePx(ptr.key, snap)) {
                 if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d("Pointers", "Path: Deferred backspace TAP, outputting backspace")
+                RsSwipeMemory.noteTapDeleted()
                 _handler.onPointerDown(ptr.value, false)
                 ptr.flags = ptr.flags and FLAG_P_DEFERRED_DOWN.inv()
                 clearLatched(notify = false) // the key's release redraws ([clearLatched])
@@ -1043,6 +1044,10 @@ class Pointers(
                 if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d("Pointers", "TAP path: deferred=${ptr.hasFlagsAny(FLAG_P_DEFERRED_DOWN)}")
                 if (ptr.hasFlagsAny(FLAG_P_DEFERRED_DOWN)) {
                     _handler.onPointerDown(ptr_value, false)
+                }
+                // RightSwipe: where each tapped letter landed, for the tap word choice.
+                if (ptr_value != null && ptr_value.getKind() == KeyValue.Kind.Char && ptr_value.getChar().isLetter()) {
+                    RsSwipeMemory.noteTap(ptr_value.getChar(), ptr.downX, ptr.downY)
                 }
                 resetSwipePathFor(ptr)
             }

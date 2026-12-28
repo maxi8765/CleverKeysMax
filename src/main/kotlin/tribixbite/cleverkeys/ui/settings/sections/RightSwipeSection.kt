@@ -211,6 +211,52 @@ internal fun SettingsActivity.RightSwipeSection() {
             )
         }
 
+        var recording by remember { mutableStateOf(prefs.getBoolean(tribixbite.cleverkeys.RsRecorder.PREF, false)) }
+        var recorded by remember { mutableIntStateOf(tribixbite.cleverkeys.RsRecorder.count(this@RightSwipeSection)) }
+        RsBox {
+            SettingsSwitch(
+                title = "Record swipes for testing",
+                description = "Saves every swipe and correction to a file you can send for checking. $recorded recorded.",
+                checked = recording,
+                onCheckedChange = {
+                    recording = it
+                    saveSetting(tribixbite.cleverkeys.RsRecorder.PREF, it)
+                },
+            )
+            androidx.compose.foundation.layout.Row {
+                TextButton(onClick = {
+                    val f = tribixbite.cleverkeys.RsRecorder.file(this@RightSwipeSection)
+                    if (f.exists()) {
+                        val uri = androidx.core.content.FileProvider.getUriForFile(
+                            this@RightSwipeSection, "$packageName.fileprovider", f
+                        )
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivity(Intent.createChooser(send, "Send recording"))
+                    }
+                }) { Text("Send") }
+                TextButton(onClick = {
+                    tribixbite.cleverkeys.RsRecorder.delete(this@RightSwipeSection)
+                    recorded = 0
+                }) { Text("Delete") }
+            }
+        }
+
+        RsBox {
+            Text(text = "Last word choices", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
+            val lines = (prefs.getString(tribixbite.cleverkeys.RsSwipeMemory.STATUS_PREF, "") ?: "")
+                .split("\n").filter { it.isNotBlank() }
+            Text(
+                text = if (lines.isEmpty()) "None yet. Each line: chosen word (C context, G geometry, B learning, in nats) over the runner-up."
+                    else lines.joinToString("\n"),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
         RsBox {
             Text(text = "Dictionary", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
             Text(

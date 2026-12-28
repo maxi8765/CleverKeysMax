@@ -2014,6 +2014,13 @@ class Config private constructor(
         add_number_row = false
         show_numpad = false
         autocapitalize_i_words = true
+        // RightSwipe: learning on (spec), tapped words go through the space-commit path where the
+        // tap equation sits, and nothing reorders or changes a swiped word after the swipe
+        // equation chose it.
+        on_device_learning_enabled = true
+        autocorrect_enabled = true
+        swipe_final_autocorrect_enabled = false
+        swipe_context_rescoring = false
         rs_swipe_balance = safeGetInt(_prefs, "rs_swipe_balance", 50).coerceIn(0, 100)
         rs_tap_balance = safeGetInt(_prefs, "rs_tap_balance", 50).coerceIn(0, 100)
         rs_learn_everywhere = safeGetBoolean(_prefs, "rs_learn_everywhere", true)

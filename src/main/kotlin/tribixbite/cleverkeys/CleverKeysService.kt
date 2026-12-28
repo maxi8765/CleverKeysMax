@@ -1083,6 +1083,7 @@ class CleverKeysService : InputMethodService(),
     }
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
+        RsSwipeMemory.setScope(info)
         if (_destroyed) return
         // Voice input belongs to the field it started in: a new field ends it (FR-8) without a
         // write — the connection is already the new field's (a clear would delete its selection).
