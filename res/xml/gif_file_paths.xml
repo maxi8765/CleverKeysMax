@@ -13,4 +13,6 @@
     <!-- Swipe Playground trace exports (SwipeMLDataStore.exportToJSON →
          getExternalFilesDir(null)/swipe_ml_export/), shared via ACTION_SEND. -->
     <external-files-path name="swipe_ml_export" path="swipe_ml_export/" />
+    <!-- RightSwipe swipe recording for testing (RsRecorder), shared from Settings. -->
+    <files-path name="rs_recording" path="rs_recording/" />
 </paths>

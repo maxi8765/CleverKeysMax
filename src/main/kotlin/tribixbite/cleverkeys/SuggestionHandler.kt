@@ -746,7 +746,9 @@ class SuggestionHandler(
      */
     private val fieldAllowsLearning: Boolean
         get() = LearningGate.fieldAllowsLearning(
-            fieldAllowsPersonalizedLearning, fieldEditorKind ?: TerminalUtils.EditorKind.TEXT,
+            // RightSwipe "Learn in every app": also where the app asks keyboards not to learn.
+            fieldAllowsPersonalizedLearning || config.rs_learn_everywhere,
+            fieldEditorKind ?: TerminalUtils.EditorKind.TEXT,
             inputTypeAllowsLearning = !fieldInputTypeForbidsLearning,
         )
 
@@ -937,7 +939,8 @@ class SuggestionHandler(
             capitalizeI = ::capitalizeIWord,
             isKnownContraction = ::isTypedKnownContraction,
             isNonProse = isNonProse,
-            autoCorrect = { w -> memoizedAutoCorrect(predictor, w) },
+            // RightSwipe: the tap equation picks the word (rsTapChoice).
+            autoCorrect = { w -> rsTapChoice(w) },
             // English `'s`: the same gate as the possessive suggestions. In any other typing
             // language a typed `she's` / `geht's` is not a possessive whose base may be corrected.
             possessiveLanguage = shouldAugmentPossessives(
@@ -971,6 +974,121 @@ class SuggestionHandler(
     /** W7: [word] is only the tail after a held joiner stem ("don'" + "t"), not a whole word. */
     private fun isStemUnmerged(word: String): Boolean =
         pendingJoinerStem.let { it != null && !word.startsWith(it) }
+
+    /** The previous word of the last committed swipe (its corrections are learned against it). */
+    @Volatile private var rsPreviousSwipePrev: String = ""
+
+    /**
+     * RightSwipe: [word] joins the general dictionary as an ordinary word when it is not known
+     * yet (no special priority), keeping its capital only when it is a proper noun or was typed
+     * with one mid-sentence (AOSP's rule, applied by [userWordStorageForm]).
+     */
+    private fun rsAddWordIfNew(word: String) {
+        if (word.isEmpty() || !word.any { it.isLetter() }) return
+        val predictor = predictionCoordinator.getWordPredictor() ?: return
+        if (predictor.isInCombinedDictionary(word) || predictor.isInCombinedDictionary(word.lowercase())) return
+        val dictionary = predictionCoordinator.getDictionaryManager() ?: return
+        if (dictionary.isUserWordIgnoringCase(word)) return
+        dictionary.addUserWord(ProperNouns.cased(word))
+        predictionCoordinator.refreshCustomWords()
+    }
+
+    /** RightSwipe: may this field's words be learned (gates as for swipe corrections). */
+    private fun rsLearningAllowed(): Boolean {
+        RsSwipeMemory.learnedWordCheck = { w ->
+            predictionCoordinator.getDictionaryManager()?.isUserWordIgnoringCase(w) == true
+        }
+        return LearningGate.canLearnSwipeCorrections(config.on_device_learning_enabled) &&
+            fieldAllowsLearning && !isPasswordMode
+    }
+
+    /** The previous word for C(w) and the learning keys: the last committed word, lower case. */
+    private fun rsPreviousWord(): String = contextTracker.getContextWords().lastOrNull()?.lowercase().orEmpty()
+
+    /** The previous word when the last tap choice was made (its undo is learned against it). */
+    @Volatile private var rsLastTapPrev: String = ""
+
+    /**
+     * RightSwipe tap word choice (spec, Tap Geometry): the word as typed (G = 0) against the
+     * real words one slip away (G = −slip cost), by Total = (1 − α_tap)·C + α_tap·G + B. Returns
+     * the word to commit, in the typed word's capitalisation.
+     */
+    private fun rsTapChoice(typed: String): String {
+        if (typed.isEmpty() || !typed.all { it.isLetter() } || isPasswordMode) return typed
+        val centres = RsSwipeMemory.centres
+        val kw = RsSwipeMemory.keyWidth
+        if (centres.isEmpty() || kw <= 0.0) return typed
+        val predictor = predictionCoordinator.getWordPredictor() ?: return typed
+        return try {
+            val lower = typed.lowercase()
+            val isWord = { w: String -> !predictor.isWordDisabled(w) && predictor.isInCombinedDictionary(w) }
+            val slips = RsWordChooser.tapSlips(RsSwipeMemory.tapsFor(lower), centres, kw, isWord)
+            if (slips.isEmpty()) return typed
+            val geometry = HashMap<String, Double>()
+            geometry[lower] = 0.0
+            for ((w, cost) in slips) geometry[w] = -cost
+            val prev = rsPreviousWord()
+            val ctx = RsSwipeMemory.contextModel(context)
+            val alpha = config.rs_tap_balance / 100.0
+            val pool = geometry.keys
+            val learn = rsLearningAllowed()
+            val ranked = RsWordChooser.rank(geometry, alpha, { ctx.score(prev, it) },
+                { if (learn) RsSwipeMemory.bonus(context, prev, it, pool, null) else 0.0 })
+            RsSwipeMemory.noteChoice(context, "tap", prev, ranked)
+            val win = ranked.first().word
+            if (win == lower) return typed
+            rsLastTapPrev = prev
+            val cased = ProperNouns.cased(win)
+            when {
+                typed.length > 1 && typed.all { it.isUpperCase() } -> cased.uppercase()
+                typed[0].isUpperCase() -> cased.replaceFirstChar { it.titlecase() }
+                else -> cased
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "RightSwipe tap choice failed; keeping the typed word", e)
+            typed
+        }
+    }
+
+    /**
+     * RightSwipe swipe word choice. Returns the ordered words, their scores, and whether the list
+     * is still exactly the decoder's (so per-word languages stay aligned).
+     */
+    private fun rsChooseSwipe(predictions: List<String>, scores: List<Int>?): Triple<List<String>, List<Int>?, Boolean> {
+        val ev = RsSwipeMemory.lastEvidence ?: return Triple(predictions, scores, true)
+        RsSwipeMemory.lastEvidence = null
+        return try {
+            val prev = rsPreviousWord()
+            rsPreviousSwipePrev = prev
+            val ctx = RsSwipeMemory.contextModel(context)
+            val bySurface = LinkedHashMap<String, String>()
+            for (w in predictions) bySurface.putIfAbsent(w.lowercase(), w)
+            for (w in ctx.nextWords(prev, RsSwipeMemory.NGRAM_CANDIDATES)) bySurface.putIfAbsent(w.lowercase(), w)
+            val geometry = HashMap<String, Double>()
+            for (w in bySurface.keys) {
+                if (w.any { it.isLetter() && it !in ev.alphabet }) continue
+                RsWordChooser.swipeGeometry(ev, w)?.let { geometry[w] = it }
+            }
+            if (geometry.isEmpty()) return Triple(predictions, scores, true)
+            val alpha = config.rs_swipe_balance / 100.0
+            val signature = RsSwipeMemory.signature(ev)
+            val pool = geometry.keys
+            val ranked = RsWordChooser.rank(geometry, alpha, { ctx.score(prev, it) },
+                { if (rsLearningAllowed()) RsSwipeMemory.bonus(context, prev, it, pool, signature) else 0.0 })
+            RsSwipeMemory.noteChoice(context, "swipe", prev, ranked, ev.takeIf { rsLearningAllowed() })
+            if (!isPasswordMode) RsRecorder.swipe(context, prev, ranked, ev)
+            val ordered = ranked.map { bySurface[it.word] ?: it.word }
+            val rest = predictions.filter { p -> ordered.none { it.equals(p, ignoreCase = true) } }
+            val words = ordered + rest
+            val scoreOf = HashMap<String, Int>()
+            if (scores != null) predictions.forEachIndexed { i, w -> scores.getOrNull(i)?.let { scoreOf[w] = it } }
+            val newScores = words.mapIndexed { i, w -> scoreOf[w] ?: (1000 - i).coerceAtLeast(1) }
+            Triple(words, newScores, words == predictions)
+        } catch (e: Exception) {
+            Log.w(TAG, "RightSwipe word choice failed; keeping the decoder's order", e)
+            Triple(predictions, scores, true)
+        }
+    }
 
     /** Verbose-only debug log; message lambda is not evaluated unless verbose logging is enabled. */
     private inline fun vlog(message: () -> String) { if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d(TAG, message()) }
@@ -1334,6 +1452,14 @@ class SuggestionHandler(
             )
             return
         }
+
+        // RightSwipe: the swipe equation picks the word (RsWordChooser): the decoder's words plus
+        // the n-gram's next words, by Total = (1 − α)·C + α·G + B. Scores and languages follow
+        // the new order (languages only while the list is the decoder's own).
+        val rsChoice = rsChooseSwipe(predictions, scores)
+        @Suppress("NAME_SHADOWING") val predictions: List<String> = rsChoice.first
+        @Suppress("NAME_SHADOWING") val scores: List<Int>? = rsChoice.second
+        @Suppress("NAME_SHADOWING") val languages: List<String>? = languages?.takeIf { rsChoice.third }
 
         // Apply user word case preservation BEFORE shift transformation (proper nouns like "Boston"),
         // then the shift/caps-lock-at-swipe-start transform — IDENTICAL to the legacy IC path so
@@ -3515,6 +3641,16 @@ class SuggestionHandler(
      */
     private fun recordSwipeCorrection(correction: SwipeCorrectionTracker.Correction?, editorInfo: EditorInfo?): String? {
         if (correction == null || !swipeCorrectionsAllowed(editorInfo)) return null
+        // RightSwipe: every correction is learned (B_corr), the chosen word joins the dictionary
+        // as an ordinary word if it is new, and the remembered swipe ends as the chosen word.
+        try {
+            val chosenWord = correction.chosen
+            val prev = rsPreviousSwipePrev
+            for (r in correction.rejected) RsSwipeMemory.recordCorrection(context, prev, r.word, chosenWord)
+            rsAddWordIfNew(chosenWord)
+        } catch (e: Exception) {
+            Log.w(TAG, "RightSwipe correction learning failed", e)
+        }
         val predictor = predictionCoordinator.getWordPredictor() ?: return null
         // A contraction display form (`she'd`) is a real word although every dictionary stores
         // it only apostrophe-free (`shed`) — the joiner case of SwipeCorrectionPolicy rule 3.
@@ -4634,6 +4770,8 @@ class SuggestionHandler(
      */
     fun flushTypedWordOnFinishInput(ic: InputConnection?) {
         flushPendingTypedWord(ic)
+        // RightSwipe: the text was sent or the box left: remembered swipes are saved.
+        try { RsSwipeMemory.flush(context) } catch (e: Exception) { Log.w(TAG, "RightSwipe flush failed", e) }
         // Leaving the field ends every pending swipe correction (a kept re-swipe is recorded; its
         // offer, if earned, waits for the next field's idle bar).
         noteSwipeCorrectionBoundary(null)?.let { deferSwipeOffer(it) }
@@ -4651,6 +4789,8 @@ class SuggestionHandler(
      * the same way sentence-final punctuation does (audit §4.6 — no bigram across it).
      */
     override fun onExplicitEdit() {
+        // RightSwipe: Enter or the send action: remembered swipes are saved against their words.
+        try { RsSwipeMemory.flush(context) } catch (e: Exception) { Log.w(TAG, "RightSwipe flush failed", e) }
         clearRejectedCommitState()
         predictionCoordinator.getWordPredictor()?.clearContext()
         suggestionBar?.clearSuggestions()
@@ -4687,6 +4827,15 @@ class SuggestionHandler(
         editorInfo: EditorInfo?
     ) {
         rollbackRejectedWord(correctedWord)
+        // RightSwipe: undoing a fix teaches the original in that spot, and adds it if new.
+        if (rsLearningAllowed()) {
+            try {
+                RsSwipeMemory.recordCorrection(context, rsLastTapPrev, correctedWord, originalWord)
+                rsAddWordIfNew(originalWord)
+            } catch (e: Exception) {
+                Log.w(TAG, "RightSwipe undo learning failed", e)
+            }
+        }
         if (originalCompleted && !isPasswordMode) {
             // With the editor, the restored word gets a placement like any other learned word, so
             // deleting it by hand before the next word takes its learning back (Note10+ F4,

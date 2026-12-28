@@ -1839,6 +1839,33 @@ class Keyboard2View @JvmOverloads constructor(
      */
     // WP9 R-1 step 8: `internal` (was private) so GeometricEngineAdapter can build
     // LayoutGeometry from the exact same rect math the a11y tree and hit-testing use.
+    private var rsPublishedKeyboard: KeyboardData? = null
+    private var rsPublishedWidth = 0f
+
+    /**
+     * RightSwipe: hand the letter keys' true centres (offsets included) to the tap word choice
+     * whenever the drawn letter board changes.
+     */
+    private fun rsPublishCentres() {
+        if (_previewMode) return
+        val kb = _keyboard ?: return
+        if (kb === rsPublishedKeyboard && _keyWidth == rsPublishedWidth) return
+        val params = geometryParams() ?: return
+        rsPublishedKeyboard = kb
+        rsPublishedWidth = _keyWidth
+        val centres = HashMap<Char, RsWordChooser.P>()
+        for (r in KeyboardGeometry.computeKeyRects(kb, params)) {
+            val kv = r.kv
+            if (kv.getKind() != KeyValue.Kind.Char || !kv.getChar().isLetter()) continue
+            val c = kv.getChar().lowercaseChar()
+            if (c !in centres) centres[c] = RsWordChooser.P(
+                ((r.bounds.left + r.bounds.right) / 2f).toDouble(), ((r.bounds.top + r.bounds.bottom) / 2f).toDouble()
+            )
+        }
+        val q = centres['q']; val p = centres['p']
+        if (q != null && p != null) RsSwipeMemory.setCentres(centres, (p.x - q.x) / 9.0)
+    }
+
     internal fun geometryParams(): KeyboardGeometry.Params? {
         val tc = _tc ?: return null
         // One capture per hit-test query: marginTop and marginLeft must come from the same
@@ -2179,6 +2206,7 @@ class Keyboard2View @JvmOverloads constructor(
     }
 
     override fun onDraw(canvas: Canvas) {
+        rsPublishCentres()
         // The user's "Animated scenes" (also applied as it changes: syncBackdropMotion).
         syncBackdropMotion()
         val backdrop = background as? tribixbite.cleverkeys.theme.BackdropDrawable

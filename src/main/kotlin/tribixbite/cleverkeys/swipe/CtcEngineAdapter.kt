@@ -1256,6 +1256,36 @@ class CtcEngineAdapter(
                     val features = CtcFeaturizer.featurize(px, py, pt)
                     val emissions = model.emit(features, mapped.padded)
                     val greedy = CtcBeamDecoder.greedy(emissions, mapped.layout.alphabet)
+                    // RightSwipe: keep this swipe's evidence for the word choice (RsWordChooser),
+                    // in keyboard-view pixels (the frame taps are recorded in too).
+                    try {
+                        val alphabet = mapped.layout.alphabet
+                        val centres = HashMap<Char, tribixbite.cleverkeys.RsWordChooser.P>()
+                        for (i in alphabet.indices) {
+                            centres[alphabet[i]] = tribixbite.cleverkeys.RsWordChooser.P(
+                                (mapped.layout.keyCentersX[i] / mapped.invW + mapped.originX).toDouble(),
+                                (mapped.layout.keyCentersY[i] / mapped.invH + mapped.originY).toDouble(),
+                            )
+                        }
+                        val q = centres['q']; val pk = centres['p']
+                        val kw = if (q != null && pk != null) (pk.x - q.x) / 9.0 else 0.0
+                        if (kw > 0.0) {
+                            val trace = List(n) {
+                                tribixbite.cleverkeys.RsWordChooser.P(px[it] / mapped.invW + mapped.originX, py[it] / mapped.invH + mapped.originY)
+                            }
+                            val top = "qwertyuiop".mapNotNull { centres[it]?.y }
+                            val mid = "asdfghjkl".mapNotNull { centres[it]?.y }
+                            val rowH = if (top.isNotEmpty() && mid.isNotEmpty()) mid.average() - top.average() else kw
+                            val turnDeg = tribixbite.cleverkeys.RsWordChooser.turnThreshold(
+                                tribixbite.cleverkeys.RsOffsets.vertical.toDouble(), rowH, kw
+                            )
+                            tribixbite.cleverkeys.RsSwipeMemory.lastEvidence =
+                                tribixbite.cleverkeys.RsWordChooser.SwipeEvidence(emissions, alphabet.copyOf(), centres, trace, kw, turnDeg)
+                            tribixbite.cleverkeys.RsSwipeMemory.setCentres(centres, kw)
+                        }
+                    } catch (e: Exception) {
+                        Log.w(TAG, "RightSwipe evidence capture failed", e)
+                    }
                     fun decodeLexicon(lexicon: TrieMemo): CtcDecodedSlate {
                         val params = CtcScoringParams.presetFor(
                             lexicon.language, beamWidth = beamWidth, topK = TOP_K
