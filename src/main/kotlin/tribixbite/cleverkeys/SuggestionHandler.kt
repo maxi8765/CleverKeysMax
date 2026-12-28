@@ -61,6 +61,8 @@ class SuggestionHandler(
     private val keyeventhandler: KeyEventHandler
 ) : KeyEventHandler.LearningHooks {
     companion object {
+        /** RightSwipe: text read before a swiped word to find its place again. */
+        private const val RS_ANCHOR_CHARS = 80
         /** The bar generation recorded when no bar is attached (the echo skip compares it). */
         private const val NO_BAR_GENERATION = -1
 
@@ -993,6 +995,48 @@ class SuggestionHandler(
         predictionCoordinator.refreshCustomWords()
     }
 
+    /** The text before the last swiped word (trimmed), that word, and the word before it. */
+    @Volatile private var rsSwipeAnchor: String? = null
+    @Volatile private var rsSwipeAnchorPrev: String = ""
+    @Volatile private var rsSwipeWord: String? = null
+
+    /** Whether [before] (trimmed) is the text the last swipe's word followed. */
+    private fun rsAnchorMatches(before: String, anchor: String?): Boolean {
+        anchor ?: return false
+        if (anchor.isEmpty()) return before.isEmpty()
+        return before.endsWith(anchor.takeLast(minOf(anchor.length, RS_ANCHOR_CHARS - 20)))
+    }
+
+    /**
+     * RightSwipe: a typed word just completed. If it sits exactly where the last swiped word
+     * went (that word deleted however: Backspace taps, a hold, a selection), the swipe was
+     * wrong and this word is the correction: learned (B_corr), added to the dictionary if new,
+     * and the remembered swipe ends as this word. Returns true when it was such a correction
+     * (the word is then kept exactly as typed). No time limit.
+     */
+    private fun rsCheckTypedOverSwipe(word: String, ic: InputConnection?): Boolean {
+        val swiped = rsSwipeWord ?: return false
+        if (word.isEmpty() || !word.any { it.isLetter() }) return false
+        val text = editorTextBeforeCursor(ic, RS_ANCHOR_CHARS + word.length + 2) ?: return false
+        var end = text.length
+        while (end > 0 && !text[end - 1].isLetterOrDigit() && text[end - 1] != '\'') end--
+        val body = text.substring(0, end)
+        if (!body.endsWith(word)) return false
+        val before = body.substring(0, body.length - word.length).trimEnd()
+        if (!rsAnchorMatches(before, rsSwipeAnchor)) return false
+        rsSwipeWord = null
+        rsSwipeAnchor = null
+        if (swiped.equals(word, ignoreCase = true) || !rsLearningAllowed()) return false
+        try {
+            RsSwipeMemory.recordCorrection(context, rsSwipeAnchorPrev, swiped, word)
+            rsAddWordIfNew(word)
+            vlog { "RS CORRECTION: swiped '$swiped' typed over as '$word'" }
+        } catch (e: Exception) {
+            Log.w(TAG, "RightSwipe typed-over learning failed", e)
+        }
+        return true
+    }
+
     /** RightSwipe: may this field's words be learned (gates as for swipe corrections). */
     private fun rsLearningAllowed(): Boolean {
         RsSwipeMemory.learnedWordCheck = { w ->
@@ -1054,7 +1098,7 @@ class SuggestionHandler(
      * RightSwipe swipe word choice. Returns the ordered words, their scores, and whether the list
      * is still exactly the decoder's (so per-word languages stay aligned).
      */
-    private fun rsChooseSwipe(predictions: List<String>, scores: List<Int>?): Triple<List<String>, List<Int>?, Boolean> {
+    private fun rsChooseSwipe(predictions: List<String>, scores: List<Int>?, ic: InputConnection?): Triple<List<String>, List<Int>?, Boolean> {
         val ev = RsSwipeMemory.lastEvidence ?: return Triple(predictions, scores, true)
         RsSwipeMemory.lastEvidence = null
         return try {
@@ -1077,6 +1121,21 @@ class SuggestionHandler(
                 { if (rsLearningAllowed()) RsSwipeMemory.bonus(context, prev, it, pool, signature) else 0.0 })
             RsSwipeMemory.noteChoice(context, "swipe", prev, ranked, ev.takeIf { rsLearningAllowed() })
             if (!isPasswordMode) RsRecorder.swipe(context, prev, ranked, ev)
+            // A word typed over the last swipe and followed straight by this swipe.
+            contextTracker.getCurrentWord().takeIf { it.isNotEmpty() }?.let { rsCheckTypedOverSwipe(it, ic) }
+            // Typed-over or re-swiped corrections: remember where this swipe's word goes.
+            val before = editorTextBeforeCursor(ic, RS_ANCHOR_CHARS)?.trimEnd()
+            val winner = ranked.first().word
+            val oldWord = rsSwipeWord
+            if (oldWord != null && before != null && rsAnchorMatches(before, rsSwipeAnchor) &&
+                !oldWord.equals(winner, ignoreCase = true) && rsLearningAllowed()
+            ) {
+                // The last swiped word was deleted and this swipe went in its place.
+                RsSwipeMemory.recordCorrection(context, rsSwipeAnchorPrev, oldWord, winner)
+            }
+            rsSwipeAnchor = before
+            rsSwipeAnchorPrev = prev
+            rsSwipeWord = bySurface[winner] ?: winner
             val ordered = ranked.map { bySurface[it.word] ?: it.word }
             val rest = predictions.filter { p -> ordered.none { it.equals(p, ignoreCase = true) } }
             val words = ordered + rest
@@ -1456,7 +1515,7 @@ class SuggestionHandler(
         // RightSwipe: the swipe equation picks the word (RsWordChooser): the decoder's words plus
         // the n-gram's next words, by Total = (1 − α)·C + α·G + B. Scores and languages follow
         // the new order (languages only while the list is the decoder's own).
-        val rsChoice = rsChooseSwipe(predictions, scores)
+        val rsChoice = rsChooseSwipe(predictions, scores, ic)
         @Suppress("NAME_SHADOWING") val predictions: List<String> = rsChoice.first
         @Suppress("NAME_SHADOWING") val scores: List<Int>? = rsChoice.second
         @Suppress("NAME_SHADOWING") val languages: List<String>? = languages?.takeIf { rsChoice.third }
@@ -4769,6 +4828,7 @@ class SuggestionHandler(
      * learned stores, so the flushed word is persisted with the rest.
      */
     fun flushTypedWordOnFinishInput(ic: InputConnection?) {
+        rsCheckTypedOverSwipe(contextTracker.getCurrentWord(), ic)
         flushPendingTypedWord(ic)
         // RightSwipe: the text was sent or the box left: remembered swipes are saved.
         try { RsSwipeMemory.flush(context) } catch (e: Exception) { Log.w(TAG, "RightSwipe flush failed", e) }
@@ -4797,6 +4857,8 @@ class SuggestionHandler(
     }
 
     override fun onEditorWordBoundary(ic: InputConnection?) {
+        // RightSwipe: a word typed over a swiped word and then sent (Enter / send) is a correction.
+        rsCheckTypedOverSwipe(contextTracker.getCurrentWord(), ic)
         flushPendingTypedWord(ic)
         predictionCoordinator.getWordPredictor()?.onSentenceBoundary()
         // Swipe corrections resolved here are recorded; the offer is not shown now (the editor is
@@ -5013,6 +5075,9 @@ class SuggestionHandler(
                     val typedThisSession = pendingTypedWord != null
                     // W5: this word is completed here — never flush it again.
                     pendingTypedWord = null
+                    // RightSwipe: a word typed where a swiped word was deleted is a correction,
+                    // learned, and kept exactly as typed.
+                    val rsTypedOver = rsCheckTypedOverSwipe(completedWord, ic)
 
                     // Auto-correct the typed word if feature is enabled
                     // DISABLED in Termux app due to erratic behavior with terminal input
@@ -5035,7 +5100,7 @@ class SuggestionHandler(
                     // Issue #72 I-word capitalization comes first (works even with autocorrect
                     // off); autocorrect is skipped in terminals, non-prose tokens and joiner
                     // fragments. Only a space triggers either.
-                    val spaceCommit = if (text == " ") {
+                    val spaceCommit = if (text == " " && !rsTypedOver) {
                         // r36: a resumed word (pasted, or picked up at the caret) is the user's
                         // only once they typed or deleted a letter in it; until then it stays.
                         resolveSpaceCommit(completedWord, inTermuxApp, stemUnmerged, resumed = !typedThisSession) {
