@@ -41,11 +41,19 @@ object RsRecorder {
         }
     }
 
-    fun swipe(context: Context, prev: String, ranked: List<RsWordChooser.Scored>, ev: RsWordChooser.SwipeEvidence) {
+    fun swipe(
+        context: Context, prev: String, ranked: List<RsWordChooser.Scored>, ev: RsWordChooser.SwipeEvidence,
+        textBefore: String? = null, anchor: String? = null, lastSwiped: String? = null,
+    ) {
         if (!enabled(context)) return
         val o = JSONObject()
         o.put("type", "swipe")
         o.put("prev", prev)
+        // For checking correction capture: the text before this swipe, and the spot and word of
+        // the previous swipe it is compared with.
+        o.put("text_before", textBefore ?: JSONObject.NULL)
+        o.put("last_anchor", anchor ?: JSONObject.NULL)
+        o.put("last_swiped", lastSwiped ?: JSONObject.NULL)
         o.put("chosen", ranked.firstOrNull()?.word ?: "")
         o.put("candidates", JSONArray().apply {
             for (s in ranked.take(15)) put(JSONObject().put("w", s.word).put("c", s.context).put("g", s.geometry).put("b", s.bonus).put("t", s.total))
@@ -57,6 +65,12 @@ object RsRecorder {
         o.put("vertical_offset", RsOffsets.vertical.toDouble())
         o.put("horizontal_offset", RsOffsets.horizontal.toDouble())
         append(context, o)
+    }
+
+    /** A note for checking capture (a sent box, a typed-over word). */
+    fun event(context: Context, kind: String, detail: String) {
+        if (!enabled(context)) return
+        append(context, JSONObject().put("type", kind).put("detail", detail))
     }
 
     fun correction(context: Context, prev: String, wrong: String, right: String) {
