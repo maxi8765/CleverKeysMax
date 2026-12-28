@@ -79,6 +79,12 @@ class LauncherActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // RightSwipe: no CleverKeys setup screen. Not yet switched on: the app icon opens
+        // Android's keyboard list so it can be; otherwise it opens RightSwipe's Settings.
+        if (isCleverKeysEnabledCompat()) launchAppSettings() else launchKeyboardSettings()
+        finish()
+        return
+
         // Edge-to-edge setup for Compose with Material3 theme
         window?.let { w ->
             // Tell the system we'll handle insets ourselves
