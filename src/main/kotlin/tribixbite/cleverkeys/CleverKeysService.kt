@@ -2138,6 +2138,8 @@ class CleverKeysService : InputMethodService(),
         // Selection UI sees every callback, including ranges owned by a suffix
         // edit. Only manual/unowned movement reaches phrase and cursor tracking.
         _keyeventhandler.selection_updated(oldSelStart, newSelStart)
+        // RightSwipe: notices the box being emptied by an app's own Send button.
+        _suggestionHandler.rsOnSelection(newSelStart, newSelEnd, currentInputConnection)
         _voiceInput?.onSelectionChanged(newSelStart, newSelEnd, candidatesStart)
         if ((oldSelStart == oldSelEnd) != (newSelStart == newSelEnd)) {
             _keyboardView.set_selection_state(newSelStart != newSelEnd)

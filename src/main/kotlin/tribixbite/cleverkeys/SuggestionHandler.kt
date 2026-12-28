@@ -985,7 +985,7 @@ class SuggestionHandler(
      * yet (no special priority), keeping its capital only when it is a proper noun or was typed
      * with one mid-sentence (AOSP's rule, applied by [userWordStorageForm]).
      */
-    private fun rsAddWordIfNew(word: String) {
+    private fun rsAddWordIfNew(word: String, textWithWord: String? = null) {
         if (word.isEmpty() || !word.any { it.isLetter() }) return
         val predictor = predictionCoordinator.getWordPredictor() ?: return
         if (predictor.isInCombinedDictionary(word) || predictor.isInCombinedDictionary(word.lowercase())) return
@@ -994,9 +994,10 @@ class SuggestionHandler(
         // AOSP's rule: a capital that came only from a sentence start is dropped; one typed
         // mid-sentence or with Shift is kept. Proper nouns keep theirs.
         val live = (context as? android.inputmethodservice.InputMethodService)?.currentInputConnection
+        val atStart = if (textWithWord != null) rsStartsSentenceIn(textWithWord, word) else rsAtSentenceStart(live, word)
         val stored = ProperNouns.cased(userWordStorageForm(word, live, RsSwipeMemory.editorInfo).let {
             if (it == word && it.length > 1 && it[0].isUpperCase() && it.drop(1).all { c -> !c.isUpperCase() } &&
-                ProperNouns.cased(it.lowercase()) != it && rsAtSentenceStart(live, word)) it.lowercase() else it
+                ProperNouns.cased(it.lowercase()) != it && atStart) it.lowercase() else it
         })
         dictionary.addUserWord(stored)
         predictionCoordinator.refreshCustomWords()
@@ -1005,6 +1006,11 @@ class SuggestionHandler(
     /** Whether [word], just before the cursor, starts a sentence (only a sentence end or nothing before it). */
     private fun rsAtSentenceStart(ic: InputConnection?, word: String): Boolean {
         val text = editorTextBeforeCursor(ic, word.length + 40) ?: return false
+        return rsStartsSentenceIn(text, word)
+    }
+
+    /** Whether the last [word] in [text] starts a sentence. */
+    private fun rsStartsSentenceIn(text: String, word: String): Boolean {
         val at = text.lastIndexOf(word)
         if (at < 0) return false
         val before = text.substring(0, at).trimEnd()
@@ -1083,16 +1089,22 @@ class SuggestionHandler(
      * and the remembered swipe ends as this word. Returns true when it was such a correction
      * (the word is then kept exactly as typed). No time limit.
      */
-    private fun rsCheckTypedOverSwipe(word: String, ic: InputConnection?): Boolean {
+    private fun rsCheckTypedOverSwipe(word: String, ic: InputConnection?, knownText: String? = null): Boolean {
         val swiped = rsSwipeWord ?: return false
         if (word.isEmpty() || !word.any { it.isLetter() }) return false
-        val text = editorTextBeforeCursor(ic, RS_ANCHOR_CHARS + word.length + 2) ?: return false
+        val text = knownText ?: editorTextBeforeCursor(ic, RS_ANCHOR_CHARS + word.length + 2) ?: return false
         var end = text.length
         while (end > 0 && !text[end - 1].isLetterOrDigit() && text[end - 1] != '\'') end--
         val body = text.substring(0, end)
-        if (!body.endsWith(word)) return false
+        if (!body.endsWith(word)) {
+            RsRecorder.event(context, "typed_over_miss", "word '$word' not at the end of '${body.takeLast(60)}'")
+            return false
+        }
         val before = body.substring(0, body.length - word.length).trimEnd()
-        if (!rsAnchorMatches(before, rsSwipeAnchor)) return false
+        if (!rsAnchorMatches(before, rsSwipeAnchor)) {
+            RsRecorder.event(context, "typed_over_miss", "word '$word' after '${before.takeLast(60)}', swipe spot '${rsSwipeAnchor?.takeLast(60)}'")
+            return false
+        }
         rsSwipeWord = null
         rsSwipeAnchor = null
         if (swiped.equals(word, ignoreCase = true) || !rsLearningAllowed()) return false
@@ -1105,6 +1117,72 @@ class SuggestionHandler(
             Log.w(TAG, "RightSwipe typed-over learning failed", e)
         }
         return true
+    }
+
+    /** Words typed by tapping since the last send (as typed, lower case). */
+    private val rsTypedSinceSend = HashSet<String>()
+
+    /**
+     * RightSwipe: the text was sent. Every word in it that was typed by tapping, is still there
+     * exactly as typed, and is not in the dictionary is added (Ian: "I don't send typos").
+     */
+    private fun rsAddSentTappedWords(sentText: String, currentWord: String = "") {
+        val typed = synchronized(rsTypedSinceSend) {
+            val t = HashSet(rsTypedSinceSend)
+            if (currentWord.isNotEmpty()) t.add(currentWord.lowercase())
+            rsTypedSinceSend.clear()
+            t
+        }
+        if (typed.isEmpty() || !rsLearningAllowed()) return
+        for (w in RsEditDiff.words(sentText).distinct()) {
+            if (w.lowercase() !in typed || !w.any { it.isLetter() }) continue
+            try { rsAddWordIfNew(w, sentText) } catch (e: Exception) { Log.w(TAG, "RightSwipe sent-word add failed", e) }
+        }
+    }
+
+    /** The text before the cursor at the last selection change with text in the box. */
+    @Volatile private var rsLastTextBefore: String? = null
+
+    /**
+     * RightSwipe: called on every selection change. While there is text, the text before the
+     * cursor is kept. When the box suddenly empties (an app's own Send button clears it without
+     * the keyboard seeing a space, Enter or the box closing), the kept text is treated as sent:
+     * a word typed over the last swipe is learned, edits are learned, and remembered swipes are
+     * saved against their final words.
+     */
+    fun rsOnSelection(selStart: Int, selEnd: Int, ic: InputConnection?) {
+        try {
+            if (selStart > 0 || selEnd > 0) {
+                rsLastTextBefore = editorTextBeforeCursor(ic, RS_ANCHOR_CHARS + 60)
+                return
+            }
+            val kept = rsLastTextBefore ?: return
+            rsLastTextBefore = null
+            if (kept.isBlank()) return
+            val after = try { ic?.getTextAfterCursor(1, 0)?.toString() } catch (_: Exception) { null }
+            if (!after.isNullOrEmpty()) return // the cursor only moved to the start
+            // The box was emptied: what was in it was sent.
+            val words = RsEditDiff.words(kept)
+            val last = words.lastOrNull()
+            if (last != null) rsCheckTypedOverSwipe(last, null, kept)
+            rsAddSentTappedWords(kept, last.orEmpty())
+            rsEditSnapshot?.let { old ->
+                if (rsLearningAllowed()) for (c in RsEditDiff.changes(old, words + listOf("\u0000"))) {
+                    val key = c.wrong.lowercase() to c.right.lowercase()
+                    if (synchronized(rsKnownPairs) { key in rsKnownPairs }) continue
+                    rsNoteKnownPair(c.wrong, c.right)
+                    RsSwipeMemory.recordCorrection(context, c.prev, c.wrong, c.right)
+                    rsAddWordIfNew(c.right)
+                }
+            }
+            rsEditSnapshot = null
+            rsSwipeWord = null
+            rsSwipeAnchor = null
+            RsSwipeMemory.flush(context)
+            RsRecorder.event(context, "sent", kept.takeLast(RS_ANCHOR_CHARS))
+        } catch (e: Exception) {
+            Log.w(TAG, "RightSwipe send detection failed", e)
+        }
     }
 
     /** RightSwipe: may this field's words be learned (gates as for swipe corrections). */
@@ -1194,7 +1272,10 @@ class SuggestionHandler(
             val ranked = RsWordChooser.rank(geometry, alpha, { ctx.score(prev, it) },
                 { if (rsLearningAllowed()) RsSwipeMemory.bonus(context, prev, it, pool, signature) else 0.0 })
             RsSwipeMemory.noteChoice(context, "swipe", prev, ranked, ev.takeIf { rsLearningAllowed() })
-            if (!isPasswordMode) RsRecorder.swipe(context, prev, ranked, ev)
+            if (!isPasswordMode) RsRecorder.swipe(
+                context, prev, ranked, ev,
+                textBefore = editorTextBeforeCursor(ic, RS_ANCHOR_CHARS), anchor = rsSwipeAnchor, lastSwiped = rsSwipeWord,
+            )
             // A word typed over the last swipe and followed straight by this swipe.
             contextTracker.getCurrentWord().takeIf { it.isNotEmpty() }?.let { rsCheckTypedOverSwipe(it, ic) }
             // Typed-over or re-swiped corrections: remember where this swipe's word goes.
@@ -4905,6 +4986,7 @@ class SuggestionHandler(
     fun flushTypedWordOnFinishInput(ic: InputConnection?) {
         rsCheckTypedOverSwipe(contextTracker.getCurrentWord(), ic)
         rsLearnFromEdits(ic)
+        editorTextBeforeCursor(ic, 2000)?.let { rsAddSentTappedWords(it, contextTracker.getCurrentWord()) }
         rsEditSnapshot = null
         flushPendingTypedWord(ic)
         // RightSwipe: the text was sent or the box left: remembered swipes are saved.
@@ -4937,6 +5019,7 @@ class SuggestionHandler(
         // RightSwipe: a word typed over a swiped word and then sent (Enter / send) is a correction.
         rsCheckTypedOverSwipe(contextTracker.getCurrentWord(), ic)
         rsLearnFromEdits(ic)
+        editorTextBeforeCursor(ic, 2000)?.let { rsAddSentTappedWords(it, contextTracker.getCurrentWord()) }
         flushPendingTypedWord(ic)
         predictionCoordinator.getWordPredictor()?.onSentenceBoundary()
         // Swipe corrections resolved here are recorded; the offer is not shown now (the editor is
@@ -5157,6 +5240,7 @@ class SuggestionHandler(
                     // RightSwipe: a word typed where a swiped word was deleted is a correction,
                     // learned, and kept exactly as typed.
                     val rsTypedOver = rsCheckTypedOverSwipe(completedWord, ic)
+                    synchronized(rsTypedSinceSend) { rsTypedSinceSend.add(completedWord.lowercase()) }
                     rsLearnFromEdits(ic)
 
                     // Auto-correct the typed word if feature is enabled
