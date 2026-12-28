@@ -1351,8 +1351,15 @@ class SuggestionHandler(
             ?.applyUserWordCaseToList(predictions) ?: predictions
         val autocapAtCursor = !shiftActive && !shiftLocked &&
             Autocapitalisation.shouldCapitalizeAtCursor(ic, editorInfo, config.autocapitalisation)
+        // RightSwipe (spec, Capitals): mid-sentence a swiped word gets no capital from an
+        // automatic Shift (auto-capitalisation can latch it from a stale read of the text box);
+        // a Shift the user pressed still capitalises it. Read now from the text box.
+        val rsBefore = try { ic?.getTextBeforeCursor(40, 0)?.toString()?.trimEnd() } catch (_: Exception) { null }
+        val rsMidSentence = !rsBefore.isNullOrEmpty() && rsBefore.last() !in ".?!\n"
+        val rsUserShift = shiftActive && inputCoordinator.rsManualShiftAtSwipeStart
+        val rsShift = rsUserShift || ((shiftActive || autocapAtCursor) && !rsMidSentence)
         val transformedPredictions = casedPredictions.map {
-            applyShiftTransformation(it, shiftActive || autocapAtCursor, shiftLocked)
+            applyShiftTransformation(it, rsShift, shiftLocked)
         }
 
         // Step 4: context rescoring of the ENGINE slate, before the augment.

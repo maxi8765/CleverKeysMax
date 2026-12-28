@@ -1693,7 +1693,8 @@ class WordPredictor : Predictor {
      */
     fun applyUserWordCase(word: String): String {
         val lowerWord = word.lowercase()
-        return userWordOriginalCase[lowerWord] ?: word
+        // RightSwipe: then the proper-noun list (Brisbane, Monday).
+        return userWordOriginalCase[lowerWord] ?: ProperNouns.cased(word)
     }
 
     /**

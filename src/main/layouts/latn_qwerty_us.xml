@@ -6,7 +6,7 @@ Offsets (Settings) move every second letter key down and every second letter row
 they are applied when the board is built, so the swipe decoder sees the true key centres.
 Bottom row: 123+ cycles letters, number pad and emojis; comma (hold: Settings); space
 (slide: cursor, hold: hide keyboard); full stop (hold: ?); enter. -->
-<keyboard name="QWERTY (US)" script="latin" bottom_row="false" embedded_number_row="true">
+<keyboard name="QWERTY (US)" script="latin" bottom_row="false" embedded_number_row="true" symbols="rs_symbols">
   <row>
     <key c="1"/><key c="2"/><key c="3"/><key c="4"/><key c="5"/>
     <key c="6"/><key c="7"/><key c="8"/><key c="9"/><key c="0"/>

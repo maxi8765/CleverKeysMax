@@ -67,8 +67,10 @@ class Autocapitalisation(
         }
         when (code) {
             KeyEvent.KEYCODE_DEL -> {
+                // RightSwipe (spec, Capitals): Backspace never turns Shift on. A box emptied
+                // completely still starts with a capital ([selection_updated]).
                 if (cursor > 0) cursor--
-                shouldUpdateCapsMode = true
+                shouldEnableShift = false
             }
             KeyEvent.KEYCODE_ENTER -> {
                 shouldUpdateCapsMode = true

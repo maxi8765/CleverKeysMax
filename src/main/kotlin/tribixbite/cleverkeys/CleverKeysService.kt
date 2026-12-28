@@ -492,6 +492,7 @@ class CleverKeysService : InputMethodService(),
         super.onCreate()
         // RightSwipe: wipe an earlier RightSwipe's data once, before anything reads it.
         RightSwipeFreshStart.runOnce(this)
+        ProperNouns.load(this)
 
         // Store instance for static access (needed by ShortSwipeCustomizationActivity)
         _instance = this

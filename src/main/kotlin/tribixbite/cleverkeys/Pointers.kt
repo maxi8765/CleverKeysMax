@@ -1059,6 +1059,17 @@ class Pointers(
         if (latched != null && (ptr.flags and FLAG_P_LATCHABLE) != 0) { // Already latched
             if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d("Pointers", "Path: Already latched, latched.flags=0x${latched.flags.toString(16)}")
             removePtr(ptr) // Remove duplicate
+            // RightSwipe: Shift cycles lower case, upper case, symbols. A second tap on a Shift
+            // the user latched (not auto-capitalisation's, which a tap just releases) opens the
+            // symbols pane instead of caps lock.
+            if (ptr_value != null && ptr_value.getKind() == KeyValue.Kind.Modifier &&
+                ptr_value.getModifier() == KeyValue.Modifier.SHIFT &&
+                (latched.flags and (FLAG_P_FAKE or FLAG_P_LOCKED)) == 0
+            ) {
+                removePtr(latched)
+                _handler.onPointerUp(KeyValue.getKeyByName("switch_symbols"), ptr.modifiers)
+                return
+            }
             // Toggle lockable key, except if it's a fake pointer; a slow second tap releases it.
             if ((latched.flags and (FLAG_P_FAKE or FLAG_P_DOUBLE_TAP_LOCK)) == FLAG_P_DOUBLE_TAP_LOCK &&
                 completesDoubleTap(ptr, latched)
