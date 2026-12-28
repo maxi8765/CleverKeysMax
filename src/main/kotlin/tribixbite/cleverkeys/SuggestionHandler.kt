@@ -985,7 +985,7 @@ class SuggestionHandler(
      * yet (no special priority), keeping its capital only when it is a proper noun or was typed
      * with one mid-sentence (AOSP's rule, applied by [userWordStorageForm]).
      */
-    private fun rsAddWordIfNew(word: String) {
+    private fun rsAddWordIfNew(word: String, textWithWord: String? = null) {
         if (word.isEmpty() || !word.any { it.isLetter() }) return
         val predictor = predictionCoordinator.getWordPredictor() ?: return
         if (predictor.isInCombinedDictionary(word) || predictor.isInCombinedDictionary(word.lowercase())) return
@@ -994,9 +994,10 @@ class SuggestionHandler(
         // AOSP's rule: a capital that came only from a sentence start is dropped; one typed
         // mid-sentence or with Shift is kept. Proper nouns keep theirs.
         val live = (context as? android.inputmethodservice.InputMethodService)?.currentInputConnection
+        val atStart = if (textWithWord != null) rsStartsSentenceIn(textWithWord, word) else rsAtSentenceStart(live, word)
         val stored = ProperNouns.cased(userWordStorageForm(word, live, RsSwipeMemory.editorInfo).let {
             if (it == word && it.length > 1 && it[0].isUpperCase() && it.drop(1).all { c -> !c.isUpperCase() } &&
-                ProperNouns.cased(it.lowercase()) != it && rsAtSentenceStart(live, word)) it.lowercase() else it
+                ProperNouns.cased(it.lowercase()) != it && atStart) it.lowercase() else it
         })
         dictionary.addUserWord(stored)
         predictionCoordinator.refreshCustomWords()
@@ -1005,6 +1006,11 @@ class SuggestionHandler(
     /** Whether [word], just before the cursor, starts a sentence (only a sentence end or nothing before it). */
     private fun rsAtSentenceStart(ic: InputConnection?, word: String): Boolean {
         val text = editorTextBeforeCursor(ic, word.length + 40) ?: return false
+        return rsStartsSentenceIn(text, word)
+    }
+
+    /** Whether the last [word] in [text] starts a sentence. */
+    private fun rsStartsSentenceIn(text: String, word: String): Boolean {
         val at = text.lastIndexOf(word)
         if (at < 0) return false
         val before = text.substring(0, at).trimEnd()
@@ -1130,7 +1136,7 @@ class SuggestionHandler(
         if (typed.isEmpty() || !rsLearningAllowed()) return
         for (w in RsEditDiff.words(sentText).distinct()) {
             if (w.lowercase() !in typed || !w.any { it.isLetter() }) continue
-            try { rsAddWordIfNew(w) } catch (e: Exception) { Log.w(TAG, "RightSwipe sent-word add failed", e) }
+            try { rsAddWordIfNew(w, sentText) } catch (e: Exception) { Log.w(TAG, "RightSwipe sent-word add failed", e) }
         }
     }
 
