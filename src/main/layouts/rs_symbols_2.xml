@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RightSwipe symbols pane 2: Gboard's =\< page (Ian's screenshot, 28 Dec 2026). ?123 goes
+back to page 1. Unnamed, so not in the layout picker. -->
+<keyboard bottom_row="false" symbols="rs_symbols">
+  <row>
+    <key c="~"/><key c="`"/><key c="|"/><key c="•"/><key c="√"/>
+    <key c="π"/><key c="÷"/><key c="×"/><key c="§"/><key c="Δ"/>
+  </row>
+  <row>
+    <key c="£"/><key c="¢"/><key c="€"/><key c="¥"/><key c="^"/>
+    <key c="°"/><key c="="/><key c="{"/><key c="}"/><key c="\\"/>
+  </row>
+  <row>
+    <key width="1.5" c="?123:switch_symbols"/>
+    <key c="%"/><key c="©"/><key c="®"/><key c="™"/><key c="✓"/><key c="["/><key c="]"/>
+    <key width="1.5" c="backspace"/>
+  </row>
+  <row height="0.95">
+    <key width="1.5" c="ABC:switch_text"/>
+    <key c="&lt;"/>
+    <key c="123+:switch_numeric"/>
+    <key width="4" c="space" ne="hide_keyboard" w="cursor_left" e="cursor_right"/>
+    <key c="&gt;"/>
+    <key width="1.5" c="enter"/>
+  </row>
+</keyboard>
