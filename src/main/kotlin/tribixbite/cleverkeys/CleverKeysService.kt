@@ -490,8 +490,7 @@ class CleverKeysService : InputMethodService(),
 
     override fun onCreate() {
         super.onCreate()
-
-        // RightSwipe rebuild: a clean start for learned words, before anything loads them.
+        // RightSwipe: wipe an earlier RightSwipe's data once, before anything reads it.
         RightSwipeFreshStart.runOnce(this)
         ProperNouns.load(this)
 
@@ -1235,7 +1234,6 @@ class CleverKeysService : InputMethodService(),
         _suggestionHandler?.setFieldPersonalizedLearningAllowed(
             LearningGate.fieldAllowsPersonalizedLearning(info.imeOptions)
         )
-        _suggestionHandler?.setLearningScope(info)
         // #39: Allow swipe predictions in password fields if enabled
         _suggestionBar?.setAllowSwipeInPasswordMode(_config?.swipe_on_password_fields ?: false)
         // Wire up InputConnectionProvider for accurate password text reading
@@ -2140,7 +2138,6 @@ class CleverKeysService : InputMethodService(),
         // edit. Only manual/unowned movement reaches phrase and cursor tracking.
         _keyeventhandler.selection_updated(oldSelStart, newSelStart)
         _voiceInput?.onSelectionChanged(newSelStart, newSelEnd, candidatesStart)
-        _suggestionHandler?.rsOnSelection(newSelStart, newSelEnd)
         if ((oldSelStart == oldSelEnd) != (newSelStart == newSelEnd)) {
             _keyboardView.set_selection_state(newSelStart != newSelEnd)
         }

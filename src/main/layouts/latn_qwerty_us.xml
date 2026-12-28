@@ -1,39 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- QWERTY (US) (RightSwipe): Gboard-style keys. Each letter shows one symbol, typed by holding the
-letter. Every second key sits lower (voff); the stagger follows the Offset slider. -->
-<keyboard name="QWERTY (US)" script="latin">
+<!-- RightSwipe: Gboard's QWERTY with a permanent number row and nothing above it.
+Each letter key carries one secondary symbol (Gboard's "touch and hold for symbols" set),
+typed by holding the key. The middle row uses the full width (no half-key indent).
+Offsets (Settings) move every second letter key down and every second letter row right;
+they are applied when the board is built, so the swipe decoder sees the true key centres.
+Bottom row: 123+ cycles letters, number pad and emojis; comma (hold: Settings); space
+(slide: cursor, hold: hide keyboard); full stop (hold: ?); enter. -->
+<keyboard name="QWERTY (US)" script="latin" bottom_row="false" embedded_number_row="true" symbols="rs_symbols">
   <row>
-    <key voff="0" c="q" hold="%" indication="%"/>
-    <key voff="0.4" c="w" hold="\\" indication="\"/>
-    <key voff="0" c="e" hold="|" indication="|"/>
-    <key voff="0.4" c="r" hold="=" indication="="/>
-    <key voff="0" c="t" hold="[" indication="["/>
-    <key voff="0.4" c="y" hold="]" indication="]"/>
-    <key voff="0" c="u" hold="&lt;" indication="&lt;"/>
-    <key voff="0.4" c="i" hold="&gt;" indication="&gt;"/>
-    <key voff="0" c="o" hold="{" indication="{"/>
-    <key voff="0.4" c="p" hold="}" indication="}"/>
+    <key c="1"/><key c="2"/><key c="3"/><key c="4"/><key c="5"/>
+    <key c="6"/><key c="7"/><key c="8"/><key c="9"/><key c="0"/>
   </row>
   <row>
-    <key width="1.1111" voff="0" c="a" hold="\@" indication="@"/>
-    <key voff="0.4" width="1.1111" c="s" hold="\#" indication="#"/>
-    <key width="1.1111" voff="0" c="d" hold="$" indication="$"/>
-    <key width="1.1111" voff="0.4" c="f" hold="_" indication="_"/>
-    <key width="1.1111" voff="0" c="g" hold="&amp;" indication="&amp;"/>
-    <key width="1.1111" voff="0.4" c="h" hold="-" indication="-"/>
-    <key width="1.1111" voff="0" c="j" hold="+" indication="+"/>
-    <key width="1.1111" voff="0.4" c="k" hold="(" indication="("/>
-    <key width="1.1111" voff="0" c="l" hold=")" indication=")"/>
+    <key c="q" ne="%"/>
+    <key c="w" ne="^"/>
+    <key c="e" ne="~"/>
+    <key c="r" ne="|"/>
+    <key c="t" ne="["/>
+    <key c="y" ne="]"/>
+    <key c="u" ne="&lt;"/>
+    <key c="i" ne="&gt;"/>
+    <key c="o" ne="{"/>
+    <key c="p" ne="}"/>
   </row>
   <row>
-    <key voff="0.2" width="1.5" c="shift"/>
-    <key voff="0" c="z" hold="*" indication="*"/>
-    <key voff="0.4" c="x" hold="&quot;" indication="&quot;"/>
-    <key voff="0" c="c" hold="'" indication="'"/>
-    <key voff="0.4" c="v" hold=":" indication=":"/>
-    <key voff="0" c="b" hold=";" indication=";"/>
-    <key voff="0.4" c="n" hold="!" indication="!"/>
-    <key voff="0" c="m" hold="\?" indication="?"/>
-    <key voff="0.2" width="1.5" c="backspace" key5="delete_word" hold="delete_word"/>
+    <key width="1.1111" c="a" ne="\@"/>
+    <key width="1.1111" c="s" ne="\#"/>
+    <key width="1.1111" c="d" ne="&amp;"/>
+    <key width="1.1111" c="f" ne="*"/>
+    <key width="1.1111" c="g" ne="-"/>
+    <key width="1.1111" c="h" ne="+"/>
+    <key width="1.1111" c="j" ne="="/>
+    <key width="1.1111" c="k" ne="("/>
+    <key width="1.1112" c="l" ne=")"/>
+  </row>
+  <row>
+    <key width="1.5" c="shift"/>
+    <key c="z" ne="_"/>
+    <key c="x" ne="$"/>
+    <key c="c" ne="&quot;"/>
+    <key c="v" ne="'"/>
+    <key c="b" ne=":"/>
+    <key c="n" ne=";"/>
+    <key c="m" ne="/"/>
+    <key width="1.5" c="backspace"/>
+  </row>
+  <row height="0.95">
+    <key width="1.5" c="123+:switch_numeric"/>
+    <key c="," ne="config"/>
+    <key width="5" c="space" ne="hide_keyboard" w="cursor_left" e="cursor_right"/>
+    <key c="." ne="\?" nw="!" sw="'" se=":"/>
+    <key width="1.5" c="enter"/>
   </row>
 </keyboard>

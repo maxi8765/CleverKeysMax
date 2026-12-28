@@ -193,18 +193,22 @@ object KeyboardGeometry {
             val yBottom = y + (row.shift + row.height) * params.rowHeight
             var x = params.marginLeft
 
-            for (key in row.keys) {
+            for ((keyIndex, key) in row.keys.withIndex()) {
                 val xLeft = x + key.shift * params.keyWidth
                 val xRight = xLeft + key.width * params.keyWidth
 
                 val kv = key.keys[0]
                 if (kv != null) {
+                    // RightSwipe: the key's own part of its row band (vertical offset), so the
+                    // swipe decoder gets the true key centre.
+                    val (bandTop, bandHeight) = tribixbite.cleverkeys.RsOffsets.band(row, keyIndex)
+                    val keyTop = yTop + bandTop * (yBottom - yTop)
                     rects.add(
                         KeyRect(
                             virtualId = virtualId++,
                             key = key,
                             kv = kv,
-                            bounds = staggered(row, key, params, xLeft, yTop, xRight, yBottom),
+                            bounds = KeyBounds(xLeft, keyTop, xRight, keyTop + bandHeight * (yBottom - yTop)),
                         )
                     )
                 }
@@ -232,35 +236,19 @@ object KeyboardGeometry {
             val yTop = y + row.shift * params.rowHeight
             val yBottom = y + (row.shift + row.height) * params.rowHeight
             var x = params.marginLeft
-            for (k in row.keys) {
+            for ((keyIndex, k) in row.keys.withIndex()) {
                 val xLeft = x + k.shift * params.keyWidth
                 val xRight = xLeft + k.width * params.keyWidth
-                if (k === key) return staggered(row, k, params, xLeft, yTop, xRight, yBottom)
+                if (k === key) {
+                    val (bandTop, bandHeight) = tribixbite.cleverkeys.RsOffsets.band(row, keyIndex)
+                    val keyTop = yTop + bandTop * (yBottom - yTop)
+                    return KeyBounds(xLeft, keyTop, xRight, keyTop + bandHeight * (yBottom - yTop))
+                }
                 x = xRight
             }
             y = yBottom
         }
         return null
-    }
-
-    /**
-     * A key's bounds inside its row band ([yTop]..[yBottom]): the whole band for an ordinary row;
-     * in an Offset QWERTY (staggered) row, [KeyboardData.Row.keyHeight] tall and placed the key's
-     * [KeyboardData.Key.voff] below the band's top. Shared by [computeKeyRects] (the swipe engines'
-     * key centres) and [keyBounds]; [keyAt] stays column-based so taps keep the whole band.
-     */
-    internal fun staggered(
-        row: KeyboardData.Row,
-        key: KeyboardData.Key,
-        params: Params,
-        xLeft: Float,
-        yTop: Float,
-        xRight: Float,
-        yBottom: Float,
-    ): KeyBounds {
-        if (row.stagger <= 0f) return KeyBounds(xLeft, yTop, xRight, yBottom)
-        val top = yTop + minOf(key.voff, row.stagger) * params.rowHeight
-        return KeyBounds(xLeft, top, xRight, top + row.keyHeight * params.rowHeight)
     }
 
     /**

@@ -69,8 +69,7 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
         onItemClickListener = this
         onItemLongClickListener = this  // Long-press shows emoji name in tooltip
         loadLastUsed()
-        // CleverKeysMax: the most-used page always has content (global favourites fill it).
-        setEmojiGroup(GROUP_LAST_USE)
+        setEmojiGroup(if (lastUsed.isEmpty()) 0 else GROUP_LAST_USE)
         setupScrollListener()  // v1.2.6: Dismiss tooltip on scroll
         // The keyword index loads when the pane opens, before its search bar can take a query, not at
         // keyboard start (2026-11-26 memory analysis, candidate 5). Off the main thread; once per process.
@@ -138,36 +137,18 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
         (adapter as? EmojiViewAdapter)?.notifyDataSetChanged()
     }
 
-    /** Where each category starts in the one long list ([GROUP_LAST_USE]). */
-    private var groupStarts = IntArray(0)
-
-    /**
-     * RightSwipe: one long list. Most-used emojis first, then every category in order, so the
-     * user scrolls from favourites into the rest. A category button scrolls to its category.
-     */
     fun setEmojiGroup(group: Int) {
-        if (group >= 0 && shownGroup == GROUP_LAST_USE && shownQuery == null && group < groupStarts.size) {
-            setSelection(groupStarts[group])
-            return
-        }
-        shownGroup = GROUP_LAST_USE
+        shownGroup = group
         shownQuery = null
-        if (group == GROUP_SEARCH) {
-            shownGroup = GROUP_SEARCH
-            emojiArray = emptyList()
-            adapter = EmojiViewAdapter(context, emojiArray) { cellTextColor }
-            return
+        emojiArray = if (group == GROUP_LAST_USE) {
+            getLastEmojis()
+        } else if (group == GROUP_SEARCH) {
+            emptyList() // Will be populated by search
+        } else {
+            Emoji.getEmojisByGroup(group)
         }
-        val all = ArrayList<Emoji>(getLastEmojis().filter(::isRenderable))
-        val starts = IntArray(Emoji.getNumGroups())
-        for (g in 0 until Emoji.getNumGroups()) {
-            starts[g] = all.size
-            all.addAll(Emoji.getEmojisByGroup(g).filter(::isRenderable))
-        }
-        groupStarts = starts
-        emojiArray = all
+        emojiArray = emojiArray.filter(::isRenderable)
         adapter = EmojiViewAdapter(context, emojiArray) { cellTextColor }
-        if (group >= 0 && group < starts.size) setSelection(starts[group])
     }
 
     /**
@@ -278,22 +259,9 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
         })
     }
 
-    /**
-     * The most-used page: the user's own emojis by use count, then (CleverKeysMax) the globally
-     * most-used emojis the user has not used yet, in global order. A new install therefore opens
-     * on the global favourites, and the user's own picks rise above them as they are used.
-     */
     private fun getLastEmojis(): List<Emoji> {
         val list = lastUsed.keys.toMutableList()
         list.sortByDescending { lastUsed[it] ?: 0 }
-        val seen = list.toHashSet()
-        for (value in GLOBAL_MOST_USED) {
-            val emoji = Emoji.getEmojiByString(value)
-                ?: Emoji.getEmojiByString(value.replace("\uFE0F", ""))
-                ?: Emoji.getEmojiByString(value + "\uFE0F")
-                ?: continue
-            if (seen.add(emoji)) list.add(emoji)
-        }
         return list
     }
 
@@ -446,18 +414,6 @@ class EmojiGridView(context: Context, attrs: AttributeSet?) :
 
     companion object {
         const val GROUP_LAST_USE = -1
-
-        /**
-         * The 40 most frequently used emojis worldwide, in rank order: the Unicode Consortium's
-         * Emoji Frequency ranking (home.unicode.org/emoji/emoji-frequency, Unicode v12.0 data,
-         * 2019). Seeds the most-used page below the user's own usage.
-         */
-        internal val GLOBAL_MOST_USED = listOf(
-            "😂", "❤️", "😍", "🤣", "😊", "🙏", "💕", "😭", "😘", "👍",
-            "😅", "👏", "😁", "♥️", "🔥", "💔", "💖", "💙", "😢", "🤔",
-            "😆", "🙄", "💪", "😉", "☺️", "👌", "🤗", "💜", "😔", "😎",
-            "😇", "🌹", "🤦", "🎉", "‼️", "💞", "✌️", "✨", "🤷", "😱",
-        )
         const val GROUP_SEARCH = -2  // #41: Search mode
         private const val LAST_USE_PREF = "emoji_last_use"
     }

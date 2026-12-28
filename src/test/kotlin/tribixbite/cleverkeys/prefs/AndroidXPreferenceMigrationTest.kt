@@ -151,7 +151,7 @@ class AndroidXPreferenceMigrationTest {
             "their checkboxes now; LayoutModifier still hides them with a single layout)"
         )
             .that(onByDefault).containsExactly(
-                "change_method", "compose", // CleverKeysMax: no voice or clipboard key by default
+                "voice_typing", "change_method", "switch_clipboard", "compose",
                 "tab", "esc", "f11_placeholder", "f12_placeholder",
                 "cut", "copy", "paste", "undo",
                 "home", "end", "page_up", "page_down", "menu",

@@ -62,12 +62,7 @@ class SwipeCorrectionTracker(private val clock: () -> Long = System::currentTime
      * A settled correction: the user rejected every word in [rejected] (oldest first) and
      * ended with [chosen]. Raw — the policy still filters it.
      */
-    data class Correction(
-        val chosen: String,
-        val rejected: List<SwipeRecord>,
-        /** Editor text before the rejected word (RightSwipe: gives the previous word), if known. */
-        val anchor: String? = null,
-    )
+    data class Correction(val chosen: String, val rejected: List<SwipeRecord>)
 
     /** The open pending-rejection slot. */
     private class Pending(
@@ -99,7 +94,7 @@ class SwipeCorrectionTracker(private val clock: () -> Long = System::currentTime
         slot.candidate?.let { kept ->
             // The user swiped on after the re-swiped word — they kept it.
             pending = null
-            return Correction(kept.word, slot.rejected.toList(), slot.anchor)
+            return Correction(kept.word, slot.rejected.toList())
         }
         if (isExpired(slot) || !continuesAnchor(slot.anchor, editorAfter, record.word)) {
             pending = null
@@ -154,10 +149,10 @@ class SwipeCorrectionTracker(private val clock: () -> Long = System::currentTime
         lastSwipe = null
         val slot = pending ?: return null
         pending = null
-        slot.candidate?.let { kept -> return Correction(kept.word, slot.rejected.toList(), slot.anchor) }
+        slot.candidate?.let { kept -> return Correction(kept.word, slot.rejected.toList()) }
         if (isExpired(slot)) return null
         if (!continuesAnchor(slot.anchor, editorBefore, word)) return null
-        return Correction(word, slot.rejected.toList(), slot.anchor)
+        return Correction(word, slot.rejected.toList())
     }
 
     /**
@@ -175,7 +170,7 @@ class SwipeCorrectionTracker(private val clock: () -> Long = System::currentTime
         pending = null
         val kept = slot.candidate ?: return null
         lastSwipe = null
-        return Correction(kept.word, slot.rejected.toList(), slot.anchor)
+        return Correction(kept.word, slot.rejected.toList())
     }
 
     /** Forget everything (gate turned off, password field, incognito field). */
@@ -194,7 +189,7 @@ class SwipeCorrectionTracker(private val clock: () -> Long = System::currentTime
          * An undo not answered by a word within this window is abandoned. Retyping one word takes
          * a few seconds; half a minute of silence means the user moved on to something else.
          */
-        const val PENDING_TIMEOUT_MS = Long.MAX_VALUE // RightSwipe: a correction counts however long it takes
+        const val PENDING_TIMEOUT_MS = 30_000L
 
         /**
          * How many characters before the cursor form the anchor. Callers read the anchor with

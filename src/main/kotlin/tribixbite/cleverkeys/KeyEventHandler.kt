@@ -240,8 +240,6 @@ class KeyEventHandler(
                 } else if (isInlineFieldActive() && handleInlineFieldAction(
                         InlineFieldKeyPolicy.forKey(activeInlineField() ?: InlineField.CLIPBOARD_SEARCH, key.getKeyevent()))) {
                     // Consumed by the inline field, or swallowed.
-                } else if (key.getKeyevent() == KeyEvent.KEYCODE_DEL && learningHooks?.undoSentenceFix() == true) {
-                    // RightSwipe: the automatic sentence fix was put back.
                 } else if (key.getKeyevent() == KeyEvent.KEYCODE_DEL && learningHooks?.undoSuffix() == true) {
                     // Suffix-only undo consumes even a failed edit; never fall through to word undo.
                 } else if (key.getKeyevent() == KeyEvent.KEYCODE_DEL && handleBackspaceUndoSwipe()) {
@@ -665,11 +663,7 @@ class KeyEventHandler(
                 // must preserve the space before it; cursor-start equality is insufficient.
                 val collapsedSelection = if (selection != null) selection.first == selection.second
                     else try { conn.getSelectedText(0).isNullOrEmpty() } catch (_: Exception) { false }
-                // RightSwipe: a word, one space, then . , ! ? ; or : always loses that space,
-                // whoever put it there ("six ." never happens).
-                val rightSwipeAttach = collapsedSelection && char in ".,!?;:" &&
-                    textBefore != null && RS_WORD_SPACE.containsMatchIn(textBefore)
-                val eligible = rightSwipeAttach || collapsedSelection && SmartAutoSpace.isSwallowEligible(
+                val eligible = collapsedSelection && SmartAutoSpace.isSwallowEligible(
                     autoSpacePending = recv.wasLastSpaceAutoInserted(),
                     stampedPosition = recv.getAutoSpaceStampedPosition(),
                     actualPrevChar = textBefore?.lastOrNull(),
@@ -772,15 +766,7 @@ class KeyEventHandler(
             )
         }
 
-        // RightSwipe: a lone "i" (or i'm, i'll, i'd, i've) is always "I" once the word ends.
-        if (textToCommit.isNotEmpty() && textToCommit[0].let { it == ' ' || it in ".,!?;:" }) {
-            capitalizeLoneI(conn)
-        }
         conn.commitText(if (repairOwedSpace) " $textToCommit" else textToCommit, 1)
-        // RightSwipe: a finished sentence gets one more, fuller language-model check.
-        if (textToCommit.trimEnd().lastOrNull()?.let { it == '.' || it == '?' || it == '!' } == true) {
-            learningHooks?.onSentenceEnd(conn)
-        }
         if (reMarkAutoSpaceAfterCommit) {
             // SAS-1: fixes the v1.2.7 clobber where the chain flag was set BEFORE the
             // unconditional clear above and thus never survived — mark AFTER commit.
@@ -799,22 +785,6 @@ class KeyEventHandler(
         }
         autocap.typed(textToCommit)
         recv.handle_text_typed(textToCommit.toString())
-    }
-
-    /**
-     * RightSwipe: the word just before the cursor is "i" (alone or as i'm, i'll, i'd, i've):
-     * make the "i" a capital. Reads a few characters and rewrites one, nothing else.
-     */
-    private fun capitalizeLoneI(conn: InputConnection) {
-        val before = conn.getTextBeforeCursor(12, 0)?.toString() ?: return
-        val m = LAST_WORD.find(before) ?: return
-        val word = m.groups[1]?.value ?: return
-        val fixed = tribixbite.cleverkeys.sentencefix.RightSwipeCase.fixed(word) ?: return
-        conn.beginBatchEdit()
-        try {
-            conn.deleteSurroundingText(word.length, 0)
-            conn.commitText(fixed, 1)
-        } finally { conn.endBatchEdit() }
     }
 
     /** Characters that should attach to the previous word (smart punctuation).
@@ -1003,9 +973,9 @@ class KeyEventHandler(
      * delete the entire swiped word + trailing auto-space in one backspace press.
      * Returns true if the undo was handled, false to fall through to normal backspace.
      */
-    private fun handleBackspaceUndoSwipe(force: Boolean = false): Boolean {
+    private fun handleBackspaceUndoSwipe(): Boolean {
         val config = Config.globalConfig() ?: return false
-        if (!force && !config.backspace_undo_swipe) return false
+        if (!config.backspace_undo_swipe) return false
         // #110 fix: Don't check wasLastInputSwipe() — it's cleared by onSuggestionSelected().
         // Instead, defer to autocorrect handler when autocorrect state is present.
         if (recv.getLastAutocorrectOriginalWord() != null) return false
@@ -1325,9 +1295,6 @@ class KeyEventHandler(
             }
             return
         }
-        // RightSwipe: a word delete (hold or swipe left on Backspace) straight after a swipe
-        // removes that swiped word as a rejection, so the word typed in its place is learned.
-        if (ev == KeyValue.Editing.DELETE_WORD && handleBackspaceUndoSwipe(force = true)) return
         // Every command below acts on the target editor (paste, undo, cursor jumps, word
         // deletion …); in a terminal the typed word it may have changed is no longer known.
         recv.handle_non_text_input()
@@ -1373,6 +1340,7 @@ class KeyEventHandler(
             )
             KeyValue.Editing.SELECTION_CANCEL -> cancelSelection()
             KeyValue.Editing.DELETE_LAST_WORD -> recv.handle_delete_last_word()
+            KeyValue.Editing.RS_DELETE_SENTENCE -> deleteSentenceBeforeCursor()
             // Ctrl + Home / End, with any held modifier (Shift) riding along: the app then selects
             // to the document's edge as for a hardware Shift+Ctrl+Home. The Ctrl bits alone only
             // moved the caret with Shift latched (r47 Note10+, Chrome, 2026-12-01).
@@ -1434,6 +1402,23 @@ class KeyEventHandler(
         KeyValue.Editing.SELECT_WORD -> EditorTextNavigation.Command.SELECT_WORD
         KeyValue.Editing.SELECT_LINE -> EditorTextNavigation.Command.SELECT_LINE
         else -> throw IllegalArgumentException("not a navigation key: $ev")
+    }
+
+    /**
+     * RightSwipe: deletes back to the start of the current sentence: the text after the last
+     * `.`, `!`, `?` or line break before the cursor (trailing spaces and punctuation of the
+     * sentence being deleted are part of it). With nothing but a sentence end before the cursor,
+     * the previous sentence goes.
+     */
+    private fun deleteSentenceBeforeCursor() {
+        if (isTerminalStyleEditor()) return
+        val conn = recv.getCurrentInputConnection() ?: return
+        val before = conn.getTextBeforeCursor(2000, 0)?.toString() ?: return
+        if (before.isEmpty()) return
+        val count = RightSwipeText.sentenceDeleteCount(before)
+        if (count <= 0) return
+        learningHooks?.onImeDeletion()
+        conn.deleteSurroundingText(count, 0)
     }
 
     /** Show [messageRes] in the suggestion bar (Toasts are suppressed for IMEs on 13+). */
@@ -2065,10 +2050,6 @@ class KeyEventHandler(
         fun appendSuffix(suffix: String): Boolean = false
         /** True means consumed, including a refused/uncertain suffix undo. */
         fun undoSuffix(): Boolean = false
-        /** RightSwipe: Backspace right after an automatic sentence fix undoes it. True = consumed. */
-        fun undoSentenceFix(): Boolean = false
-        /** RightSwipe: `.`, `?` or `!` was just typed: the sentence before it is finished. */
-        fun onSentenceEnd(ic: InputConnection?) {}
         /**
          * Backspace while an inline field owns typing: true when it removed the word just
          * swiped into that field ([InlineSwipeSession.undo]); false falls through to the
@@ -2260,10 +2241,6 @@ class KeyEventHandler(
     }
 
     companion object {
-        /** "i", "i'm", "i'll", "i'd", "i've" ending the text, after a space or at the start. */
-        private val RS_WORD_SPACE = Regex("[\\p{L}\\p{N}'’] $")
-        private val LAST_WORD = Regex("(?:^|[\\s(\"“])([a-z]+(?:['’][a-z]+)?)$")
-
         private const val TAG = "KeyEventHandler"
         /** Chars read on each side of the cursor when looking for a Replace-popup span. */
         private const val REPLACE_SPAN_PROBE_CHARS = 64

@@ -128,9 +128,7 @@ class PredictionViewSetup(
                 suggestionBar?.setOnSuggestionSelectedListener(keyboard2)
 
                 // Calculate heights for topPane resizing
-                // RightSwipe: no suggestion strip. The bar stays in the hierarchy at 0 height (the
-                // emoji and content panes still open in its place).
-                val suggestionBarHeight = suggestionBarStripHeight()
+                val suggestionBarHeight = SuggestionBarPane.stripHeightPx(keyboard2)
                 val contentPaneHeight = SuggestionBarPane.calculateContentPaneHeight(
                     keyboard2,
                     config.clipboard_pane_height_percent
@@ -169,9 +167,7 @@ class PredictionViewSetup(
                 // This fixes the bug where scrollView becomes null when content pane is showing
 
                 // Calculate heights for topPane resizing
-                // RightSwipe: no suggestion strip. The bar stays in the hierarchy at 0 height (the
-                // emoji and content panes still open in its place).
-                val suggestionBarHeight = suggestionBarStripHeight()
+                val suggestionBarHeight = SuggestionBarPane.stripHeightPx(keyboard2)
                 val contentPaneHeight = SuggestionBarPane.calculateContentPaneHeight(
                     keyboard2,
                     config.clipboard_pane_height_percent
@@ -293,9 +289,6 @@ class PredictionViewSetup(
             return SetupResult(inputView, suggestionBar, inputViewContainer, contentPaneContainer, topPane, scrollView)
         }
     }
-
-    /** The suggestion strip's height in enabled mode (the 40 dp row topPane starts with). */
-    private fun suggestionBarStripHeight(): Int = 0
 
     companion object {
         /**

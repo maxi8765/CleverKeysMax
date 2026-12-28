@@ -495,15 +495,6 @@ class Pointers(
         // `ptr.trace`; `finally` detaches it (a latchable key's pointer outlives its release) and
         // hands it over, whatever path the release took.
         val trace = ptr.trace ?: return releasePointer(ptr, pointerId, liftX, liftY)
-        // RightSwipe: a held Backspace already deleted while it was held; its release adds nothing.
-        if (ptr.holdRepeating) {
-            stopLongPress(ptr)
-            trace?.resolve(GestureOutcome.IGNORED, "hold_repeat_release")
-            clearLatched(notify = false)
-            removePtr(ptr)
-            _handler.onPointerFlagsChanged(null)
-            return
-        }
         val releaseX = if (liftX.isFinite()) liftX else ptr.lastX
         val releaseY = if (liftY.isFinite()) liftY else ptr.lastY
         val releaseT = traceTimeMs()
@@ -1068,6 +1059,17 @@ class Pointers(
         if (latched != null && (ptr.flags and FLAG_P_LATCHABLE) != 0) { // Already latched
             if (BuildConfig.ENABLE_VERBOSE_LOGGING) Log.d("Pointers", "Path: Already latched, latched.flags=0x${latched.flags.toString(16)}")
             removePtr(ptr) // Remove duplicate
+            // RightSwipe: Shift cycles lower case, upper case, symbols. A second tap on a Shift
+            // the user latched (not auto-capitalisation's, which a tap just releases) opens the
+            // symbols pane instead of caps lock.
+            if (ptr_value != null && ptr_value.getKind() == KeyValue.Kind.Modifier &&
+                ptr_value.getModifier() == KeyValue.Modifier.SHIFT &&
+                (latched.flags and (FLAG_P_FAKE or FLAG_P_LOCKED)) == 0
+            ) {
+                removePtr(latched)
+                _handler.onPointerUp(KeyValue.getKeyByName("switch_symbols"), ptr.modifiers)
+                return
+            }
             // Toggle lockable key, except if it's a fake pointer; a slow second tap releases it.
             if ((latched.flags and (FLAG_P_FAKE or FLAG_P_DOUBLE_TAP_LOCK)) == FLAG_P_DOUBLE_TAP_LOCK &&
                 completesDoubleTap(ptr, latched)
@@ -2303,41 +2305,6 @@ class Pointers(
         // flight, so they read the configuration captured when that press began.
         val snap = ptr.snap
 
-        // CleverKeysMax: a key with a `hold` value (the bottom row's full stop -> comma) types
-        // that value when held still, before TrackPoint, popover, lock or repeat: the pointer's
-        // value changes and the release types it. A press that moved first (a swipe to an
-        // arrow, then a hold) keeps the old hold.
-        val holdValue = ptr.key.hold
-        // RightSwipe: Backspace tapped deletes a letter; held deletes one word; still held well
-        // after that (BACKSPACE_CLEAR_AFTER_MS more) it clears the whole text box, once.
-        if (ptr.holdRepeating && holdValue != null) {
-            if (!ptr.holdCleared) {
-                ptr.holdCleared = true
-                _handler.onPointerFlagsChanged(HapticEvent.LONG_PRESS)
-                _handler.onPointerHold(KeyValue.getKeyByName("clear"), ptr.modifiers)
-            }
-            return
-        }
-        if (holdValue != null && isBackspaceKey(ptr.key.keys[0]) && !ptr.hasFlagsAny(FLAG_P_LATCHED) &&
-            movementDist < shortGestureMinDistancePx(ptr.key, ptr.snap)
-        ) {
-            ptr.holdRepeating = true
-            ptr.flags = ptr.flags and FLAG_P_DEFERRED_DOWN.inv()
-            _handler.onPointerFlagsChanged(HapticEvent.LONG_PRESS)
-            _handler.onPointerHold(holdValue, ptr.modifiers)
-            _longpress_handler.sendEmptyMessageDelayed(ptr.timeoutWhat, BACKSPACE_CLEAR_AFTER_MS)
-            return
-        }
-        if (holdValue != null && !ptr.hasFlagsAny(FLAG_P_LATCHED) && ptr.value != null &&
-            movementDist < shortGestureMinDistancePx(ptr.key, ptr.snap)
-        ) {
-            // The release types it: a deferred key (this one has arrow swipes) sends its down and
-            // up then, with the pointer's value; only the hold's haptic is given now.
-            ptr.value = holdValue
-            _handler.onPointerFlagsChanged(HapticEvent.LONG_PRESS)
-            return
-        }
-
         val isBackspace = isBackspaceKey(ptr.value)
         if (ptr.hasFlagsAny(FLAG_P_DEFERRED_DOWN)) {
             val hasNavSubkeys = hasNavigationSubkeys(ptr)
@@ -2421,6 +2388,8 @@ class Pointers(
             return
         }
 
+        if (rsHold(ptr, snap)) return
+
         // Hold-then-select subkey popover: replaces key repeat on the keys it applies to.
         // The stillness test above already holds for every key the popover opens on.
         if (snap.subkey_popover_enabled && tryOpenSubkeyPopover(ptr, snap)) {
@@ -2482,6 +2451,52 @@ class Pointers(
                 snap.longPressInterval.toLong()
             )
         }
+    }
+
+    /**
+     * RightSwipe holds (spec, Keyboard Layout and Keys):
+     * - Backspace: deletes one word, then another every [RS_WORD_REPEAT_MS] while held; held
+     *   [RS_SENTENCE_AFTER_MS] past the first word, it deletes back to the sentence start once
+     *   and stops.
+     * - Any other key with a top-right symbol (letters, comma, space, full stop): types that one
+     *   symbol (comma: Settings, space: hides the keyboard) and nothing else on release.
+     * Returns true when the hold was handled here.
+     */
+    private fun rsHold(ptr: Pointer, snap: ConfigSnapshot): Boolean {
+        if (isBackspaceKey(ptr.key?.keys?.getOrNull(0)) && (ptr.repeating || isBackspaceKey(ptr.value))) {
+            val now = android.os.SystemClock.uptimeMillis()
+            if (!ptr.repeating) {
+                ptr.flags = ptr.flags and FLAG_P_DEFERRED_DOWN.inv()
+                ptr.repeating = true
+                // Its release must not delete one more character.
+                ptr.value = null
+                ptr.rsHoldStartMs = now
+                resetSwipePathFor(ptr)
+                _handler.onPointerHold(KeyValue.getKeyByName("delete_last_word"), ptr.modifiers)
+            } else if (ptr.rsSentenceDone) {
+                return true
+            } else if (now - ptr.rsHoldStartMs >= RS_SENTENCE_AFTER_MS) {
+                ptr.rsSentenceDone = true
+                _handler.onPointerHold(KeyValue.getKeyByName("rs_delete_sentence"), ptr.modifiers)
+                _handler.onPointerFlagsChanged(HapticEvent.LONG_PRESS)
+                return true
+            } else {
+                _handler.onPointerHold(KeyValue.getKeyByName("delete_last_word"), ptr.modifiers)
+            }
+            _longpress_handler.sendEmptyMessageDelayed(ptr.timeoutWhat, RS_WORD_REPEAT_MS)
+            return true
+        }
+        val value = ptr.value ?: return false
+        if (ptr.repeating) return true
+        if ((ptr.flags and FLAG_P_LATCHABLE) != 0 || value.getKind() == KeyValue.Kind.Modifier) return false
+        val symbol = ptr.key?.keys?.getOrNull(2) ?: return false
+        ptr.flags = ptr.flags and FLAG_P_DEFERRED_DOWN.inv()
+        ptr.repeating = true
+        resetSwipePathFor(ptr)
+        ptr.value = symbol
+        _handler.onPointerDown(symbol, false)
+        _handler.onPointerFlagsChanged(HapticEvent.LONG_PRESS)
+        return true
     }
 
     // Subkey popover (docs/specs/subkey-popover.md)
@@ -2897,6 +2912,9 @@ class Pointers(
          * (audit 2026-12-24, M-1); only a slider may still take it over.
          */
         var repeating: Boolean = false
+        /** RightSwipe: when a held Backspace started deleting words, and whether it took the sentence. */
+        var rsHoldStartMs: Long = 0L
+        var rsSentenceDone: Boolean = false
 
         /** Gesture state, see [Gesture]. [null] means the pointer has not moved out of the center region. */
         var gesture: Gesture? = null
@@ -2912,10 +2930,6 @@ class Pointers(
 
         /** Identify timeout messages. */
         var timeoutWhat: Int = -1
-        /** RightSwipe: Backspace held past the long press, deleting a word per repeat. */
-        var holdRepeating: Boolean = false
-        /** RightSwipe: this held Backspace already cleared the text box. */
-        var holdCleared: Boolean = false
 
         /** Identify TrackPoint repeat messages. */
         var trackpointWhat: Int = -1
@@ -3295,8 +3309,10 @@ class Pointers(
     }
 
     companion object {
-        /** RightSwipe: how long Backspace must stay held after deleting a word before it clears all. */
-        const val BACKSPACE_CLEAR_AFTER_MS = 2000L
+        /** RightSwipe: a held Backspace deletes a word this often. */
+        const val RS_WORD_REPEAT_MS = 500L
+        /** RightSwipe: held this long past the first word, Backspace deletes the sentence. */
+        const val RS_SENTENCE_AFTER_MS = 2000L
         const val FLAG_P_LATCHABLE = 1
         const val FLAG_P_LATCHED = 1 shl 1
         const val FLAG_P_FAKE = 1 shl 2

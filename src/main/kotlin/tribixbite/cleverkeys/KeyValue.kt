@@ -147,6 +147,8 @@ class KeyValue private constructor(
         SELECT_LINE,
         // 2026-10-17: lower → Title → UPPER of the selection or the word at/before the cursor.
         CASE_CYCLE,
+        // RightSwipe: Backspace held long deletes back to the start of the sentence. Appended.
+        RS_DELETE_SENTENCE,
     }
 
     enum class Placeholder {
@@ -906,6 +908,7 @@ class KeyValue private constructor(
             "select_word" -> editingKey("[w]", Editing.SELECT_WORD)
             "select_line" -> editingKey("[ln]", Editing.SELECT_LINE)
             "case_cycle" -> editingKey("Aa", Editing.CASE_CYCLE)
+            "rs_delete_sentence" -> editingKey(0xE01B, Editing.RS_DELETE_SENTENCE)
 
             /* Document navigation - Ctrl+Home/End to move to start/end of entire text */
             "doc_home" -> editingKey(0xE00B, Editing.CURSOR_DOC_START)

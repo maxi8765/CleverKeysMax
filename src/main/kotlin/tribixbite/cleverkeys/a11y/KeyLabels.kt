@@ -180,7 +180,8 @@ object KeyLabels {
             KeyValue.Editing.UNDO -> getString(R.string.key_descr_undo)
             KeyValue.Editing.REDO -> getString(R.string.key_descr_redo)
             KeyValue.Editing.DELETE_WORD,
-            KeyValue.Editing.DELETE_LAST_WORD -> getString(R.string.key_descr_delete_word)
+            KeyValue.Editing.DELETE_LAST_WORD,
+            KeyValue.Editing.RS_DELETE_SENTENCE -> getString(R.string.key_descr_delete_word)
             KeyValue.Editing.FORWARD_DELETE_WORD -> getString(R.string.key_descr_forward_delete_word)
             KeyValue.Editing.AUTOFILL -> getString(R.string.key_descr_autofill)
             KeyValue.Editing.CURSOR_DOC_START -> getString(R.string.key_descr_doc_home)
