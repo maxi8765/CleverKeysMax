@@ -933,6 +933,7 @@ class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPreferen
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        RightSwipeFreshStart.runOnce(this)
 
         // Edge-to-edge setup for consistent dark theme appearance
         window?.let { w ->

@@ -124,7 +124,7 @@ object Defaults {
     // word recognition, which teaches new users the gesture worked. The
     // "distracting" concern is best handled per-user via the toggle.
     const val HAPTIC_SWIPE_COMPLETE = true
-    const val LONGPRESS_TIMEOUT = 600
+    const val LONGPRESS_TIMEOUT = 300 // RightSwipe: hold time default 300 ms
     const val LONGPRESS_INTERVAL = 25
     const val KEYREPEAT_ENABLED = true
     // 2026-05-15: changed default to true — letter auto-repeat is rarely
@@ -1276,6 +1276,11 @@ class Config private constructor(
     @JvmField var inverse_numpad = false
     @JvmField var scale_numpad_height = Defaults.SCALE_NUMPAD_HEIGHT
     @JvmField var add_number_row = false
+    /** RightSwipe: Swipe balance and Tap balance (alpha, % geometry against context). */
+    @JvmField var rs_swipe_balance = 50
+    @JvmField var rs_tap_balance = 50
+    /** RightSwipe: learn corrections even where the app asks keyboards not to. */
+    @JvmField var rs_learn_everywhere = true
     @JvmField var number_row_symbols = false
     @JvmField var swipe_dist_px = 0f
     @JvmField var slide_step_px = 0f
@@ -1857,8 +1862,8 @@ class Config private constructor(
         german_swiss_spelling = LanguagePrefs.germanSwissSpelling(_prefs)
         // The user's language choices; the ACTIVE languages are resolved against the current
         // layout's binding at the end of refresh (recomputeActiveLanguages).
-        user_primary_language = safeGetString(_prefs, LanguagePrefs.PRIMARY, Defaults.PRIMARY_LANGUAGE)
-        user_secondary_language = safeGetString(_prefs, LanguagePrefs.SECONDARY, Defaults.SECONDARY_LANGUAGE)
+        user_primary_language = "en" // RightSwipe: English (US) only
+        user_secondary_language = Defaults.SECONDARY_LANGUAGE // RightSwipe: English only
         auto_detect_language = safeGetBoolean(_prefs, "pref_auto_detect_language", Defaults.AUTO_DETECT_LANGUAGE)
         // SlideBarPreference stores as Float (0.4-0.9), not Int
         language_detection_sensitivity = safeGetFloat(_prefs, "pref_language_detection_sensitivity", Defaults.LANGUAGE_DETECTION_SENSITIVITY)
@@ -1998,6 +2003,24 @@ class Config private constructor(
 
         val screen_width_dp = dm.widthPixels / dm.density
         wide_screen = screen_width_dp >= WIDE_DEVICE_THRESHOLD
+
+        // RightSwipe: the features the spec leaves out are off whatever is stored, English only,
+        // and the number row is part of the RightSwipe layout itself.
+        voice_input_enabled = false
+        gif_enabled = false
+        clipboard_history_enabled = false
+        enable_multilang = false
+        auto_detect_language = false
+        add_number_row = false
+        show_numpad = false
+        autocapitalize_i_words = true
+        rs_swipe_balance = safeGetInt(_prefs, "rs_swipe_balance", 50).coerceIn(0, 100)
+        rs_tap_balance = safeGetInt(_prefs, "rs_tap_balance", 50).coerceIn(0, 100)
+        rs_learn_everywhere = safeGetBoolean(_prefs, "rs_learn_everywhere", true)
+        RsOffsets.set(
+            safeGetInt(_prefs, "rs_vertical_offset", 0),
+            safeGetInt(_prefs, "rs_horizontal_offset", 0),
+        )
 
         // GH #186/#61: needs layouts, the selection indices AND wide_screen (which of the two
         // selections is current), so it runs after all three are read.

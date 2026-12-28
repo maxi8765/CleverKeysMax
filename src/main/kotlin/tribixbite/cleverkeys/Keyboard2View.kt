@@ -1719,11 +1719,13 @@ class Keyboard2View @JvmOverloads constructor(
         for (row in keyboard.rows) {
             var x = _marginLeft
 
-            for (key in row.keys) {
+            for ((keyIndex, key) in row.keys.withIndex()) {
                 val xLeft = x + key.shift * _keyWidth
                 val xRight = xLeft + key.width * _keyWidth
-                val yTop = y + row.shift * tc.row_height
-                val yBottom = yTop + row.height * tc.row_height
+                // RightSwipe: the key's part of its row band (vertical offset).
+                val (bandTop, bandHeight) = RsOffsets.band(row, keyIndex)
+                val yTop = y + row.shift * tc.row_height + bandTop * row.height * tc.row_height
+                val yBottom = yTop + bandHeight * row.height * tc.row_height
 
                 // Calculate center coordinates
                 val centerX = (xLeft + xRight) / 2f
@@ -2307,7 +2309,7 @@ class Keyboard2View @JvmOverloads constructor(
             var cursorX = _marginLeft + tc.margin_left
             val rowKeyH = row.height * tc.row_height - tc.vertical_margin
 
-            for (k in row.keys) {
+            for ((rsKeyIndex, k) in row.keys.withIndex()) {
                 cursorX += k.shift * _keyWidth
                 // Audit H-8 (#77 residual): the pane loc-strip can null EVERY slot of a
                 // key (numeric's `loc switch_greekmath` cell with the checkbox off).
@@ -2354,10 +2356,12 @@ class Keyboard2View @JvmOverloads constructor(
                 val y: Float
                 val keyW: Float
                 val keyH: Float
+                // RightSwipe: the key's part of its row band (vertical offset).
+                val (rsBandTop, rsBandHeight) = RsOffsets.band(row, rsKeyIndex)
                 if (styled == null) {
-                    x = cellX; y = rowY
+                    x = cellX; y = rowY + rsBandTop * row.height * tc.row_height
                     keyW = _keyWidth * k.width - tc.horizontal_margin
-                    keyH = rowKeyH
+                    keyH = if (rsBandHeight < 1f) rsBandHeight * row.height * tc.row_height - tc.vertical_margin else rowKeyH
                 } else {
                     val f = KeyStyles.frame(
                         cellX, rowY, _keyWidth * k.width, row.height * tc.row_height,

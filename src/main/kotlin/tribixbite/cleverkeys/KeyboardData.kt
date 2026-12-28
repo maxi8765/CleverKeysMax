@@ -198,6 +198,9 @@ class KeyboardData private constructor(
 
     /** Insert the given row at the given indice. The row is scaled so that the
         keys already on the keyboard don't change width. */
+    /** RightSwipe: this board with [rows] in place of its rows ([RsOffsets.applyHorizontal]). */
+    fun withRows(rows: List<Row>): KeyboardData = KeyboardData(this, rows)
+
     fun insert_row(row: Row, i: Int): KeyboardData {
         val rows_ = ArrayList(rows)
         rows_.add(i, row.updateWidth(keysWidth))

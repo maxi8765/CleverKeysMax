@@ -193,18 +193,22 @@ object KeyboardGeometry {
             val yBottom = y + (row.shift + row.height) * params.rowHeight
             var x = params.marginLeft
 
-            for (key in row.keys) {
+            for ((keyIndex, key) in row.keys.withIndex()) {
                 val xLeft = x + key.shift * params.keyWidth
                 val xRight = xLeft + key.width * params.keyWidth
 
                 val kv = key.keys[0]
                 if (kv != null) {
+                    // RightSwipe: the key's own part of its row band (vertical offset), so the
+                    // swipe decoder gets the true key centre.
+                    val (bandTop, bandHeight) = tribixbite.cleverkeys.RsOffsets.band(row, keyIndex)
+                    val keyTop = yTop + bandTop * (yBottom - yTop)
                     rects.add(
                         KeyRect(
                             virtualId = virtualId++,
                             key = key,
                             kv = kv,
-                            bounds = KeyBounds(xLeft, yTop, xRight, yBottom),
+                            bounds = KeyBounds(xLeft, keyTop, xRight, keyTop + bandHeight * (yBottom - yTop)),
                         )
                     )
                 }
@@ -232,10 +236,14 @@ object KeyboardGeometry {
             val yTop = y + row.shift * params.rowHeight
             val yBottom = y + (row.shift + row.height) * params.rowHeight
             var x = params.marginLeft
-            for (k in row.keys) {
+            for ((keyIndex, k) in row.keys.withIndex()) {
                 val xLeft = x + k.shift * params.keyWidth
                 val xRight = xLeft + k.width * params.keyWidth
-                if (k === key) return KeyBounds(xLeft, yTop, xRight, yBottom)
+                if (k === key) {
+                    val (bandTop, bandHeight) = tribixbite.cleverkeys.RsOffsets.band(row, keyIndex)
+                    val keyTop = yTop + bandTop * (yBottom - yTop)
+                    return KeyBounds(xLeft, keyTop, xRight, keyTop + bandHeight * (yBottom - yTop))
+                }
                 x = xRight
             }
             y = yBottom

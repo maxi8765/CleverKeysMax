@@ -144,6 +144,9 @@ object LayoutModifier {
             newKw = newKw.insert_row(added_number_row, 0)
         }
 
+        // RightSwipe: every second letter row moved right (Settings, Horizontal offset).
+        newKw = RsOffsets.applyHorizontal(newKw)
+
         layoutCache.put(cacheKey, newKw)
         return newKw
     }

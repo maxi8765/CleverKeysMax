@@ -2377,6 +2377,8 @@ class Pointers(
             return
         }
 
+        if (rsHold(ptr, snap)) return
+
         // Hold-then-select subkey popover: replaces key repeat on the keys it applies to.
         // The stillness test above already holds for every key the popover opens on.
         if (snap.subkey_popover_enabled && tryOpenSubkeyPopover(ptr, snap)) {
@@ -2438,6 +2440,52 @@ class Pointers(
                 snap.longPressInterval.toLong()
             )
         }
+    }
+
+    /**
+     * RightSwipe holds (spec, Keyboard Layout and Keys):
+     * - Backspace: deletes one word, then another every [RS_WORD_REPEAT_MS] while held; held
+     *   [RS_SENTENCE_AFTER_MS] past the first word, it deletes back to the sentence start once
+     *   and stops.
+     * - Any other key with a top-right symbol (letters, comma, space, full stop): types that one
+     *   symbol (comma: Settings, space: hides the keyboard) and nothing else on release.
+     * Returns true when the hold was handled here.
+     */
+    private fun rsHold(ptr: Pointer, snap: ConfigSnapshot): Boolean {
+        if (isBackspaceKey(ptr.key?.keys?.getOrNull(0)) && (ptr.repeating || isBackspaceKey(ptr.value))) {
+            val now = android.os.SystemClock.uptimeMillis()
+            if (!ptr.repeating) {
+                ptr.flags = ptr.flags and FLAG_P_DEFERRED_DOWN.inv()
+                ptr.repeating = true
+                // Its release must not delete one more character.
+                ptr.value = null
+                ptr.rsHoldStartMs = now
+                resetSwipePathFor(ptr)
+                _handler.onPointerHold(KeyValue.getKeyByName("delete_last_word"), ptr.modifiers)
+            } else if (ptr.rsSentenceDone) {
+                return true
+            } else if (now - ptr.rsHoldStartMs >= RS_SENTENCE_AFTER_MS) {
+                ptr.rsSentenceDone = true
+                _handler.onPointerHold(KeyValue.getKeyByName("rs_delete_sentence"), ptr.modifiers)
+                _handler.onPointerFlagsChanged(HapticEvent.LONG_PRESS)
+                return true
+            } else {
+                _handler.onPointerHold(KeyValue.getKeyByName("delete_last_word"), ptr.modifiers)
+            }
+            _longpress_handler.sendEmptyMessageDelayed(ptr.timeoutWhat, RS_WORD_REPEAT_MS)
+            return true
+        }
+        val value = ptr.value ?: return false
+        if (ptr.repeating) return true
+        if ((ptr.flags and FLAG_P_LATCHABLE) != 0 || value.getKind() == KeyValue.Kind.Modifier) return false
+        val symbol = ptr.key?.keys?.getOrNull(2) ?: return false
+        ptr.flags = ptr.flags and FLAG_P_DEFERRED_DOWN.inv()
+        ptr.repeating = true
+        resetSwipePathFor(ptr)
+        ptr.value = symbol
+        _handler.onPointerDown(symbol, false)
+        _handler.onPointerFlagsChanged(HapticEvent.LONG_PRESS)
+        return true
     }
 
     // Subkey popover (docs/specs/subkey-popover.md)
@@ -2853,6 +2901,9 @@ class Pointers(
          * (audit 2026-12-24, M-1); only a slider may still take it over.
          */
         var repeating: Boolean = false
+        /** RightSwipe: when a held Backspace started deleting words, and whether it took the sentence. */
+        var rsHoldStartMs: Long = 0L
+        var rsSentenceDone: Boolean = false
 
         /** Gesture state, see [Gesture]. [null] means the pointer has not moved out of the center region. */
         var gesture: Gesture? = null
@@ -3247,6 +3298,10 @@ class Pointers(
     }
 
     companion object {
+        /** RightSwipe: a held Backspace deletes a word this often. */
+        const val RS_WORD_REPEAT_MS = 500L
+        /** RightSwipe: held this long past the first word, Backspace deletes the sentence. */
+        const val RS_SENTENCE_AFTER_MS = 2000L
         const val FLAG_P_LATCHABLE = 1
         const val FLAG_P_LATCHED = 1 shl 1
         const val FLAG_P_FAKE = 1 shl 2

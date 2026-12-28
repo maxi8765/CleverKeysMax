@@ -52,6 +52,7 @@ import tribixbite.cleverkeys.R
 import tribixbite.cleverkeys.SettingsActivity
 import tribixbite.cleverkeys.ui.settings.sections.AccessibilitySection
 import tribixbite.cleverkeys.ui.settings.sections.SupportSection
+import tribixbite.cleverkeys.ui.settings.sections.RightSwipeSection
 import tribixbite.cleverkeys.ui.settings.sections.ActivitiesSection
 import tribixbite.cleverkeys.ui.settings.sections.AdvancedSection
 import tribixbite.cleverkeys.ui.settings.sections.VoiceInputSection
@@ -122,180 +123,13 @@ internal fun SettingsActivity.SettingsScreen() {
                 .verticalScroll(scrollState),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Header
+            // RightSwipe: one page holding only the spec's settings, each in its own box.
             Text(
-                text = stringResource(R.string.settings_title),
+                text = "RightSwipe",
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
             )
-
-            Text(
-                text = stringResource(R.string.settings_description),
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                lineHeight = 20.sp
-            )
-
-            // Settings Search Bar
-            val filteredSettings = getFilteredSettings(settingsSearchQuery)
-            val showResults = settingsSearchQuery.isNotBlank() && filteredSettings.isNotEmpty()
-
-            OutlinedTextField(
-                value = settingsSearchQuery,
-                onValueChange = { query ->
-                    settingsSearchQuery = query
-                },
-                label = { Text(stringResource(R.string.settings_search_hint)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = stringResource(R.string.common_search)
-                    )
-                },
-                trailingIcon = {
-                    if (settingsSearchQuery.isNotBlank()) {
-                        IconButton(onClick = {
-                            settingsSearchQuery = ""
-                        }) {
-                            Icon(
-                                imageVector = Icons.Default.Clear,
-                                contentDescription = stringResource(R.string.common_clear)
-                            )
-                        }
-                    }
-                },
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline
-                ),
-                shape = RoundedCornerShape(12.dp)
-            )
-
-            // Search Results - always below search field, scrollable
-            // Uses nestedScroll barrier to prevent scroll propagation to parent
-            AnimatedVisibility(
-                visible = showResults,
-                enter = expandVertically(),
-                exit = shrinkVertically()
-            ) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 200.dp)
-                        .nestedScroll(searchResultsNestedScrollConnection),
-                    shape = RoundedCornerShape(8.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .verticalScroll(rememberScrollState())
-                            .padding(4.dp)
-                    ) {
-                        filteredSettings.forEach { setting ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        // Every result, in-page or a screen: the search field
-                                        // lets go of focus and the keyboard goes BEFORE the
-                                        // landing scroll, so the row ends up visible. Note10+
-                                        // r33: "reset all" and "wiki" scrolled to their row
-                                        // under the still-open keyboard (seen only after Back);
-                                        // results that open a screen hid it only because the
-                                        // new activity took the window.
-                                        focusManager.clearFocus()
-                                        keyboardController?.hide()
-                                        executeSearchAction(setting)
-                                        settingsSearchQuery = ""
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = setting.title,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 14.sp
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.settings_search_in_section, setting.sectionName),
-                                        fontSize = 11.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Test Keyboard Section (#1134: test input without leaving settings)
-            TestKeyboardSection()
-
-            // Activities Section (Special Feature Managers) - at top for quick access
-            ActivitiesSection()
-
-            // Swipe Typing Section (Collapsible, default expanded)
-            SwipeTypingSection()
-
-            // Appearance Section (Collapsible) - height/visual settings
-            AppearanceSection()
-
-            // Swipe Trail Section (Collapsible)
-            SwipeTrailSection()
-
-            // Input Behavior Section (Collapsible)
-            InputBehaviorSection()
-
-            // Auto-Correction Section (consolidated from Input + Swipe Corrections)
-            AutoCorrectionSection()
-
-            // Gesture Tuning Section (Collapsible)
-            GestureTuningSection()
-
-            // Accessibility Section (Collapsible)
-            AccessibilitySection()
-
-            // Clipboard Section (Collapsible)
-            ClipboardSection()
-
-            // GIF Panel Section (Collapsible) — opt-in, off by default
-            GifPanelSection()
-
-            // Voice Input Section (Collapsible) — opt-in, off by default (docs/specs/voice-input.md)
-            VoiceInputSection()
-
-            // Backup & Restore Section (Collapsible)
-            BackupRestoreSection()
-
-            // Multi-Language Section (Collapsible)
-            MultiLanguageSection()
-
-            // Privacy Section (Collapsible)
-            PrivacySection()
-
-            // Advanced Section (Collapsible)
-            AdvancedSection()
-
-            // Version and Actions Section (Collapsible)
-            VersionActionsSection()
-
-            // Help Section (Collapsible) - FAQ and Wiki
-            HelpSection()
-
-            // Support CleverKeys: tip / recurring donation links (always shown, below Help)
-            SupportSection()
+            RightSwipeSection()
         }
     }

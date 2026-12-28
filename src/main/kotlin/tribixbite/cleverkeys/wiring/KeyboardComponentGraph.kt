@@ -445,13 +445,14 @@ object SuggestionBarPane {
         val topPane: FrameLayout,
     )
 
-    /** The suggestion strip's height: the 40 dp row topPane starts with. */
+    /**
+     * The suggestion strip's height. RightSwipe has no suggestion strip and nothing above the
+     * number row (spec, Keyboard Layout and Keys), so the strip is always 0 px; panes (emoji)
+     * still open in topPane at their own height.
+     */
     @JvmStatic
-    fun stripHeightPx(context: Context): Int = TypedValue.applyDimension(
-        TypedValue.COMPLEX_UNIT_DIP,
-        40f,
-        context.resources.displayMetrics
-    ).toInt()
+    @Suppress("UNUSED_PARAMETER")
+    fun stripHeightPx(context: Context): Int = 0
 
     /**
      * Initialize suggestion bar and input view container.

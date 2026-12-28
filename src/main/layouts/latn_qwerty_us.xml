@@ -1,75 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- This file defines the QWERTY (US) layout.
-
-A layout is made of keys arranged into rows. Each keys can be assigned several
-symbols.
-'key0' assigns the symbol on the middle of the key. 'nw', 'ne', etc.. assign
-symbols to the corners of a key, they are arranged following the cardinal
-directions:
-
-   nw   n   ne
-   w    c    e
-   sw   s   se
-
-Symbols prefixed with 'loc ' are not visible on the keyboard. They are used to
-specify a place for a key, if it needed to be added to the layout later.
-(for example, by the "Add keys to keyboard" option)
-
-Keys can be made bigger with the 'width' attribute and blank space can be added
-on the left of a key with the 'shift' attribute.
-
-You can define your own bottom row by simply adding another '<row>...<row/>' tag
-then disabling the built-in bottom row by adding 'bottom_row="false"' to the
-keyboard metadata.
-
-Useful links.
-
-- Web based editor that will simplify editing of this file.
-  https://unexpected-keyboard-layout-editor.lixquid.com
-
-- Full guide on how to edit the layout.
-  https://github.com/Julow/Unexpected-Keyboard/tree/master/doc/Custom-layouts.md
-
-- Current definition of the bottom row (for easy importing).
-  https://github.com/Julow/Unexpected-Keyboard/tree/master/res/xml/bottom_row.xml
-
-- Built-in layouts (for easy importing)
-  https://github.com/Julow/Unexpected-Keyboard/tree/master/srcs/layouts
-
--->
-<keyboard name="QWERTY (US)" script="latin">
+<!-- RightSwipe: Gboard's QWERTY with a permanent number row and nothing above it.
+Each letter key carries one secondary symbol (Gboard's "touch and hold for symbols" set),
+typed by holding the key. The middle row uses the full width (no half-key indent).
+Offsets (Settings) move every second letter key down and every second letter row right;
+they are applied when the board is built, so the swipe decoder sees the true key centres.
+Bottom row: 123+ cycles letters, number pad and emojis; comma (hold: Settings); space
+(slide: cursor, hold: hide keyboard); full stop (hold: ?); enter. -->
+<keyboard name="QWERTY (US)" script="latin" bottom_row="false" embedded_number_row="true">
   <row>
-    <key c="q" ne="1" nw="~" sw="`" se="loc esc"/>
-    <key c="w" ne="2" nw="\@"/>
-    <key c="e" ne="3" nw="\#" se="loc €"/>
-    <key c="r" ne="4" nw="$"/>
-    <key c="t" ne="5" nw="%"/>
-    <key c="y" ne="6" nw="^"/>
-    <key c="u" ne="7" nw="&amp;"/>
-    <key c="i" nw="*" ne="8"/>
-    <key c="o" ne="9" se="_" nw="-"/>
-    <key c="p" ne="0" se="|"/>
+    <key c="1"/><key c="2"/><key c="3"/><key c="4"/><key c="5"/>
+    <key c="6"/><key c="7"/><key c="8"/><key c="9"/><key c="0"/>
   </row>
   <row>
-    <key shift="0.5" c="a"/>
-    <key c="s" sw="loc ß"/>
-    <key c="d"/>
-    <key c="f"/>
-    <key c="g"/>
-    <key c="h"/>
-    <key c="j" ne="+" se="="/>
-    <key c="k" ne="}" nw="{" sw="[" se="]"/>
-    <key c="l" nw="(" ne=")" se="\\" sw="/"/>
+    <key c="q" ne="%"/>
+    <key c="w" ne="^"/>
+    <key c="e" ne="~"/>
+    <key c="r" ne="|"/>
+    <key c="t" ne="["/>
+    <key c="y" ne="]"/>
+    <key c="u" ne="&lt;"/>
+    <key c="i" ne="&gt;"/>
+    <key c="o" ne="{"/>
+    <key c="p" ne="}"/>
   </row>
   <row>
-    <key width="1.5" c="shift" nw="home" ne="end" se="loc tab" n="capslock"/>
-    <key c="z"/>
-    <key c="x" ne="loc †"/>
-    <key c="c" sw="."/>
-    <key c="v" sw=","/>
-    <key c="b" se="&gt;" sw="&lt;"/>
-    <key c="n" se=":" sw=";"/>
-    <key c="m" se="!" ne="&quot;" nw="\?" sw="'"/>
-    <key width="1.5" c="backspace" ne="delete" nw="delete_last_word"/>
+    <key width="1.1111" c="a" ne="\@"/>
+    <key width="1.1111" c="s" ne="\#"/>
+    <key width="1.1111" c="d" ne="&amp;"/>
+    <key width="1.1111" c="f" ne="*"/>
+    <key width="1.1111" c="g" ne="-"/>
+    <key width="1.1111" c="h" ne="+"/>
+    <key width="1.1111" c="j" ne="="/>
+    <key width="1.1111" c="k" ne="("/>
+    <key width="1.1112" c="l" ne=")"/>
+  </row>
+  <row>
+    <key width="1.5" c="shift"/>
+    <key c="z" ne="_"/>
+    <key c="x" ne="$"/>
+    <key c="c" ne="&quot;"/>
+    <key c="v" ne="'"/>
+    <key c="b" ne=":"/>
+    <key c="n" ne=";"/>
+    <key c="m" ne="/"/>
+    <key width="1.5" c="backspace"/>
+  </row>
+  <row height="0.95">
+    <key width="1.5" c="123+:switch_numeric"/>
+    <key c="," ne="config"/>
+    <key width="5" c="space" ne="hide_keyboard" w="cursor_left" e="cursor_right"/>
+    <key c="." ne="\?" nw="!" sw="'" se=":"/>
+    <key width="1.5" c="enter"/>
   </row>
 </keyboard>

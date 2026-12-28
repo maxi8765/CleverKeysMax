@@ -1340,6 +1340,7 @@ class KeyEventHandler(
             )
             KeyValue.Editing.SELECTION_CANCEL -> cancelSelection()
             KeyValue.Editing.DELETE_LAST_WORD -> recv.handle_delete_last_word()
+            KeyValue.Editing.RS_DELETE_SENTENCE -> deleteSentenceBeforeCursor()
             // Ctrl + Home / End, with any held modifier (Shift) riding along: the app then selects
             // to the document's edge as for a hardware Shift+Ctrl+Home. The Ctrl bits alone only
             // moved the caret with Shift latched (r47 Note10+, Chrome, 2026-12-01).
@@ -1401,6 +1402,23 @@ class KeyEventHandler(
         KeyValue.Editing.SELECT_WORD -> EditorTextNavigation.Command.SELECT_WORD
         KeyValue.Editing.SELECT_LINE -> EditorTextNavigation.Command.SELECT_LINE
         else -> throw IllegalArgumentException("not a navigation key: $ev")
+    }
+
+    /**
+     * RightSwipe: deletes back to the start of the current sentence: the text after the last
+     * `.`, `!`, `?` or line break before the cursor (trailing spaces and punctuation of the
+     * sentence being deleted are part of it). With nothing but a sentence end before the cursor,
+     * the previous sentence goes.
+     */
+    private fun deleteSentenceBeforeCursor() {
+        if (isTerminalStyleEditor()) return
+        val conn = recv.getCurrentInputConnection() ?: return
+        val before = conn.getTextBeforeCursor(2000, 0)?.toString() ?: return
+        if (before.isEmpty()) return
+        val count = RightSwipeText.sentenceDeleteCount(before)
+        if (count <= 0) return
+        learningHooks?.onImeDeletion()
+        conn.deleteSurroundingText(count, 0)
     }
 
     /** Show [messageRes] in the suggestion bar (Toasts are suppressed for IMEs on 13+). */
